@@ -24,7 +24,9 @@ function announce(message, delay = 0) {
   clearTimeout(announcement);
   const status = byId('feedback');
   status.textContent = '';
-  announcement = setTimeout(() => { status.textContent = message; }, delay);
+  announcement = setTimeout(() => {
+    status.textContent = message;
+  }, delay);
 }
 
 // The browser can't restore a long list until its rows have been rebuilt.
@@ -55,8 +57,8 @@ function formatCode(pre) {
       if (node.nodeType === Node.TEXT_NODE) highlightText(node, pre.dataset.language);
     }
   }
-  if (CSS.supports('text-indent', '4ch hanging each-line') &&
-      !/(^|\n)[ \t]/.test(pre.textContent)) return;
+  if (CSS.supports('text-indent', '4ch hanging each-line') && !/(^|\n)[ \t]/.test(pre.textContent))
+    return;
   const lines = document.createDocumentFragment();
   let line = element('code', '');
   line.className = 'source-line';
@@ -86,8 +88,10 @@ function formatCode(pre) {
 function declaration(item, record) {
   const status = ['deprecated', 'internal'].includes(record.status) ? record.status : null;
   if (status || record.requires) {
-    const meta = element('p', [status, record.requires && `Requires ${record.requires}`]
-      .filter(Boolean).join(' · '));
+    const meta = element(
+      'p',
+      [status, record.requires && `Requires ${record.requires}`].filter(Boolean).join(' · ')
+    );
     meta.className = 'note';
     item.append(meta);
   }
@@ -109,8 +113,12 @@ function declaration(item, record) {
   if (record.evidence) paths.push(record.evidence);
   for (const path of paths) {
     const link = element('a', '');
-    link.append(element('code', path.replace(/#L(\d+)(?:-L(\d+))?$/, (_, start, end) =>
-      `:${start}${end ? '–' + end : ''}`)));
+    link.append(
+      element(
+        'code',
+        path.replace(/#L(\d+)(?:-L(\d+))?$/, (_, start, end) => `:${start}${end ? '–' + end : ''}`)
+      )
+    );
     link.href = sourceBase + path;
     const line = document.createElement('p');
     line.className = 'source';
@@ -121,12 +129,13 @@ function declaration(item, record) {
 }
 
 function result(entry, expanded) {
-  const {name, slug} = entry;
+  const { name, slug } = entry;
   const input = query.value.trim();
-  const {records, representative, member} = resultRecords(entry, activeFilters, input);
+  const { records, representative, member } = resultRecords(entry, activeFilters, input);
   const displayName = member?.name || representative?.name || name;
-  const deprecated = records.some(r => r.status === 'deprecated' ||
-    r.overloads?.some(v => v.status === 'deprecated'));
+  const deprecated = records.some(
+    r => r.status === 'deprecated' || r.overloads?.some(v => v.status === 'deprecated')
+  );
   const allDeprecated = records.every(r => r.status === 'deprecated');
   if (slug) {
     const page = pages[slug];
@@ -136,7 +145,9 @@ function result(entry, expanded) {
     link.href = `#${target ? target.id : slug}`;
     const label = entry.internal ? 'internal' : member?.kind || representative?.kind || page.kind;
     const summary = element('span', '');
-    summary.append(...copyProse(target ? target.querySelector('td') : byId(slug).querySelector('.lead')));
+    summary.append(
+      ...copyProse(target ? target.querySelector('td') : byId(slug).querySelector('.lead'))
+    );
     if (!target && name !== displayName) summary.prepend(element('code', name), ' · ');
     if (!target && representative && records.length > 1) {
       const others = records.length - 1;
@@ -149,7 +160,11 @@ function result(entry, expanded) {
       note.className = 'deprecated-label';
       summary.append(note);
     }
-    link.append(element('small', allDeprecated ? 'deprecated' : label), element('code', displayName), summary);
+    link.append(
+      element('small', allDeprecated ? 'deprecated' : label),
+      element('code', displayName),
+      summary
+    );
     return link;
   }
   const item = document.createElement('details');
@@ -168,7 +183,9 @@ function result(entry, expanded) {
   if (expanded) {
     expand(item, records);
     item.open = true;
-    item.querySelectorAll('details').forEach((child, j) => { child.open = expanded[j]; });
+    item.querySelectorAll('details').forEach((child, j) => {
+      child.open = expanded[j];
+    });
   }
   return item;
 }
@@ -177,12 +194,13 @@ function result(entry, expanded) {
 function expand(item, group) {
   if (item.childElementCount > 1) return;
   for (const record of group) {
-    if (group.length > 1) item.append(element('h2', `${record.interface} · ${record.kind} · ${record.name}`));
+    if (group.length > 1)
+      item.append(element('h2', `${record.interface} · ${record.kind} · ${record.name}`));
     if (record.overloads) {
       const variants = document.createElement('details');
       variants.append(element('summary', `${record.overloads.length} declarations`));
       for (const variant of record.overloads) {
-        declaration(variants, {status: record.status, requires: record.requires, ...variant});
+        declaration(variants, { status: record.status, requires: record.requires, ...variant });
       }
       variants.open = byId('status').value === 'deprecated';
       item.append(variants);
@@ -234,7 +252,8 @@ function show(id) {
     else if (link.hash === parent) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-  const title = pages[id]?.name || {home: 'Index', inventory: 'Inventory', licenses: 'Licenses'}[id];
+  const title =
+    pages[id]?.name || { home: 'Index', inventory: 'Inventory', licenses: 'Licenses' }[id];
   document.title = `${title} · Trick Reference`;
 }
 
@@ -260,8 +279,13 @@ function describeFilters(selected) {
   kindDescription.replaceChildren();
   if (!kind) return;
   const row = kindHelp.querySelector(`[data-kind="${kind}"]`);
-  kindDescription.append(element('strong', `${kind}: `), ...copyProse(row.cells[1]),
-    ' Example: ', row.cells[2].firstElementChild.cloneNode(true), '.');
+  kindDescription.append(
+    element('strong', `${kind}: `),
+    ...copyProse(row.cells[1]),
+    ' Example: ',
+    row.cells[2].firstElementChild.cloneNode(true),
+    '.'
+  );
 }
 
 function search(saved = {}) {
@@ -282,10 +306,14 @@ function search(saved = {}) {
     ? 'An exact match is internal to Trick.'
     : `${formatCount(found.hidden)} matching internal ${found.hidden === 1 ? 'entry' : 'entries'} hidden.`;
   results.replaceChildren();
-  if (!matches.length && !found.hidden) results.append(element('p', 'No matches. Try a shorter name or clear the filters.'));
+  if (!matches.length && !found.hidden)
+    results.append(element('p', 'No matches. Try a shorter name or clear the filters.'));
   shown = 0;
   showMore(saved.shown || 60, new Map(saved.expanded));
-  announce(`${byId('count').textContent}.` + (found.hidden ? ` ${byId('hidden-count').textContent}` : ''), 200);
+  announce(
+    `${byId('count').textContent}.` + (found.hidden ? ` ${byId('hidden-count').textContent}` : ''),
+    200
+  );
 }
 
 function rememberView(link) {
@@ -301,14 +329,18 @@ function rememberView(link) {
     state.focus = null;
     Array.from(results.children).forEach((item, i) => {
       if (item.contains(target)) {
-        state.focus = {row: i, control: resultControls(item).indexOf(target)};
+        state.focus = { row: i, control: resultControls(item).indexOf(target) };
       }
       if (item.open) {
         state.expanded.push([i, Array.from(item.querySelectorAll('details'), d => d.open)]);
       }
     });
   }
-  try { history.replaceState(state, ''); } catch { /* No History API in some previews. */ }
+  try {
+    history.replaceState(state, '');
+  } catch {
+    /* No History API in some previews. */
+  }
 }
 
 // Give each search one history entry, not one per character. Back from a
@@ -322,9 +354,9 @@ function changeSearch() {
     try {
       if (inventory.hidden) {
         rememberView();
-        history.pushState({fromArticle: true}, '', hash);
+        history.pushState({ fromArticle: true }, '', hash);
       } else {
-        history.replaceState({fromArticle: history.state?.fromArticle}, '', hash);
+        history.replaceState({ fromArticle: history.state?.fromArticle }, '', hash);
       }
     } catch {
       // hashchange will render once. Replace subsequent edits rather than
@@ -338,14 +370,20 @@ function changeSearch() {
 }
 
 function decode(value) {
-  try { return decodeURIComponent(value); } catch { return value; }
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 function focusHeading(section) {
-  const heading = section.matches('tr') ? section.querySelector('th') : section.querySelector('h1, h2, summary');
+  const heading = section.matches('tr')
+    ? section.querySelector('th')
+    : section.querySelector('h1, h2, summary');
   if (!heading) return;
   if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
-  heading.focus({preventScroll: true});
+  heading.focus({ preventScroll: true });
   return heading;
 }
 
@@ -353,7 +391,7 @@ function jumpTo(id) {
   if (id === 'main') {
     focusHeading(activeView).scrollIntoView();
   } else {
-    byId(id).focus({preventScroll: true});
+    byId(id).focus({ preventScroll: true });
     byId(id).scrollIntoView();
   }
 }
@@ -365,7 +403,7 @@ function showTopic() {
   topicHint.hidden = !topic.classList.contains('internal') || internal.checked;
   if (!topicHint.hidden) {
     window.scrollTo(0, 0);
-    topicHint.querySelector('button').focus({preventScroll: true});
+    topicHint.querySelector('button').focus({ preventScroll: true });
     return;
   }
   if (topic.tagName === 'DETAILS') topic.open = true;
@@ -381,7 +419,11 @@ function navigate(event) {
     // the current one in history so Back doesn't jump in a different view.
     const hash = jumps.get(id).hash;
     if (location.hash !== hash) {
-      try { history.replaceState(null, '', hash); } catch { /* Restricted preview. */ }
+      try {
+        history.replaceState(null, '', hash);
+      } catch {
+        /* Restricted preview. */
+      }
     }
     jumpTo(id);
     return;
@@ -396,7 +438,9 @@ function navigate(event) {
   }
   updateInternals();
   const saved = history.state || {};
-  const restore = event?.type !== 'click' && saved.y !== undefined &&
+  const restore =
+    event?.type !== 'click' &&
+    saved.y !== undefined &&
     (id !== 'inventory' || saved.internals === internal.checked);
   const page = id === 'licenses' || Object.hasOwn(pages, id) ? id : 'home';
   if (id === 'inventory') {
@@ -416,7 +460,7 @@ function navigate(event) {
     if (id === 'inventory') {
       const row = results.children[saved.focus?.row];
       const target = row && (row.matches('a') ? row : resultControls(row)[saved.focus.control]);
-      (target || query).focus({preventScroll: true});
+      (target || query).focus({ preventScroll: true });
     } else focusHeading(byId(page));
     window.scrollTo(0, saved.y);
   } else {
@@ -457,8 +501,15 @@ more.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', navigate);
 document.addEventListener('click', event => {
-  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey ||
-      event.shiftKey || event.altKey) return;
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  )
+    return;
   if (event.target.closest('.show-internals') && !internal.checked) {
     internal.click();
     if (!inventory.hidden) (results.querySelector('a, summary') || query).focus();
@@ -482,7 +533,9 @@ document.addEventListener('click', event => {
 });
 
 function resultControls(container = results) {
-  return [...container.querySelectorAll('summary, a, button')].filter(el => el.getClientRects().length);
+  return [...container.querySelectorAll('summary, a, button')].filter(
+    el => el.getClientRects().length
+  );
 }
 
 function focusFirstResult() {
@@ -512,14 +565,23 @@ function escapeSearch(target) {
 }
 
 document.addEventListener('keydown', event => {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing)
+    return;
   const target = event.target;
-  if (event.key === '/' && appearance.shortcut && !target.matches('input, select, textarea') && !target.isContentEditable) {
+  if (
+    event.key === '/' &&
+    appearance.shortcut &&
+    !target.matches('input, select, textarea') &&
+    !target.isContentEditable
+  ) {
     event.preventDefault();
     query.focus();
     query.select();
-  } else if (event.key === 'Escape' && primary.contains(target) &&
-             servicesToggle.getAttribute('aria-expanded') === 'true') {
+  } else if (
+    event.key === 'Escape' &&
+    primary.contains(target) &&
+    servicesToggle.getAttribute('aria-expanded') === 'true'
+  ) {
     event.preventDefault();
     servicesToggle.setAttribute('aria-expanded', 'false');
     servicesToggle.focus();
@@ -527,8 +589,11 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     showFilters(false);
     query.focus();
-  } else if (event.key === 'Escape' && !target.matches('select') &&
-             (target === query || inventory.contains(target))) {
+  } else if (
+    event.key === 'Escape' &&
+    !target.matches('select') &&
+    (target === query || inventory.contains(target))
+  ) {
     event.preventDefault();
     escapeSearch(target);
   } else if (target === query && ['Enter', 'ArrowDown'].includes(event.key)) {
@@ -536,7 +601,7 @@ document.addEventListener('keydown', event => {
     if (inventory.hidden) changeSearch();
     if (inventory.hidden) {
       // Restricted previews render on hashchange instead of pushState.
-      window.addEventListener('hashchange', focusFirstResult, {once: true});
+      window.addEventListener('hashchange', focusFirstResult, { once: true });
     } else focusFirstResult();
   } else if (event.key === 'ArrowUp' && byId('hidden-matches').contains(target)) {
     event.preventDefault();
@@ -544,7 +609,11 @@ document.addEventListener('keydown', event => {
   } else if (event.key === 'ArrowUp' && target === more) {
     event.preventDefault();
     (resultControls().at(-1) || query).focus();
-  } else if (!inventory.hidden && results.contains(target) && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+  } else if (
+    !inventory.hidden &&
+    results.contains(target) &&
+    ['ArrowUp', 'ArrowDown'].includes(event.key)
+  ) {
     event.preventDefault();
     const controls = resultControls();
     const next = controls.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1);

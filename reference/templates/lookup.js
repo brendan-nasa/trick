@@ -3,10 +3,14 @@
 function words(text) {
   // File extensions remain in literal/basename matches, not standalone
   // identifier tokens: "h" shouldn't match every included header.
-  return text.replace(/(\w)\.(?:hh?|hpp|py|sm)\b/g, '$1')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2').toLowerCase()
-    .match(/[a-z0-9]+/g) || [];
+  return (
+    text
+      .replace(/(\w)\.(?:hh?|hpp|py|sm)\b/g, '$1')
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/([A-Z])([A-Z][a-z])/g, '$1 $2')
+      .toLowerCase()
+      .match(/[a-z0-9]+/g) || []
+  );
 }
 
 const symbolicOperator = /(?:^|::)(operator\W+)$/;
@@ -39,32 +43,89 @@ const topicQueries = new Map([
 
 // Starting points for topic searches, not alternate API spellings. Only show
 // a suggestion if the catalog actually contains the named record.
-const inputEvents = ['trick.new_event', 'trick.add_event', 'Trick::IPPythonEvent',
-  'Trick::EventManager', 'trick.add_read'];
+const inputEvents = [
+  'trick.new_event',
+  'trick.add_event',
+  'Trick::IPPythonEvent',
+  'Trick::EventManager',
+  'trick.add_read',
+];
 const integrationEvents = ['dynamic_event', 'REGULA_FALSI'];
 const topics = new Map([
-  ['variable server', ['Trick::VariableServer', 'var_allow_connections',
-    'trick.variable_server.VariableServer', 'trick_vs.vs', 'var_server_set_enabled',
-    'var_server_get_port', 'var_add']],
-  ['monte carlo', ['Trick::MonteCarlo', 'MonteCarloMaster', 'trick_mc.mc',
-    'mc_set_enabled', 'mc_set_num_runs', 'MonteCarloVariable']],
-  ['event', ['trick.new_event', 'trick.add_event', ...integrationEvents,
-    'Trick::IPPythonEvent', 'Trick::EventManager']],
+  [
+    'variable server',
+    [
+      'Trick::VariableServer',
+      'var_allow_connections',
+      'trick.variable_server.VariableServer',
+      'trick_vs.vs',
+      'var_server_set_enabled',
+      'var_server_get_port',
+      'var_add',
+    ],
+  ],
+  [
+    'monte carlo',
+    [
+      'Trick::MonteCarlo',
+      'MonteCarloMaster',
+      'trick_mc.mc',
+      'mc_set_enabled',
+      'mc_set_num_runs',
+      'MonteCarloVariable',
+    ],
+  ],
+  [
+    'event',
+    [
+      'trick.new_event',
+      'trick.add_event',
+      ...integrationEvents,
+      'Trick::IPPythonEvent',
+      'Trick::EventManager',
+    ],
+  ],
   ['input event', inputEvents],
   ['integration event', integrationEvents],
-  ['message', ['message_publish', 'message_subscribe', 'open_custom_message_file',
-    'send_hs', 'Trick::MessageHSFile', 'Trick::MessageSubscriber']],
+  [
+    'message',
+    [
+      'message_publish',
+      'message_subscribe',
+      'open_custom_message_file',
+      'send_hs',
+      'Trick::MessageHSFile',
+      'Trick::MessageSubscriber',
+    ],
+  ],
   ['send hs', ['send_hs', 'Trick::MessageHSFile', 'message_publish']],
-  ['real time', ['real_time_enable', 'real_time_disable', 'Trick::RealtimeSync',
-    'trick_real_time.rt_sync', 'is_real_time']],
-  ['master slave', ['trick_master_slave', 'trick_master_slave.master',
-    'trick_master_slave.slave', 'Trick::Master', 'Trick::Slave']],
+  [
+    'real time',
+    [
+      'real_time_enable',
+      'real_time_disable',
+      'Trick::RealtimeSync',
+      'trick_real_time.rt_sync',
+      'is_real_time',
+    ],
+  ],
+  [
+    'master slave',
+    [
+      'trick_master_slave',
+      'trick_master_slave.master',
+      'trick_master_slave.slave',
+      'Trick::Master',
+      'Trick::Slave',
+    ],
+  ],
   ['units', ['trick_units', 'trick.attach_units', 'convert_units', 'Trick::UnitsMap']],
   ['unit conversion', ['convert_units', 'conv_fn_s', 'conv_fn_u', 'trick.attach_units']],
 ]);
 
 function topicName(phrase) {
-  return phrase.replace(/^var server\b/, 'variable server')
+  return phrase
+    .replace(/^var server\b/, 'variable server')
     .replace(/^(?:montecarlo|mc)\b/, 'monte carlo')
     .replace(/^realtime(?: ?sync)?\b/, 'real time')
     .replace(/^(?:python|ip python) event/, 'input event')
@@ -96,7 +157,7 @@ function nameForms(group, pageNames = []) {
     short.push(shortName(form));
     if (form.startsWith('Trick::')) short.push(form.slice('Trick::'.length));
   }
-  return {spellings, short, names: [...spellings, ...short].map(foldedName)};
+  return { spellings, short, names: [...spellings, ...short].map(foldedName) };
 }
 
 function searchEntry(group, page, prose = page?.prose) {
@@ -104,7 +165,7 @@ function searchEntry(group, page, prose = page?.prose) {
   const pageNames = [name, ...(page?.aliases || [])];
   // An S_define placeholder is itself a name, not a member of another API.
   if (group[0].kind === 'syntax' && /^<\w+>$/.test(name)) pageNames.push(name.slice(1, -1));
-  const {spellings, short, names} = nameForms(group, pageNames);
+  const { spellings, short, names } = nameForms(group, pageNames);
   const descriptions = [page?.summary, prose];
   const signatures = [];
   const sources = new Set();
@@ -134,7 +195,14 @@ function searchEntry(group, page, prose = page?.prose) {
   const primary = words(shortName(name));
   const description = descriptions.join(' ');
   return {
-    group, name, slug: group[0].page, spellings, short, names, headers, sources: [...sources],
+    group,
+    name,
+    slug: group[0].page,
+    spellings,
+    short,
+    names,
+    headers,
+    sources: [...sources],
     primaryPhrase: ` ${primary.join(' ')} `,
     primaryLength: primary.length,
     tokens: [...new Set(phrases.flat())],
@@ -143,25 +211,29 @@ function searchEntry(group, page, prose = page?.prose) {
     description: ` ${words(description).join(' ')} `,
     literal: [description, ...signatures].join(' '),
     // An algorithm or class page listing a method is not the method's page.
-    callable: page ? page.kind === 'Function' :
-      group.some(r => r.kind === 'function' || r.kind === 'method'),
+    callable: page
+      ? page.kind === 'Function'
+      : group.some(r => r.kind === 'function' || r.kind === 'method'),
     internal: group[0].status === 'internal',
   };
 }
 
 function buildIndex(groups, pages) {
-  return groups.map(group => {
-    for (const record of group) {
-      if (record.sameSummary) record.summary = group[0].summary;
-    }
-    const slug = group[0].page;
-    return searchEntry(group, slug && Object.hasOwn(pages, slug) ? pages[slug] : undefined);
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  return groups
+    .map(group => {
+      for (const record of group) {
+        if (record.sameSummary) record.summary = group[0].summary;
+      }
+      const slug = group[0].page;
+      return searchEntry(group, slug && Object.hasOwn(pages, slug) ? pages[slug] : undefined);
+    })
+    .sort((a, b) => a.name.localeCompare(b.name));
 }
 
 function matchesFilters(record, filters) {
-  return filters.every(({id, value}) =>
-    record[id] === value || (id === 'status' && record.overloads?.some(v => v.status === value))
+  return filters.every(
+    ({ id, value }) =>
+      record[id] === value || (id === 'status' && record.overloads?.some(v => v.status === value))
   );
 }
 
@@ -175,8 +247,10 @@ function suggestedRecord(suggestions, records) {
 // Only an exact spelling can link to a declaration. Topic suggestions can
 // title a group of bindings, but shouldn't replace an authored page's label.
 function resultRecords(entry, filters, input) {
-  const records = filters.length ? entry.group.filter(r => matchesFilters(r, filters)) : entry.group;
-  const {spelling, text, suggestions} = parseQuery(input);
+  const records = filters.length
+    ? entry.group.filter(r => matchesFilters(r, filters))
+    : entry.group;
+  const { spelling, text, suggestions } = parseQuery(input);
   const member = records.find(r => r.anchor && nameForms([r]).names.includes(text));
   let representative;
   if (filters.length) {
@@ -190,7 +264,7 @@ function resultRecords(entry, filters, input) {
   } else if (!entry.slug && !entry.internal && suggestions && !entry.spellings.has(spelling)) {
     representative = suggestedRecord(suggestions, records);
   }
-  return {records, representative, member};
+  return { records, representative, member };
 }
 
 // A page may cover both portable and build-specific names (e.g. ABM
@@ -199,12 +273,16 @@ function requirementLabel(records, representative, input) {
   if (representative) return representative.requires;
   const required = records.filter(r => r.requires);
   if (!required.length) return;
-  if (required.length === records.length && required.every(r => r.requires === required[0].requires)) {
+  if (
+    required.length === records.length &&
+    required.every(r => r.requires === required[0].requires)
+  ) {
     return required[0].requires;
   }
   const target = input.split('(', 1)[0].trim().toLowerCase();
-  const match = required.find(r => [r.name, shortName(r.name), ...(r.aliases || [])]
-    .some(s => s.toLowerCase() === target));
+  const match = required.find(r =>
+    [r.name, shortName(r.name), ...(r.aliases || [])].some(s => s.toLowerCase() === target)
+  );
   if (match) return `${match.requires} for ${match.name}`;
 }
 
@@ -216,7 +294,9 @@ function parseInclude(input) {
   const directive = `${hashes}include`;
   const header = path.trim();
   return {
-    directive, target: header.toLowerCase(), partial: !close,
+    directive,
+    target: header.toLowerCase(),
+    partial: !close,
     literal: `${directive} ${open}${header}${close}`,
   };
 }
@@ -231,11 +311,11 @@ function parseQuery(input) {
   const phrase = terms.join(' ');
   // Don't turn a pasted call, qualified name, header, or option into a topic.
   const topic = !call && /^[a-z][\w -]*$/i.test(input) && topicName(phrase);
-  return {input, call, spelling, text, terms, phrase, topic, suggestions: topics.get(topic)};
+  return { input, call, spelling, text, terms, phrase, topic, suggestions: topics.get(topic) };
 }
 
 function lookup(index, query, filters, showInternal) {
-  const {input, call, spelling, text, terms, phrase, topic, suggestions} = parseQuery(query);
+  const { input, call, spelling, text, terms, phrase, topic, suggestions } = parseQuery(query);
   const include = parseInclude(input);
   const whole = ` ${phrase} `;
   const identifier = !/\s/.test(spelling);
@@ -252,20 +332,24 @@ function lookup(index, query, filters, showInternal) {
   const literalOnly = /^[#*@-]/.test(text) || (phrase.length === 1 && text !== phrase);
   // Require standalone tokens in prose: -8 isn't UTF-8, and -O2 isn't -O20.
   const token = /^(?:--?|\*+|##?|@)\w+(?:-\w+)*$/.test(spelling)
-    ? new RegExp(`(?:^|[^\\w#*@-])${spelling.replaceAll('*', '\\*')}(?!\\w|-\\w)`,
-      spelling.startsWith('--') ? 'i' : '')
+    ? new RegExp(
+        `(?:^|[^\\w#*@-])${spelling.replaceAll('*', '\\*')}(?!\\w|-\\w)`,
+        spelling.startsWith('--') ? 'i' : ''
+      )
     : null;
   // 0–3 are exact spellings (including short names and folded case).
   // Then prefer whole phrases, primary words, aliases, prefixes, and prose.
-  const ranks = Array.from({length: 10}, () => []);
-  let hidden = 0, bestHidden = Infinity, bestPublic = Infinity;
+  const ranks = Array.from({ length: 10 }, () => []);
+  let hidden = 0,
+    bestHidden = Infinity,
+    bestPublic = Infinity;
 
   function rank(entry) {
     if (!input || (call && entry.spellings.has(input))) return 0;
     if (language) return 4; // Interface checked with the other filters below.
     if (include) {
       // ##include is S_define syntax even when the header is also indexed.
-      const {directive, target, partial, literal} = include;
+      const { directive, target, partial, literal } = include;
       if (entry.spellings.has(directive)) {
         return directive === '##include' || !target || target.endsWith('.sm') ? 0 : 5;
       }
@@ -293,37 +377,64 @@ function lookup(index, query, filters, showInternal) {
     if (entry.phrases.includes(whole) || (compact && entry.names.includes(compact))) return 4;
     if (entry.primaryPhrase.includes(whole)) return 5;
     if (entry.phrases.some(s => s.includes(whole))) return 6;
-    if (entry.names.some(s => s.startsWith(text)) ||
-        (!qualified && entry.signatures.some(s => s.startsWith(phrase + ' ')))) return 7;
-    if (topic && entry.sources.some(source => topic === source ||
-        (!identifier && topic.startsWith(source + ' ') &&
-          topic.slice(source.length + 1).split(' ').every(t => entry.tokens.includes(t))))) return 8;
+    if (
+      entry.names.some(s => s.startsWith(text)) ||
+      (!qualified && entry.signatures.some(s => s.startsWith(phrase + ' ')))
+    )
+      return 7;
+    if (
+      topic &&
+      entry.sources.some(
+        source =>
+          topic === source ||
+          (!identifier &&
+            topic.startsWith(source + ' ') &&
+            topic
+              .slice(source.length + 1)
+              .split(' ')
+              .every(t => entry.tokens.includes(t)))
+      )
+    )
+      return 8;
     if (identifier) {
       if (entry.phrases.some(s => s.includes(` ${phrase}`))) return 8;
       // Accept omitted class names or verb prefixes, but require both
       // parts in the same spelling (trick.set_cycle, Executive::software_frame).
-      if (qualified && entry.phrases.some(s => {
-        const start = s.indexOf(owner);
-        return start !== -1 && s.includes(member, start + owner.length - 1);
-      })) return 8;
+      if (
+        qualified &&
+        entry.phrases.some(s => {
+          const start = s.indexOf(owner);
+          return start !== -1 && s.includes(member, start + owner.length - 1);
+        })
+      )
+        return 8;
       // A longer call in an example (trick.var_server_set_port) is not a
       // mention of a pasted call to trick.var_server().
-      if (entry.description.includes(whole) &&
-          (!call || !qualified || entry.literal.includes(spelling + '('))) return 9;
+      if (
+        entry.description.includes(whole) &&
+        (!call || !qualified || entry.literal.includes(spelling + '('))
+      )
+        return 9;
     } else {
       if (terms.every(t => entry.tokens.some(word => word.startsWith(t)))) return 8;
-      if (terms.every(t => entry.description.includes(` ${t} `) || entry.tokens.includes(t))) return 9;
+      if (terms.every(t => entry.description.includes(` ${t} `) || entry.tokens.includes(t)))
+        return 9;
     }
     return entry.signatures.some(s => ` ${s} `.includes(whole)) ? 9 : -1;
   }
 
-  const active = language ? [...filters, {id: 'interface', value: language[1].toUpperCase()}] : filters;
+  const active = language
+    ? [...filters, { id: 'interface', value: language[1].toUpperCase() }]
+    : filters;
   for (const entry of index) {
     if (active.length && !entry.group.some(record => matchesFilters(record, active))) continue;
     let score = rank(entry);
     // Keep exact names first, but put the topic's entry points ahead of
     // incidental short names (for example, fields called "units").
-    const suggestion = suggestions && !entry.internal && (score < 0 || score > 1) &&
+    const suggestion =
+      suggestions &&
+      !entry.internal &&
+      (score < 0 || score > 1) &&
       suggestedRecord(suggestions, entry.group);
     if (suggestion && score < 0) score = 4;
     if (score < 0) continue;
@@ -357,5 +468,5 @@ function lookup(index, query, filters, showInternal) {
     matches.sort((a, b) => names.get(a).localeCompare(names.get(b)));
   }
   const hiddenExact = !!input && bestHidden <= 3 && bestHidden < bestPublic;
-  return {matches, filters: active, hidden, hiddenExact};
+  return { matches, filters: active, hidden, hiddenExact };
 }

@@ -7,7 +7,8 @@ function articleText(body) {
       parts.push(node.data);
       return;
     }
-    if (node.nodeType !== 1 || /(?:^|\s)(internal|links|list|copy)(?:\s|$)/.test(node.className)) return;
+    if (node.nodeType !== 1 || /(?:^|\s)(internal|links|list|copy)(?:\s|$)/.test(node.className))
+      return;
     const inline = /^(A|B|CODE|EM|SMALL|SPAN|STRONG|WBR)$/.test(node.tagName);
     if (!inline) parts.push(' ');
     for (const child of node.childNodes) visit(child);

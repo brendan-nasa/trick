@@ -1,16 +1,19 @@
-.PHONY: check lint format typecheck test generate verify
+.PHONY: check lint format format-check typecheck test generate verify
 
-check: lint typecheck test
-	ruff format --check .
+check: lint format-check typecheck test
 
 lint:
 	ruff check .
 	PYTHON_CPU_COUNT=1 djlint --lint templates test_browser.html
-	biome lint --error-on-warnings --diagnostic-level=warn \
-		templates/*.js templates/*.css test_lookup.js test_browser.html
+	biome lint --error-on-warnings --diagnostic-level=warn .
 
 format:
 	ruff format .
+	biome format --write .
+
+format-check:
+	ruff format --check .
+	biome format .
 
 typecheck:
 	ty check

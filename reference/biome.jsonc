@@ -1,6 +1,22 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
-  "formatter": { "enabled": false },
+  "files": {
+    // The browser test contains plain JavaScript. Leave Jinja templates to djLint.
+    "includes": ["templates/*.js", "templates/*.css", "test_lookup.js", "test_browser.html"]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "single",
+      "arrowParentheses": "asNeeded",
+      "trailingCommas": "es5"
+    }
+  },
+  "html": { "formatter": { "enabled": true } },
   "linter": {
     "rules": {
       "correctness": { "noUndeclaredVariables": "error" }
@@ -12,10 +28,25 @@
       "includes": ["templates/*.js"],
       "javascript": {
         "globals": [
-          "preference", "root", "internal", "groups", "pages", "sourceBase",
-          "appearance", "articleText", "highlightText", "sourceLink",
-          "prepareArticle", "observeTables", "element", "announce", "formatCode",
-          "buildIndex", "lookup", "resultRecords", "requirementLabel"
+          "preference",
+          "root",
+          "internal",
+          "groups",
+          "pages",
+          "sourceBase",
+          "appearance",
+          "articleText",
+          "highlightText",
+          "sourceLink",
+          "prepareArticle",
+          "observeTables",
+          "element",
+          "announce",
+          "formatCode",
+          "buildIndex",
+          "lookup",
+          "resultRecords",
+          "requirementLabel"
         ]
       },
       "linter": {
@@ -26,8 +57,13 @@
               "options": {
                 "ignore": {
                   "function": [
-                    "setupAppearance", "articleText", "highlightText", "prepareArticle",
-                    "observeTables", "buildIndex", "requirementLabel"
+                    "setupAppearance",
+                    "articleText",
+                    "highlightText",
+                    "prepareArticle",
+                    "observeTables",
+                    "buildIndex",
+                    "requirementLabel"
                   ]
                 }
               }
@@ -41,8 +77,13 @@
       "includes": ["test_lookup.js"],
       "javascript": {
         "globals": [
-          "articleText", "buildIndex", "lookup", "matchesFilters",
-          "requirementLabel", "resultRecords", "searchEntry"
+          "articleText",
+          "buildIndex",
+          "lookup",
+          "matchesFilters",
+          "requirementLabel",
+          "resultRecords",
+          "searchEntry"
         ]
       }
     },

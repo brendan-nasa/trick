@@ -21,7 +21,10 @@ function copyButton(target, label, description, text = target.textContent) {
       // Some offline viewers deny clipboard writes. Leave a usable selection.
       const range = document.createRange();
       range.selectNodeContents(target);
-      if (target.firstChild?.nodeType === Node.TEXT_NODE && text.length < target.textContent.length) {
+      if (
+        target.firstChild?.nodeType === Node.TEXT_NODE &&
+        text.length < target.textContent.length
+      ) {
         range.setEnd(target.firstChild, text.length);
       }
       const selection = window.getSelection();
@@ -30,7 +33,7 @@ function copyButton(target, label, description, text = target.textContent) {
       const shortcut = 'Press Command-C or Control-C';
       setLabel(shortcut);
       announce(`Selected. ${shortcut} to copy.`);
-      button.addEventListener('blur', () => setLabel(label), {once: true});
+      button.addEventListener('blur', () => setLabel(label), { once: true });
     }
   });
   return button;
@@ -59,11 +62,17 @@ function prepareArticle(article) {
   article.dataset.ready = 'true';
   article.querySelectorAll('pre').forEach(pre => {
     formatCode(pre);
-    if (!pre.matches('[data-copy], [data-example], [data-language="S_define"], .syntax pre, .example')) return;
+    if (
+      !pre.matches('[data-copy], [data-example], [data-language="S_define"], .syntax pre, .example')
+    )
+      return;
     const container = element('div', '');
     container.className = 'code-block';
     pre.before(container);
-    container.append(pre, copyButton(pre, 'Copy', pre.dataset.copy || `${pre.dataset.language} code`));
+    container.append(
+      pre,
+      copyButton(pre, 'Copy', pre.dataset.copy || `${pre.dataset.language} code`)
+    );
   });
   article.querySelectorAll('.sources a').forEach(sourceLink);
 }
@@ -80,9 +89,11 @@ function updateTable(box) {
   }
 }
 
-const tableObserver = 'ResizeObserver' in window && new ResizeObserver(entries => {
-  for (const {target} of entries) updateTable(target.closest('.table-scroll'));
-});
+const tableObserver =
+  'ResizeObserver' in window &&
+  new ResizeObserver(entries => {
+    for (const { target } of entries) updateTable(target.closest('.table-scroll'));
+  });
 
 function observeTables(section) {
   if (tableObserver) tableObserver.disconnect();

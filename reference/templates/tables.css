@@ -1,12 +1,28 @@
 /* Scroll the whole table rather than splitting identifiers or numeric values. */
-.table-scroll { overflow-x: auto }
-.table-scroll:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
-.table-scroll :is(th, td, code, a) { overflow-wrap: normal }
-.table-scroll :is(.numeric, .samples th, .samples td) { white-space: nowrap }
+.table-scroll {
+  overflow-x: auto;
+}
+.table-scroll:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.table-scroll :is(th, td, code, a) {
+  overflow-wrap: normal;
+}
+.table-scroll :is(.numeric, .samples th, .samples td) {
+  white-space: nowrap;
+}
 
 /* Leave room for explanations alongside names and native types. */
-.parameters th:last-child { min-width: 14em }
+.parameters th:last-child {
+  min-width: 14em;
+}
 
 /* Align the viewport, not the potentially wider table, with disclosure text. */
-details .table-scroll { margin: 0 0 12px var(--inset) }
-details .table-scroll table { margin: 0; width: 100% }
+details .table-scroll {
+  margin: 0 0 12px var(--inset);
+}
+details .table-scroll table {
+  margin: 0;
+  width: 100%;
+}

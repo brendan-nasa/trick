@@ -11,9 +11,10 @@ const appearance = {
   localSources: preference('localSources') === 'true',
 };
 
-function applyStyle(target, {theme, contrast, typeface}) {
+function applyStyle(target, { theme, contrast, typeface }) {
   target.dataset.theme = theme === 'system' ? (darkScheme.matches ? 'dark' : 'light') : theme;
-  target.dataset.contrast = contrast === 'system' ? (moreContrast.matches ? 'high' : 'standard') : contrast;
+  target.dataset.contrast =
+    contrast === 'system' ? (moreContrast.matches ? 'high' : 'standard') : contrast;
   target.dataset.typeface = typeface;
 }
 
@@ -28,7 +29,7 @@ function applyAppearance() {
   }
   // Each button previews just its own change, including live System choices.
   for (const input of document.querySelectorAll('#appearance input[type="radio"]')) {
-    applyStyle(input.nextElementSibling, {...appearance, [input.name]: input.value});
+    applyStyle(input.nextElementSibling, { ...appearance, [input.name]: input.value });
   }
 }
 
@@ -61,7 +62,7 @@ function setupAppearance(menu, internal) {
     toggle.title = compact.matches ? 'Appearance and internals' : 'Appearance';
     toggle.setAttribute('aria-label', `Aa: ${toggle.title}`);
     if (focused) {
-      (compact.matches && !menu.open ? toggle : internal).focus({preventScroll: true});
+      (compact.matches && !menu.open ? toggle : internal).focus({ preventScroll: true });
     }
   }
   placeSwitch();

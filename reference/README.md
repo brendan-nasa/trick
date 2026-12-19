@@ -169,8 +169,8 @@ development dependencies:
 python -m pip install '.[dev]'
 ```
 
-For JavaScript and CSS linting, download the standalone executable for your
-platform from [Biome 2.6.11](https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.11).
+To lint and format JavaScript and CSS, download the standalone executable
+for your platform from [Biome 2.6.11](https://github.com/biomejs/biome/releases/tag/%40biomejs%2Fbiome%402.6.11).
 Check its SHA-256 digest against the release, then put it on `PATH` as `biome`.
 For example, on an Apple silicon Mac:
 
@@ -184,13 +184,18 @@ environment and never install tools. No JavaScript package manager is needed.
 
 | Target | Action |
 | --- | --- |
-| `make check` | Run lint, type checks, tests, and a read-only Python formatting check. |
+| `make check` | Run lint, formatting checks, type checks, and tests without rewriting sources. |
 | `make lint` | Check Python with Ruff, Jinja templates with djLint, and JavaScript and CSS with Biome. |
-| `make format` | Format Python with Ruff. Leave HTML, JavaScript, and CSS unchanged. |
+| `make format` | Format Python with Ruff and JavaScript and CSS with Biome, including the script in `test_browser.html`. |
+| `make format-check` | Check the same files without rewriting them. |
 | `make typecheck` | Run `ty check` and `ty check --python-version 3.7 probe`. |
 | `make test` | Run `python -m unittest -v`, including checks on a freshly rendered site. |
 | `make generate` | Write the reference to `build/`. |
 | `make verify` | Generate the reference and verify it against a built Trick checkout. |
+
+Biome checks its own configuration (`biome.jsonc`), the JavaScript and CSS
+sources, and the browser test. The formatters leave Jinja templates and
+generated files unchanged.
 
 The HTML5 test uses `html5lib` to check for parse errors with scripting
 enabled and disabled. It skips if you installed only the generator dependencies.
