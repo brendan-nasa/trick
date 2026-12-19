@@ -4,6 +4,7 @@
   'integration': [('integration-loop', ''), ('integration-algorithms', 'Compare algorithms'), ('integration-events', 'Zero crossings')],
   'recording': [('trick_data_record.drd', ''), ('recording-modes', 'Sampling and buffering'), ('DRAscii', 'CSV'), ('DRBinary', 'TRK'), ('DRHDF5', 'HDF5')],
   'checkpoint': [('trick_cpr.cpr', ''), ('checkpoint-file', 'File syntax'), ('checkpoint-jobs', 'Restart jobs'), ('checkpoint-stl', 'STL containers')],
+  'variable-server': [('trick_vs.vs', ''), ('variable-server-client', 'Python client'), ('variable-server-modes', 'Sampling'), ('variable-server-messages', 'Replies')],
   'Python': [('input-names', 'Names in input.py')],
   'S_define': [('sim-object', ''), ('include', ''), ('job-class-order', '')]
 } %}
@@ -38,14 +39,10 @@
       <a href="#inventory">Browse all <span id="total">{{ count(public_results, coverage.results) }}</span> results →</a>
     </div>
     <div class="quick-links" role="group" aria-label="Search the inventory by topic">
-      {% for topic in ['Variable server', 'Monte Carlo', 'Input events', 'Status messages', 'Real time', 'Distributed simulation', 'Units'] %}
+      {% for topic in ['Monte Carlo', 'Input events', 'Status messages', 'Real time', 'Distributed simulation', 'Units'] %}
       <a href="#inventory?q={{ topic|urlencode }}">{{ topic }}</a>
       {% endfor %}
     </div>
-    <p class="note">Variable server clients can run Python as the simulation user.
-    For trusted local clients, opt in with
-    <a href="#inventory?q=var_allow_connections"><code>trick.var_allow_connections()</code></a>
-    in <code>input.py</code> before initialization. Enabling the server alone does not allow connections.</p>
     {% set descriptions = {
       'Python': 'Functions, classes, constants, and shortcuts for input scripts.',
       'S_define': 'Simulation objects, job classes, directives, and switches.',

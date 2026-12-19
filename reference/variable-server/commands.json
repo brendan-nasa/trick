@@ -1,0 +1,678 @@
+{
+  "var_add": {
+    "summary": "Append a variable to your connection’s sampling list.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, before you request or start receiving samples.",
+    "operation": "The session sends values in the order you add them. Use time to include the simulation time in seconds at the start of each copy. For a structure, name a member. An unresolved name or a whole structure still occupies a slot and can produce BAD_REF in ASCII output.\n\nWithout units_name, ordinary variables use their stored values without a unit label. The two-argument form appends the variable and calls var_units(), which changes the first matching entry if you added the name more than once.",
+    "returns": "Returns 0 even if the name or units are invalid. In input.py, the calling thread has no client session, so the call has no effect.",
+    "meanings": {
+      "in_name": "A simulation variable name, an indexed element, or the special name time.",
+      "units_name": "Optional output units for ASCII values. Pass xx to request the declared units and their label."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L22-L38",
+    "sources": {
+      "Session lookup": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L18-L20",
+      "List insertion": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L20-L37",
+      "Variable lookup": "trick_source/sim_services/VariableServer/VariableReference.cpp#L95-L189",
+      "Sample time": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L16-L35",
+      "First match": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L168-L177",
+      "ASCII fields": "trick_source/sim_services/VariableServer/VariableReference.cpp#L650-L676"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_add(\"time\")\ntrick.var_add(\"motion.position\", \"cm\")\ntrick.var_add(\"motion.velocity\", \"xx\")"
+  },
+  "var_remove": {
+    "summary": "Remove the first matching variable from your sampling list.",
+    "topic": "Variable lists",
+    "call_phase": "On the same connection you used for var_add().",
+    "operation": "The session removes one exact match and preserves the order of the remaining entries. Later values move up one position. If the name is absent, the list stays the same.",
+    "returns": "Returns 0 even if the name is absent or there is no session. The call has no effect in input.py.",
+    "meanings": {
+      "in_name": "The name you added, including any array indexes but not the output units."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L40-L47",
+    "sources": {
+      "List removal": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L75-L88"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_remove(\"motion.velocity\")"
+  },
+  "var_units": {
+    "summary": "Change the ASCII output units for a listed variable.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, after var_add() and before the next sample you want to convert.",
+    "operation": "The session converts numeric values from the declared units when it formats ASCII output. It appends the requested units in braces. For example, a position of 1 m appears as 100 {cm}. Integer fields can lose the fractional part of a converted value. The command changes neither the stored value nor binary output.\n\nIf the name is absent or the conversion fails, the command leaves the previous setting in place. Pass xx to return to the declared units. Passing -- skips the request without clearing an earlier conversion.",
+    "returns": "Returns 0 even if the session rejects the request. The call has no effect in input.py.",
+    "meanings": {
+      "var_name": "The exact name of a listed variable. Only the first match changes.",
+      "units_name": "Compatible output units, such as cm for a length, or xx for the declared units."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L49-L56",
+    "sources": {
+      "Session request": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L90-L99",
+      "First match": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L168-L177",
+      "Unit selection": "trick_source/sim_services/VariableServer/VariableReference.cpp#L225-L300",
+      "ASCII conversion": "trick_source/sim_services/VariableServer/VariableReference.cpp#L624-L676",
+      "Binary values": "trick_source/sim_services/VariableServer/VariableReference.cpp#L803-L844"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_add(\"motion.position\")\ntrick.var_units(\"motion.position\", \"cm\")"
+  },
+  "var_exists": {
+    "summary": "Check whether Trick can resolve a variable name.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, before you add a variable.",
+    "operation": "The session resolves a reference such as motion.position, whether or not the field appears on your sampling list. In contrast, TMM_var_exists checks registered allocation names such as motion. A successful lookup does not mean you can sample a whole structure.\n\nThe ASCII reply contains message type 1, a tab, 1 for a match or 0 for no match, and a newline. The binary reply contains a 4-byte type in host byte order and a 1-byte result.",
+    "returns": "Returns 0, not the lookup result. Read the reply from the connection. A call in input.py sends nothing.",
+    "meanings": {
+      "in_name": "The simulation variable name to look up."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L58-L65",
+    "sources": {
+      "Lookup and reply": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L175-L212",
+      "Allocation lookup": "trick_source/sim_services/MemoryManager/MemoryManager_is_alloced.cpp#L17-L29",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_exists(\"motion.position\")"
+  },
+  "var_get_stl_size": {
+    "summary": "Request the number of elements in a C++ standard library container.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, before you request an indexed element.",
+    "operation": "The session calls the container’s get_stl_size accessor without adding the container to your list. The ASCII reply contains message type 6, a tab, the count, and a newline. If the name or accessor is missing, the count is BAD_REF.\n\nThe binary reply contains two 4-byte integers in host byte order: type 6 and the count. A count of 0 can mean either an empty container or a failed lookup.",
+    "returns": "Returns 0, not the element count. Read the reply from the connection. A call in input.py sends nothing.",
+    "meanings": {
+      "in_name": "The container name without an element index."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L67-L76",
+    "sources": {
+      "Container lookup and reply": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L101-L173",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20",
+      "Example container": "test/SIM_test_varserv/models/test_client/test_client.cpp#L934-L948"
+    },
+    "example_context": "Python · client command",
+    "example": "# In SIM_test_varserv, the vector contains three points.\ntrick.var_get_stl_size(\"vsx.vst.vec_point\")"
+  },
+  "var_send_once": {
+    "summary": "Request one sample without changing your sampling list.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, even when periodic delivery is paused.",
+    "operation": "The session builds a separate list, copies the values immediately, and sends a type 5 reply in the current format. Values follow the order of the names. The request does not inherit unit conversions from your sampling list. If the count differs from the number of names, Trick reports an error and sends no sample.",
+    "returns": "Returns 0 even on a count mismatch. Read the sample from the connection. A call in input.py sends nothing.",
+    "meanings": {
+      "in_name": "One name or a comma-separated string of names. Omit spaces around commas. Use time for the simulation time at the start of the copy.",
+      "numArgs": "The number of names in the string. The one-argument form expects one name."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L78-L94",
+    "sources": {
+      "Name parsing and sampling": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L39-L72",
+      "Sample time": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L16-L35",
+      "Output selection": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L204-L238",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_send_once(\"motion.position,motion.velocity\", 2)"
+  },
+  "var_send": {
+    "summary": "Request an immediate sample of your current list.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you add variables. You can leave periodic delivery paused.",
+    "operation": "The session tries to copy and send the list without waiting for the next cycle. The reply uses the same type (0), order, and format as a periodic sample. An empty list produces no reply. A busy copy buffer can also prevent delivery.",
+    "returns": "Returns 0, not the sample or a delivery confirmation. A call in input.py sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L96-L103",
+    "sources": {
+      "Immediate request": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L224-L228",
+      "Copy": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L12-L35",
+      "Delivery": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L200-L238",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_pause()\ntrick.var_add(\"motion.position\", \"m\")\ntrick.var_send()"
+  },
+  "var_clear": {
+    "summary": "Remove every variable from your sampling list.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, before you build a replacement list.",
+    "operation": "The session discards the entries and their requested units. It keeps the connection, output format, cycle, and pause setting. Periodic delivery produces no samples until you add another variable.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L105-L114",
+    "sources": {
+      "List cleanup": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L214-L222",
+      "Empty list": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L204-L208"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_pause()\ntrick.var_clear()\ntrick.var_add(\"motion.velocity\", \"m/s\")\ntrick.var_unpause()"
+  },
+  "var_cycle": {
+    "summary": "Set the session’s update interval in seconds.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, before you select scheduled copying with var_set_copy_mode() or var_sync().",
+    "operation": "The session thread waits this long in wall time between passes, including command reads. Processing takes additional time. Scheduled copying also uses the interval in simulation or freeze time. Frame-based copying uses frame counts instead.\n\nChanging the interval does not move an already scheduled copy. To realign the next copy, select scheduled mode again after you set the interval.",
+    "returns": "Returns 0 without checking the interval. The call has no effect in input.py.",
+    "meanings": {
+      "in_rate": "A positive period in seconds, not a frequency. The default is 0.1 s."
+    },
+    "caution": "Choose a period of at least one Executive tic. Trick truncates fractional tics, and scheduled mode uses the resulting count as a divisor.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L116-L123",
+    "sources": {
+      "Default cycle": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L25-L29",
+      "Tic conversion": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L230-L234",
+      "Client loop": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L102-L122",
+      "Initial alignment": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L267-L288",
+      "Later copies": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L33-L73"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_cycle(0.125)\ntrick.var_set_copy_mode(1)"
+  },
+  "var_pause": {
+    "summary": "Pause periodic delivery without stopping the simulation.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, before you edit the list or request samples individually.",
+    "operation": "The session suppresses periodic writes but continues copying values and processing commands. You can still request a sample with var_send() or var_send_once(). The command does not drain data already on the connection.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L125-L133",
+    "sources": {
+      "Pause setting": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L83-L89",
+      "Periodic delivery": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119",
+      "Immediate sample": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L224-L228"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_pause()\ntrick.var_send_once(\"motion.velocity\")"
+  },
+  "var_unpause": {
+    "summary": "Resume periodic delivery for your connection.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you finish configuring a paused session.",
+    "operation": "The session resumes writes at the next opportunity under the current copy and write modes. It does not replay missed samples or force an immediate write. New sessions start unpaused.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L135-L143",
+    "sources": {
+      "Initial state": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L41-L42",
+      "Pause setting": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L83-L89",
+      "Periodic delivery": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_pause()\ntrick.var_add(\"motion.position\")\ntrick.var_unpause()"
+  },
+  "var_exit": {
+    "summary": "End your client session without stopping the simulation.",
+    "topic": "Sampling and delivery",
+    "call_phase": "Send as the last command on the connection.",
+    "operation": "The command sets the session’s exit flag. After processing the current message, the client thread checks the flag and exits before its next asynchronous copy. Other connections stay open.",
+    "returns": "Returns 0 without sending an acknowledgment. The call has no effect in input.py.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L145-L152",
+    "sources": {
+      "Exit flag": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L236-L239",
+      "Session shutdown": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L102-L160"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_exit()"
+  },
+  "var_write_stdio": {
+    "summary": "Route a Python stream write to the client or the simulation’s local stream.",
+    "topic": "Server internals",
+    "status": "internal",
+    "call_phase": "When Trick’s Python stream adapter writes to stdout or stderr.",
+    "operation": "If the calling thread has a session with forwarding on, the wrapper sends an ASCII header with type 4, the stream number, and the byte count separated by spaces. A newline ends the header. The text follows without an extra newline. Otherwise, including in input.py, the wrapper writes locally.",
+    "returns": "Returns 0, not the number of bytes written.",
+    "meanings": {
+      "stream": "The file descriptor, normally 1 for stdout or 2 for stderr. Local writes use stderr for any value other than 1.",
+      "text": "The text for this write, including any line ending."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L285-L298",
+    "sources": {
+      "Python stream adapter": "share/trick/swig/shortcuts.py#L84-L93",
+      "Client message": "trick_source/sim_services/VariableServer/VariableServerSession_write_stdio.cpp#L7-L17",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_send_stdio(1)\ntrick.var_write_stdio(1, \"Sampling motion.position\\n\")"
+  },
+  "var_set_client_tag": {
+    "summary": "Label your connection in Variable Server messages.",
+    "topic": "Diagnostics",
+    "call_phase": "On the client connection, before you turn on logging or send commands you want to trace.",
+    "operation": "The session thread sets the connection’s client tag. Subsequent log entries identify your connection by that tag. On Linux, Trick also requests a thread name that starts with VS_ and includes up to 12 bytes of the tag.",
+    "returns": "Returns 0 even without a session thread. The call has no effect in input.py.",
+    "meanings": {
+      "text": "A short label that distinguishes this connection from other clients."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L300-L312",
+    "sources": {
+      "Connection tag": "trick_source/sim_services/VariableServer/VariableServerSessionThread.cpp#L61-L63",
+      "Log entries": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L134-L154"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_client_tag(\"motion_plot\")"
+  },
+  "var_debug": {
+    "summary": "Set the detail level for diagnostics from your session.",
+    "topic": "Diagnostics",
+    "call_phase": "On the client connection, before you send the requests you want to trace.",
+    "operation": "Trick publishes diagnostics through the simulation’s message system, not as client replies. Level 1 logs incoming commands, level 2 adds output details, and level 3 adds received byte counts. Server-wide information logging can still report commands at level 0.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {
+      "level": "Use 0 for no session diagnostics (the default) or 1, 2, or 3 for increasing detail."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L163-L170",
+    "sources": {
+      "Session level": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L246-L249",
+      "Incoming commands": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L134-L166",
+      "Outgoing samples": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L187-L198"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_debug(2)\ntrick.var_send_once(\"motion.position\")\ntrick.var_debug(0)"
+  },
+  "var_ascii": {
+    "summary": "Receive variable values as tab-separated text.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before you request text samples.",
+    "operation": "ASCII is the default. Each sample starts with a message type (0 for the session list or 5 for var_send_once()), followed by a tab before each value and a final newline. Read by line, not by socket read. Numeric array elements share a field and use commas as separators.\n\nRequested units appear in braces after the value. Invalid references can produce BAD_REF. The server truncates an individual field longer than 8190 bytes.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L172-L179",
+    "sources": {
+      "Format selection": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L251-L254",
+      "Default format": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L37-L39",
+      "Text samples": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L130-L198",
+      "Field formatting": "trick_source/sim_services/VariableServer/VariableReference.cpp#L650-L676",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_ascii()\ntrick.var_send_once(\"motion.position,motion.velocity\", 2)"
+  },
+  "var_binary": {
+    "summary": "Receive variable samples as binary messages.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before you read binary samples.",
+    "operation": "Each message starts with three 4-byte integers: the type (0 for the list or 5 for a one-time request), the byte count excluding the type, and the number of entries in this message. Each entry normally contains a name length, name bytes, a Trick type, a value size in bytes, and the value. Binary values use stored units, not the conversions you request for ASCII.\n\nCheck the type before using a zero value. An unresolved name produces type TRICK_NUMBER_OF_TYPES and a zero payload. A sample can span multiple messages. The server skips an entry that cannot fit with the header in 8192 bytes.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "caution": "Calling var_binary() does not restore names after var_binary_nonames(). Start a new session if you need names again.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L181-L188",
+    "sources": {
+      "Format flags": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L251-L265",
+      "Binary messages": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L18-L128",
+      "Binary values": "trick_source/sim_services/VariableServer/VariableReference.cpp#L803-L844",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_binary()\ntrick.var_send_once(\"motion.position\")"
+  },
+  "var_binary_nonames": {
+    "summary": "Omit names and name lengths from binary samples.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, after you establish the order of the variables.",
+    "operation": "The command selects binary output and omits both name fields. The message header still contains the type, byte count, and entry count. Each entry contains the Trick type, value size in bytes, and value in stored units. Match entries by position, and account for any oversized entries the server skips.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {},
+    "caution": "Neither var_ascii() nor var_binary() clears the setting. To receive binary names again, open a new connection.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L195-L202",
+    "sources": {
+      "Format flags": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L251-L265",
+      "Initial flags": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L37-L39",
+      "Binary messages": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L22-L128"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_binary_nonames()\ntrick.var_send_once(\"motion.position,motion.velocity\", 2)"
+  },
+  "var_validate_address": {
+    "summary": "Set the session’s address validation flag.",
+    "topic": "Diagnostics",
+    "call_phase": "On the client connection, when you inspect how the session copies references.",
+    "operation": "The command stores a flag on the session. The copy routine calls stageValue() without passing the flag, so the optional address check stays off for both periodic and one-time samples.",
+    "returns": "Returns 0, not a validation result. The call has no effect in input.py.",
+    "meanings": {
+      "on_off": "Pass 0 to clear the flag (the default) or a nonzero value to set it."
+    },
+    "caution": "Do not rely on this command to verify a pointer before sampling it.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L154-L161",
+    "sources": {
+      "Session flag": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L241-L244",
+      "Copy routine": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L12-L35",
+      "Default argument": "include/trick/VariableReference.hh#L41",
+      "Pointer handling": "trick_source/sim_services/VariableServer/VariableReference.cpp#L317-L331"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_validate_address(1)"
+  },
+  "var_set_copy_mode": {
+    "summary": "Choose when the session samples simulation values.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you set the cycle or frame selection.",
+    "operation": "Mode 0 copies in the session thread. Mode 1 schedules the next copy at the next cycle multiple on each clock, in Run and Freeze modes. Mode 2 copies on selected software frames or freeze frames. Set the two frame selections separately.\n\nThe command does not change the write mode. An unsupported mode leaves the copy mode unchanged.",
+    "returns": "Returns 0 even if the session rejects the mode. The call has no effect in input.py.",
+    "meanings": {
+      "mode": "Use 0 for asynchronous copying (the default), 1 for scheduled copying, or 2 for frame-based copying."
+    },
+    "caution": "Before you select mode 1, set a positive cycle that spans at least one Executive tic. For mode 2, use positive frame multiples and offsets smaller than their multiples.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L204-L215",
+    "sources": {
+      "Copy modes": "include/trick/variable_server_sync_types.h#L9-L13",
+      "Mode selection and alignment": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L267-L288",
+      "Copy and delivery conditions": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119",
+      "Initial settings": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L19-L29"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_cycle(0.125)\ntrick.var_set_copy_mode(1)"
+  },
+  "var_set_write_mode": {
+    "summary": "Choose when the session sends sampled values.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you choose a copy mode.",
+    "operation": "Mode 0 writes from the session thread when a sample is ready. Mode 1 writes at copy time for scheduled or frame-based copies in real-time mode. Outside real-time mode, or with asynchronous copying, the session thread handles writes in either mode.\n\nThe command does not change when the session samples values. Asynchronous delivery can skip intermediate copies. An unsupported mode leaves the write mode unchanged.",
+    "returns": "Returns 0 even if the session rejects the mode. The call has no effect in input.py.",
+    "meanings": {
+      "mode": "Use 0 for asynchronous writes (the default) or 1 to write when the session copies values."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L217-L223",
+    "sources": {
+      "Write modes": "include/trick/variable_server_sync_types.h#L15-L18",
+      "Mode selection": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L290-L296",
+      "Delivery conditions": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119",
+      "Sample readiness": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L204-L238"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_copy_mode(2)\ntrick.var_set_write_mode(1)"
+  },
+  "var_set_send_stdio": {
+    "summary": "Forward Python output from your session to the client.",
+    "topic": "Diagnostics",
+    "call_phase": "On the client connection, before you run a command that writes to stdout or stderr.",
+    "operation": "Trick’s Python stream adapter forwards writes from the session thread instead of printing them locally. Each write starts with a space-separated ASCII header: type 4, the stream number (1 for stdout or 2 for stderr), and the text length in bytes. After the header newline, read exactly that many bytes, even in binary mode.\n\nA single print() can generate multiple writes. The setting does not redirect output from other threads.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {
+      "mode": "Pass a nonzero value to forward output or 0 to keep it local (the default)."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L225-L231",
+    "sources": {
+      "Forwarding flag": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L344-L351",
+      "Python stream adapter": "share/trick/swig/shortcuts.py#L84-L93",
+      "Routing": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L285-L298",
+      "Message format": "trick_source/sim_services/VariableServer/VariableServerSession_write_stdio.cpp#L7-L17",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_send_stdio(1)\nprint(motion.position)\ntrick.var_set_send_stdio(0)"
+  },
+  "var_sync": {
+    "summary": "Set the copy and write modes together.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you set the cycle and before you start periodic delivery.",
+    "operation": "The command replaces both mode settings. Modes 1 and 2 align the next scheduled copy to a cycle boundary. In mode 2, the session writes at copy time only in real-time mode. Otherwise, the client thread writes asynchronously.\n\nAn unrecognized value selects mode 0. To copy on selected frames instead, use var_set_copy_mode(2), not var_sync(2).",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {
+      "mode": "Use 0 for asynchronous copies and writes (the default), 1 for scheduled copies and asynchronous writes, or 2 for scheduled copies and writes at copy time."
+    },
+    "caution": "For modes 1 and 2, choose a cycle of at least one Executive tic. A shorter interval can truncate to zero and cause division by zero.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L233-L243",
+    "sources": {
+      "Mode pairs": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L298-L317",
+      "Cycle alignment": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L267-L288",
+      "Delivery conditions": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L33-L119"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_cycle(0.125)\ntrick.var_sync(2)"
+  },
+  "var_set_frame_multiple": {
+    "summary": "Set the number of software frames between run samples.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, before you select frame-based copying with var_set_copy_mode(2).",
+    "operation": "At the top of a software frame, the session copies values if the frame count divided by mult leaves the selected offset as its remainder. For example, a multiple of 4 and offset of 0 select frame counts 0, 4, 8, and so on. Freeze uses a separate multiple.",
+    "returns": "Returns 0 without checking the multiple. The call has no effect in input.py.",
+    "meanings": {
+      "mult": "A positive number of software frames. The default is 1, with offset 0."
+    },
+    "caution": "Never pass 0. The frame test uses mult as a divisor. If you reduce the multiple, keep the offset smaller than the new multiple.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L245-L251",
+    "sources": {
+      "Multiple": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L319-L322",
+      "Frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L75-L94",
+      "Defaults": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L19-L24"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_frame_multiple(4)\ntrick.var_set_frame_offset(0)\ntrick.var_set_copy_mode(2)"
+  },
+  "var_set_frame_offset": {
+    "summary": "Select which software frame to sample in each group.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you set the run frame multiple.",
+    "operation": "In copy mode 2, the session compares the software frame count modulo the run multiple with offset. With a multiple of 4, offset 1 selects frame counts 1, 5, 9, and so on. The offset refers to the Executive’s frame count, not the time you connected.",
+    "returns": "Returns 0 without checking the offset. The call has no effect in input.py.",
+    "meanings": {
+      "offset": "A zero-based remainder smaller than the positive run multiple. The default is 0. An offset at or above the multiple never matches."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L253-L259",
+    "sources": {
+      "Offset": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L324-L327",
+      "Frame count": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_top.cpp#L4-L13",
+      "Frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L75-L94"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_frame_multiple(4)\ntrick.var_set_frame_offset(1)\ntrick.var_set_copy_mode(2)"
+  },
+  "var_set_freeze_frame_multiple": {
+    "summary": "Set the number of freeze frames between samples.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, before you select frame-based copying with var_set_copy_mode(2).",
+    "operation": "In freeze, the session copies values when the freeze frame count divided by mult leaves the freeze offset as its remainder. This setting does not change the run frame multiple or the length of a freeze frame.",
+    "returns": "Returns 0 without checking the multiple. The call has no effect in input.py.",
+    "meanings": {
+      "mult": "A positive number of freeze frames. The default is 1, with offset 0."
+    },
+    "caution": "Never pass 0. The freeze frame test uses mult as a divisor. Keep the freeze offset smaller than the multiple.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L261-L267",
+    "sources": {
+      "Multiple": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L329-L332",
+      "Freeze frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L31",
+      "Defaults": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L19-L24"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_freeze_frame_multiple(3)\ntrick.var_set_freeze_frame_offset(0)\ntrick.var_set_copy_mode(2)"
+  },
+  "var_set_freeze_frame_offset": {
+    "summary": "Select which freeze frame to sample in each group.",
+    "topic": "Sampling and delivery",
+    "call_phase": "On the client connection, after you set the freeze frame multiple.",
+    "operation": "In copy mode 2, the session compares the freeze frame count modulo the freeze multiple with offset. With a multiple of 3, offset 1 selects freeze frame counts 1, 4, 7, and so on. The run frame offset stays the same.",
+    "returns": "Returns 0 without checking the offset. The call has no effect in input.py.",
+    "meanings": {
+      "offset": "A zero-based remainder smaller than the positive freeze multiple. The default is 0. An offset at or above the multiple never matches."
+    },
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L269-L275",
+    "sources": {
+      "Offset": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L334-L337",
+      "Freeze frame count": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_freeze.cpp#L4-L13",
+      "Freeze frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L31"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_set_freeze_frame_multiple(3)\ntrick.var_set_freeze_frame_offset(1)\ntrick.var_set_copy_mode(2)"
+  },
+  "var_byteswap": {
+    "summary": "Reverse the byte order of binary sample fields.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before reading binary samples on a system with a different byte order.",
+    "operation": "The session swaps the sample header, name lengths, types, sizes, and supported multibyte numeric values. It leaves name bytes and ASCII output unchanged. Bit fields use a separate output path that skips the swap.",
+    "returns": "Returns 0. The call has no effect in input.py.",
+    "meanings": {
+      "on_off": "Pass True to reverse byte order or False to use the simulation host’s byte order (the default)."
+    },
+    "caution": "Binary replies to var_exists(), var_get_stl_size(), and var_send_list_size() still use the simulation host’s byte order.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L277-L283",
+    "sources": {
+      "Session setting": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L339-L342",
+      "Sample header and entries": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L83-L114",
+      "Value handling": "trick_source/sim_services/VariableServer/VariableReference.cpp#L752-L844",
+      "Lookup replies": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L101-L212",
+      "List size reply": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L353-L387"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_binary()\ntrick.var_byteswap(True)\ntrick.var_send_once(\"motion.velocity\")"
+  },
+  "var_send_list_size": {
+    "summary": "Request the number of entries in your sampling list.",
+    "topic": "Variable lists",
+    "call_phase": "On the client connection, after you add or remove variables.",
+    "operation": "The session counts list entries, including duplicates and unresolved names, not individual array elements. The ASCII reply contains type 3, a tab, the count, and a newline. The binary reply contains three 4-byte integers in host byte order: type 3, a zero size field, and the count.",
+    "returns": "Returns 0, not the count. Read the reply from the connection. A call in input.py sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L314-L321",
+    "sources": {
+      "Count and reply": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L353-L387",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_pause()\ntrick.var_clear()\ntrick.var_add(\"motion.position\")\ntrick.var_add(\"motion.velocity\")\ntrick.var_send_list_size()"
+  },
+  "send_sie_resource": {
+    "summary": "Request the simulation’s XML resource with runtime objects.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before you browse simulation objects and types.",
+    "operation": "Trick updates the runtime allocations section of S_sie.resource, then sends the file from the runtime resource directory. Keep the resource that Trick generated at build time and its marker intact. Otherwise, the update can fail even if the file transfers.\n\nEven in binary mode, the reply starts with an ASCII line containing type 2, a tab, and the byte count. Read that many bytes after the newline. A count of -1 means Trick could not open the file.",
+    "returns": "Returns 0 even if the transfer fails. A call in input.py sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L323-L329",
+    "sources": {
+      "Resource selection": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L448-L454",
+      "Runtime objects and directory": "trick_source/sim_services/Sie/Sie.cpp#L206-L260",
+      "Transfer": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L389-L442",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.send_sie_resource()"
+  },
+  "send_sie_class": {
+    "summary": "Request the simulation’s class metadata as XML.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, when you need class definitions rather than sampled values.",
+    "operation": "Trick writes the class attribute map to S_sie_class.xml in the runtime resource directory and sends the file. In either output mode, read an ASCII line containing type 2, a tab, and the byte count. Read that many XML bytes after the newline. A count of -1 indicates an open failure.",
+    "returns": "Returns 0 even if the transfer fails. A call in input.py sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L331-L337",
+    "sources": {
+      "Class request": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L456-L462",
+      "Class XML": "trick_source/sim_services/Sie/Sie.cpp#L275-L284",
+      "Transfer": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L389-L442",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.send_sie_class()"
+  },
+  "send_sie_enum": {
+    "summary": "Request the simulation’s enumeration definitions as XML.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before you map numeric enumeration values to names.",
+    "operation": "Trick writes the enumeration attribute map to S_sie_enum.xml in the runtime resource directory and sends the file. In either output mode, read an ASCII line containing type 2, a tab, and the byte count. Read that many XML bytes after the newline. A count of -1 indicates an open failure.",
+    "returns": "Returns 0 even if the transfer fails. A call in input.py sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L339-L345",
+    "sources": {
+      "Enumeration request": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L464-L470",
+      "Enumeration XML": "trick_source/sim_services/Sie/Sie.cpp#L286-L295",
+      "Transfer": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L389-L442",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.send_sie_enum()"
+  },
+  "send_sie_top_level_objects": {
+    "summary": "Request the simulation’s top-level object names, types, and dimensions.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, before you choose objects to inspect.",
+    "operation": "Trick writes entries from the Memory Manager’s variable map to S_sie_top_level_objects.xml and sends the file. In either output mode, read an ASCII line containing type 2, a tab, and the byte count. Read that many XML bytes after the newline. A count of -1 indicates an open failure.",
+    "returns": "Returns the transfer status: 0 on completion or -1 on a reported transfer error. With no session, as in input.py, the wrapper returns 0 and sends nothing.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L347-L353",
+    "sources": {
+      "Object request": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L472-L478",
+      "Object attributes": "trick_source/sim_services/Sie/Sie.cpp#L106-L130",
+      "Object XML": "trick_source/sim_services/Sie/Sie.cpp#L297-L306",
+      "Transfer": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L389-L442",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.send_sie_top_level_objects()"
+  },
+  "send_file": {
+    "summary": "Send an existing simulation text resource to your client.",
+    "topic": "Data formats",
+    "call_phase": "On the client connection, after the simulation creates the resource.",
+    "operation": "The session opens the named file without regenerating it. For an updated S_sie.resource that includes runtime allocations, use send_sie_resource() instead.\n\nEven in binary mode, the reply starts with an ASCII line containing type 2, a tab, and the byte count. Read that many bytes after the newline. A count of -1 means Trick could not open the file. The transfer uses blocking writes, so read the response promptly.",
+    "returns": "Returns 0 on completion or -1 if Trick cannot open the file, write a full block, or restore nonblocking writes. A call in input.py returns 0 and sends nothing.",
+    "meanings": {
+      "file_name": "The path to a simulation text resource. Trick resolves relative paths from the simulation’s working directory."
+    },
+    "caution": "Use text resources only. The transfer converts each block to a string and does not preserve data after an embedded null byte.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L355-L361",
+    "sources": {
+      "File transfer": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L389-L446",
+      "Resource update": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L448-L454",
+      "Message types": "include/trick/variable_server_message_types.h#L9-L20"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.send_file(\"S_sie.resource\")"
+  },
+  "var_set": {
+    "summary": "Assign a value to a simulation variable by name.",
+    "topic": "Variable lists",
+    "call_phase": "In input.py after Trick registers the variable, or in a client command when the model can accept the change.",
+    "operation": "The wrapper looks up the variable, checks its input permission, and calls the Memory Manager directly. You do not need a session or a list entry. The assignment does not wait for a sample or a frame boundary.\n\nFor a floating-point field, Trick converts the input units to the field’s declared units. The example assigns 1.25 m. Output units from var_units() do not affect assignments. Some destinations, including long long fields, ignore the conversion.",
+    "returns": "Returns 1 if the variable disallows input, 2 if lookup fails, or 0 after calling ref_assignment(). The wrapper discards the assignment status and sends no client reply.",
+    "meanings": {
+      "var": "The name of a writable simulation variable or indexed element.",
+      "value": "A floating-point number, integer, string, or native pointer compatible with the destination. The Memory Manager does not implement scalar TRICK_VOID_PTR assignment.",
+      "units": "Optional units of the supplied value. Omit the argument to use the field’s declared units. The native default is NULL."
+    },
+    "caution": "A return value of 0 does not confirm the change. Incompatible units can prevent assignment. Read the variable back to verify the result.",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L571-L585",
+    "sources": {
+      "Value types and input permission": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L511-L569",
+      "Unit checks": "trick_source/sim_services/MemoryManager/MemoryManager_ref_assignment.cpp#L441-L463",
+      "Numeric assignment": "trick_source/sim_services/MemoryManager/MemoryManager_ref_assignment.cpp#L161-L212",
+      "Pointers and strings": "trick_source/sim_services/MemoryManager/MemoryManager_ref_assignment.cpp#L253-L266"
+    },
+    "example": "status = trick.var_set(\"motion.position\", 125.0, \"cm\")"
+  },
+  "var_server_log_on": {
+    "summary": "Log incoming commands from your connection for playback.",
+    "topic": "Diagnostics",
+    "call_phase": "Send on the client connection in a separate message before the commands you want to log.",
+    "operation": "The session publishes each subsequent incoming message with the client tag and simulation time. The playback subscriber writes these messages to varserver_log when active. The log contains commands, not samples. Logging starts off unless the server turns it on.\n\nTrick logs each received message before parsing it. Commands in the same message as var_server_log_on() are not included if logging was off.",
+    "returns": "Returns 0. The call has no effect in input.py. To turn on logging for all sessions, use trick.set_var_server_log_on() there.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L365-L371",
+    "sources": {
+      "Session setting": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L72-L75",
+      "Message order": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L134-L166",
+      "Playback file": "trick_source/sim_services/Message/PlaybackFile.cpp#L8-L20",
+      "New sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L62-L69",
+      "Server-wide setting": "trick_source/sim_services/VariableServer/VariableServer.cpp#L93-L99",
+      "Python shortcut": "share/trick/swig/shortcuts.py#L74-L82"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_server_log_on()"
+  },
+  "var_server_log_off": {
+    "summary": "Stop logging commands from your connection for playback.",
+    "topic": "Diagnostics",
+    "call_phase": "On the client connection, after the last message you want to log.",
+    "operation": "The session stops publishing incoming messages to the playback log. If logging was on, Trick publishes the message containing var_server_log_off() before parsing it. The command does not affect other connections or separate session logs.",
+    "returns": "Returns 0. The call has no effect in input.py. To turn off playback logging for all sessions, use trick.set_var_server_log_off() there.",
+    "meanings": {},
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L374-L380",
+    "sources": {
+      "Session setting": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L72-L81",
+      "Message order": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L134-L166",
+      "Server-wide setting": "trick_source/sim_services/VariableServer/VariableServer.cpp#L101-L107",
+      "Python shortcut": "share/trick/swig/shortcuts.py#L74-L82"
+    },
+    "example_context": "Python · client command",
+    "example": "trick.var_server_log_off()"
+  }
+}

@@ -32,7 +32,21 @@ for (const [query, slug] of Object.entries({
   'Ascii': 'DRAscii', 'Binary': 'DRBinary', 'HDF 5': 'DRHDF5',
   'register_group': 'DRBinary', '20.16g': 'DRAscii', '20.8g': 'DRAscii',
   'std::vector': 'checkpoint-stl',
+  'trick_vs.vs': 'trick_vs.vs', 'trick.var_get("motion.position")': 'trick_vs.vs',
+  'trick.var_add("motion.position", "cm")': 'global-var_add',
+  'trick.var_set("motion.position", 125.0, "cm")': 'global-var_set',
+  'var_exists()': 'global-var_exists', 'TMM_var_exists': 'memory-var_exists',
+  'trick.var_server_log_on': 'global-var_server_log_on',
+  'trick.set_var_server_log_on': 'variable-server-set_var_server_log_on',
+  'trick.VariableServer': 'variable-server',
+  'trick.variable_server.VariableServer': 'variable-server-client',
+  'client.get_value("motion.position")': 'variable-server-client',
+  'VS_COPY_SCHEDULED': 'variable-server-modes', 'trick.VS_SEND_ONCE': 'variable-server-messages',
+  '#include "trick/variable_server_proto.h"': 'variable-server',
 })) assert.equal(find(query).matches[0]?.slug, slug, query);
+assert(find('Trick::VariableServerSession::var_add').hiddenExact);
+assert.equal(find('Trick::VariableServerSession::var_add', [], true).matches[0].slug,
+  'variable-server-internals');
 for (const [query, name] of [['--','--'], ['trick_units(m)','trick_units'], ['ICG: (No)','ICG']]) {
   assert.equal(find(query).matches[0]?.name, name, query);
 }

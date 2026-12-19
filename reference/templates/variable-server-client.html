@@ -1,0 +1,132 @@
+<p>Run the client in a separate Python process, outside <code>input.py</code>.
+Add <code>$TRICK_HOME/share/trick/pymods</code> to <code>PYTHONPATH</code>
+for the client process only. If the simulation inherits that path, the client
+package can hide the simulation’s generated <code>trick</code> module.</p>
+<pre>PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
+<p>Follow the <a href="#variable-server">local setup instructions</a>
+on a trusted host. Replace <code>7000</code> in both examples with the port
+that <a href="#global-var_server_get_port"><code>trick.var_server_get_port()</code></a>
+reports in the simulation after the server starts listening.
+The examples use the loopback address and assume the model exposes
+<code>motion.position</code> in m and <code>motion.velocity</code> in m/s.</p>
+
+<h2>Read one value or a batch</h2>
+<pre data-language="Python" data-example>from trick.variable_server import Variable, VariableServer, VariableServerError
+
+position = Variable("motion.position", units="m", type_=float)
+velocity = Variable("motion.velocity", units="m/s", type_=float)
+
+try:
+    with VariableServer("127.0.0.1", 7000) as vs:
+        x = vs.get_value("motion.position", units="m", type_=float)
+        print(x, "m")
+        x, v = vs.get_values(position, velocity)
+        print(x, position.units, v, velocity.units)
+except (OSError, VariableServerError, ValueError) as error:
+    raise SystemExit(f"Cannot read motion: {error}")</pre>
+<p>The first line reports position. The second reports position and velocity
+from a new request. The simulation can advance between requests.
+<code>get_values()</code> takes separate <code>Variable</code> objects, updates
+them in place, and returns a list in argument order. Reading
+<code>position.value</code> converts the stored text again without contacting
+the server. Wait for a successful read before accessing the property.</p>
+<p>The server converts units. For example, request <code>units="mm"</code> to
+read 1 m as 1000 mm. The client applies <code>type_</code> to the value
+without the units. The default is <code>str</code>. If you omit units when
+creating a <code>Variable</code>, the batch read requests the declared units
+with <code>"xx"</code> and stores the reported units in <code>variable.units</code>.
+By contrast, <code>get_value()</code> omits the units request by default.</p>
+
+<h2>Subscribe to updates</h2>
+<p><code>VariableServer</code> opens two TCP connections to the same port.
+The synchronous channel (<code>SYNC</code>) starts with periodic sends paused.
+Leave it paused for blocking requests and replies. The asynchronous channel
+(<code>ASYNC</code>) delivers periodic updates to a background thread.
+<code>add_variables()</code> first reads the new variables synchronously,
+then subscribes to them. Only the periodic updates trigger the sample callback.</p>
+<pre data-language="Python" data-example>from queue import Empty, SimpleQueue
+from trick.variable_server import Variable, VariableServer
+
+updates = SimpleQueue()
+position = Variable("motion.position", units="m")
+
+def on_sample(variable):
+    updates.put(f"{variable.value} {variable.units}")
+
+def on_error(*, exception):
+    updates.put(f"Sampling stopped: {exception}")
+
+with VariableServer("127.0.0.1", 7000) as vs:
+    vs.register_callback(on_sample, args=(position,))
+    vs.register_error_callback(on_error)
+    vs.set_period(0.25)
+    vs.add_variables(position)
+    try:
+        print(updates.get(timeout=2))
+    except Empty:
+        print("No update in 2 s")</pre>
+<p>The script prints the first queued result. The 2 s timeout applies only
+to the queue, not to the connection or the initial read.
+<code>set_period(0.25)</code> requests a 0.25 s interval with
+<a href="#global-var_cycle"><code>var_cycle</code></a>. By default, the server
+waits between updates in wall time. The interval does not guarantee a callback
+every 0.25 s of simulation time or a single frame for all values in a batch.
+For periodic copies at a specific point in the simulation, see
+<a href="#variable-server-modes">copy and write modes</a>.</p>
+<p>The sampling thread calls <code>on_sample</code> with the arguments you
+registered, not a list of values. It holds a lock during the call. Copy the
+values you need into a queue and return promptly. Do not remove variables,
+change callback registrations, or close the client from the callback.</p>
+<p>Use <code>vs.pause()</code> and <code>vs.pause(False)</code> to suspend and
+resume periodic sends without freezing the simulation. To stop sampling one
+variable, pass the same object to <code>vs.remove_variables(position)</code>.
+An update already in transit can cover only part of a changed list.</p>
+<p>Keep the client open for as long as you need updates. Leaving the
+<code>with</code> block calls <code>close()</code>, which shuts down both
+connections and waits for the sampling thread. Without <code>with</code>,
+call <code>close()</code> in a <code>finally</code> block. Create a new
+client to reconnect.</p>
+
+<h2>Handle errors</h2>
+<p>Catch <code>OSError</code> for connection failures and
+<code>VariableServerError</code> for unexpected replies, value counts, or
+units. If the reply type or value count is wrong, close the client and
+reconnect before retrying. The client compares unit strings exactly except for <code>"xx"</code>.
+If a units check fails during a batch, earlier variables may already have
+changed. Discard the partial result and check the requested units.</p>
+<p>Check the model name with <code>vs.variable_exists("motion.position")</code>.
+A <a href="#global-var_add">variable request</a> can return
+<code>BAD_REF</code> instead of a number. Converters raise their own exceptions,
+such as <code>ValueError</code> for <code>float("BAD_REF")</code>.</p>
+<p>If an asynchronous read fails while the client is open, the sampling thread
+passes the error as <code>exception</code> to the error callbacks and stops.
+Handle conversion errors inside your sample callback. An exception that escapes
+the callback stops the thread without invoking the error callbacks.</p>
+
+<h2>Write a value</h2>
+<p>Use <code>set_value()</code> only for fields that permit input. It sends
+<a href="#global-var_set"><code>var_set</code></a> without waiting for confirmation.
+Read the field back to check the result. Assigning to <code>Variable.value</code>
+changes only the local copy. Use trusted names, units, and values because the
+client inserts them directly into commands.</p>
+
+<h2>Python API</h2>
+<p>The table omits the <code>trick.variable_server.</code> prefix. Call
+methods on the connected client. Use <code>VariableServer.Channel</code> and
+<code>VariableServer.CopyMode</code> to specify channels and copy modes. Leave
+<a href="#variable-server-messages">reply handling</a> on the asynchronous
+channel to the sampling thread.</p>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Python variable server client API">
+  <thead><tr><th scope="col">Declaration</th><th scope="col">Behavior</th></tr></thead>
+  <tbody>
+  {% for row in page.declarations %}
+    {% set declaration = row.signature|default(row.name)|replace('trick.variable_server.', '') %}
+    <tr id="{{ slug }}/{{ row.anchor }}">
+      <th scope="row"><code>{{ declaration|replace('.', '.<wbr>'|safe)|replace('(', '(<wbr>'|safe) }}</code></th>
+      <td>{{ row.summary|default('')|prose }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

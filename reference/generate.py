@@ -19,11 +19,12 @@ import native
 import phases
 import recording
 import recording_probe
+import variable_server
 import verify
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-MODULES = (executive, memory, integration, recording, checkpoint)
+MODULES = (executive, memory, integration, recording, checkpoint, variable_server)
 SERVICES = tuple(module.SERVICE for module in MODULES)
 
 # The HTML is also distributed on its own, without access to the source tree.
@@ -376,6 +377,7 @@ def _search_record(entry):
                 "kind",
                 "status",
                 "page",
+                "anchor",
                 "signature",
                 "requires",
             )
@@ -552,6 +554,13 @@ def main():
             "Checkpoint and Restart",
             instance=checkpoint.SERVICE.instance,
         ) | {"restart": observed["restart"]}
+        report["variable_server_runtime"] = verify.compare_service(
+            entries,
+            pages,
+            observed | verify.client_names(ROOT / variable_server.CLIENT),
+            "Variable Server",
+            instance=variable_server.SERVICE.instance,
+        )
     data = {
         "version": version,
         "revision": revision,
@@ -575,6 +584,7 @@ def main():
             ("Integration", report["integration_runtime"]),
             ("Data Recording", report["recording_runtime"]),
             ("Checkpoint and Restart", report["checkpoint_runtime"]),
+            ("Variable Server", report["variable_server_runtime"]),
         ):
             print(f"{label} Python paths observed: {len(runtime['observed'])}")
             print("Missing:", runtime["missing"])

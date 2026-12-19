@@ -16,6 +16,7 @@ on:
       - docs/documentation/running_a_simulation/Input-File.md
       - docs/documentation/simulation_capabilities/Data-Record.md
       - docs/documentation/simulation_capabilities/STL-capabilities.md
+      - docs/documentation/simulation_capabilities/Variable-Server.md
       - docs/documentation/simulation_capabilities/memory_manager/MemoryManager-Declaration-String.md
       - docs/howto_guides/Realtime-Best-Practices.md
   pull_request:

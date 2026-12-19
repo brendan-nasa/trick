@@ -260,6 +260,19 @@ async function run() {
   check($('#DRAscii .notice').innerText.includes('before initialization') &&
     $('#DRAscii .article-body').innerText.includes('25 × N'),
     'The CSV page explains format timing and row capacity with Internals off');
+  await navigate(() => $('.primary a[href="#variable-server"]').click());
+  check($('#variable-server .notice').innerText.includes('run Python') &&
+    $('#variable-server pre').textContent.includes('127.0.0.1') &&
+    !$('#variable-server a[href="#variable-server/7"]').getClientRects().length,
+    'The Variable Server starts with trusted local access and hides server internals');
+  await navigate(() => win.location.hash = 'inventory?q=client.get_value');
+  const read = results.firstElementChild;
+  check(read.hash === '#variable-server-client/VariableServer.get_value' &&
+    read.innerText.includes('Reads one value'), 'A client method links to its own API row');
+  await navigate(() => read.click());
+  const row = doc.getElementById('variable-server-client/VariableServer.get_value');
+  check(row.contains(doc.activeElement) && row.getBoundingClientRect().top >= 0 &&
+    row.getBoundingClientRect().top < win.innerHeight, 'The selected client method is visible and focused');
   await navigate(() => win.location.hash = 'inventory?q=freeze_loop');
   check(!$('#hidden-matches').hidden && $('#hidden-count').textContent.includes('internal to Trick'),
     'Exact matches explain why an internal entry is hidden');

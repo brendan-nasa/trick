@@ -1,0 +1,85 @@
+{% set codes = page.constants['VS_MESSAGE_TYPE'] %}
+<p>For a custom <a href="#variable-server">Variable Server</a> client, start
+with ASCII, the default. Read through the newline, even if a sample spans
+several TCP reads. Split the line at tabs. The first field identifies the
+reply, not the number of values. The <a href="#variable-server-client">Python
+client</a> handles ordinary ASCII samples for you.</p>
+<h2>Read a sample <small>Session commands</small></h2>
+<p>On a new connection, use <a href="#global-var_pause"><code>var_pause</code></a>
+to keep <a href="#variable-server-modes">periodic samples</a> out of the replies.
+Replace <code>motion.position</code> with a distance in meters in your model.</p>
+<pre data-language="Python" data-example>trick.var_pause()
+trick.var_exists("motion.position")
+trick.var_add("time")
+trick.var_add("motion.position", "cm")
+trick.var_send()
+trick.var_send_once("time,motion.position", 2)</pre>
+<p>With the simulation frozen at 0.25 s and the position at 0.0625 m,
+expect these replies. Here <code>\t</code> represents a tab and
+<code>\n</code> represents a newline.</p>
+<pre>{{ codes.VS_VAR_EXISTS }}\t1\n
+{{ codes.VS_VAR_LIST }}\t0.25 {s}\t6.25 {cm}\n
+{{ codes.VS_SEND_ONCE }}\t0.25 {s}\t0.0625\n</pre>
+<p><a href="#global-var_exists"><code>var_exists</code></a> reports whether
+the Memory Manager resolves the name: <code>1</code> for yes or <code>0</code>
+for no. To sample a structure, request a member even if the structure exists.
+Only sampling treats <code>time</code> as a special name.</p>
+<p><a href="#global-var_send"><code>var_send</code></a> samples the current
+list immediately, even when paused. An empty list produces no reply.
+Read values in <a href="#global-var_add"><code>var_add</code></a> order.
+A numeric array occupies one field with comma-separated elements.
+An invalid name retains its place as <code>BAD_REF</code>.</p>
+<p>Request compatible units when adding a variable. To change the units for
+the first matching name, use <a href="#global-var_units"><code>var_units</code></a>.
+Pass <code>"xx"</code>
+to request the declared units. Check the suffix in braces before using a
+converted value. If conversion fails, Trick keeps the previous setting.
+Without a request, ordinary fields omit the suffix. The special variable
+<code>time</code> defaults to seconds.</p>
+<p><a href="#global-var_send_once"><code>var_send_once</code></a> uses a separate
+list without changing the subscription or inheriting its conversions.
+For one name, omit the count. For several names, pass one comma-separated
+string and the exact count. A mismatch produces no sample.</p>
+<h2>Identify the reply</h2>
+<p>Use <code>trick.VS_VAR_LIST</code> in the simulation’s Python interpreter
+and <code>VS_VAR_LIST</code> in C or C++. The table shows the unprefixed names.</p>
+{% with enum = 'VS_MESSAGE_TYPE', page = {'constants': page.constants, 'descriptions': {
+  'VS_IP_ERROR': 'Protocol error. Do not expect an error reply for every invalid command.',
+  'VS_VAR_LIST': 'Periodic sample or reply to var_send.',
+  'VS_VAR_EXISTS': 'Result of a name lookup.',
+  'VS_SIE_RESOURCE': 'Resource response, not a variable sample.',
+  'VS_LIST_SIZE': 'Number of entries in the session list.',
+  'VS_STDIO': 'Redirected standard output or standard error.',
+  'VS_SEND_ONCE': 'Sample of the names passed to var_send_once.',
+  'VS_GET_STL_SIZE': 'Number of elements in an STL container, or BAD_REF in ASCII if the lookup fails.',
+  'VS_MIN_CODE': 'Lower bound, an alias for VS_IP_ERROR.',
+  'VS_MAX_CODE': 'Upper bound, an alias for VS_GET_STL_SIZE.'
+}} %}
+{% include "recording-constants.html" %}
+{% endwith %}
+<h2>Read binary replies</h2>
+<p>Use <a href="#global-var_binary"><code>var_binary</code></a> for binary
+samples. Each packet starts with three 4-byte integers: the reply code,
+the packet size in bytes excluding the code, and the variable count in
+that packet. A sample can span packets. Trick skips a variable that cannot
+fit by itself in an 8192-byte packet. In ASCII, Trick truncates oversized fields.</p>
+<p>Each entry contains the name length, name, Trick type, byte count, and
+value. Binary values use the model’s units without a suffix. Check the type:
+<code>TRICK_NUMBER_OF_TYPES</code> marks a bad reference even though the
+value is zero. <a href="#global-var_binary_nonames"><code>var_binary_nonames</code></a>
+omits both name fields. Switching to <a href="#global-var_ascii"><code>var_ascii</code></a>
+and back does not restore them. Open a new session if you need names again.</p>
+<p>These binary replies use the server’s byte order even if you enable
+<a href="#global-var_byteswap"><code>var_byteswap</code></a> for samples:</p>
+<ul>
+  <li><code>var_exists</code> sends a 4-byte code and a 1-byte result.</li>
+  <li><a href="#global-var_send_list_size"><code>var_send_list_size</code></a> sends three 4-byte integers: code, zero, and count.</li>
+  <li><a href="#global-var_get_stl_size"><code>var_get_stl_size</code></a> sends a 4-byte code and a 4-byte count. Zero can mean an empty container or a failed lookup.</li>
+</ul>
+<h2>Read redirected output</h2>
+<p><a href="#global-var_set_send_stdio"><code>trick.var_set_send_stdio(True)</code></a>
+redirects Python output for this session. Even in binary mode, each write
+starts with a space-separated ASCII header. For example,
+<code>{{ codes.VS_STDIO }} 1 3\n</code> precedes 3 bytes of standard output.
+Stream 2 identifies standard error. Read exactly the stated number of bytes.
+The text can contain newlines or end without one.</p>

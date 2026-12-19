@@ -478,6 +478,129 @@
       "Run loop": "trick_source/sim_services/Executive/Executive_loop_single_thread.cpp#L82-L112"
     }
   },
+  "variable-server": {
+    "name": "Trick::VariableServer",
+    "kind": "Class",
+    "category": "Variable Server",
+    "summary": "Connect a client to a running simulation, read model variables, and control sampling.",
+    "aliases": ["trick.VariableServer", "trick/VariableServer.hh", "trick/variable_server_proto.h", "Variable Server", "TCP listener"],
+    "related": ["trick_vs.vs", "variable-server-client", "variable-server-modes", "variable-server-messages", "global-var_allow_connections", "global-var_server_get_port", "input-names", "recording", "variable-server-internals"],
+    "sources": {
+      "Server and commands": "include/trick/VariableServer.hh#L397-L459",
+      "C interface": "include/trick/variable_server_proto.h#L9-L24",
+      "Default object and jobs": "share/trick/sim_objects/default_trick_sys.sm#L444-L506",
+      "Client privileges": "docs/documentation/simulation_capabilities/Variable-Server.md#L12-L19",
+      "Tools that use the hostname": "docs/documentation/simulation_capabilities/Variable-Server.md#L86-L93",
+      "Address selection": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L88",
+      "Startup": "trick_source/sim_services/VariableServer/VariableServer_init.cpp#L5-L22",
+      "Listener and announcements": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L228",
+      "Connection checks": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L59",
+      "Session lookup": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L18-L38",
+      "Client read": "share/trick/pymods/trick/variable_server.py#L317-L390"
+    }
+  },
+  "trick_vs.vs": {
+    "name": "trick_vs.vs",
+    "kind": "Object",
+    "category": "Variable Server",
+    "summary": "Configure the default listener, check access, and distinguish local reads from client requests.",
+    "aliases": ["trick_vs", "VariableServerSimObject", "TRICK_NO_VARIABLE_SERVER", "trick.var_server_cpu_set", "trick.var_get", "trick.VariableServerListenThread.get_broadcast", "Trick::VariableServerListenThread::get_broadcast", "trick.VariableServerListenThread.set_broadcast", "Trick::VariableServerListenThread::set_broadcast", "trick_vs.vs.get_listen_thread().set_broadcast", "trick_vs.vs.get_listen_thread().get_broadcast"],
+    "related": ["variable-server", "global-var_allow_connections", "global-var_disable_connections", "variable-server-set_enabled", "variable-server-resolve_hostname", "global-var_server_set_source_address", "global-var_server_get_port", "global-var_set", "memory-var_exists", "variable-server-internals"],
+    "sources": {
+      "Default instance": "share/trick/sim_objects/default_trick_sys.sm#L444-L506",
+      "Shortcuts": "share/trick/swig/shortcuts.py#L75-L93",
+      "Local value lookup": "share/trick/swig/shortcuts.py#L110-L144",
+      "Listener settings": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L65-L135",
+      "Client threads and announcements": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L228",
+      "Access flags": "trick_source/sim_services/VariableServer/VariableServer.cpp#L188-L215",
+      "Combined controls": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L587-L617",
+      "Client lifetime": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L86-L107",
+      "CPU selection": "trick_source/sim_services/ThreadBase/ThreadBase.cpp#L75-L93"
+    }
+  },
+  "variable-server-client": {
+    "name": "trick.variable_server",
+    "category": "Variable Server",
+    "kind": "Python client",
+    "summary": "Read a value, subscribe to updates, or request a change from a separate Python process.",
+    "aliases": ["Python Variable Server client", "variable_server.py"],
+    "related": ["variable-server", "trick_vs.vs", "global-var_allow_connections", "global-var_server_get_port", "variable-server-modes", "variable-server-messages", "checkpoint-load_checkpoint"],
+    "sources": {
+      "Client types, exceptions, and channels": "share/trick/pymods/trick/variable_server.py#L30-L315",
+      "Reading, writing, and subscriptions": "share/trick/pymods/trick/variable_server.py#L377-L749",
+      "Sampling, commands, and cleanup": "share/trick/pymods/trick/variable_server.py#L751-L1111",
+      "Announcements and reply checks": "share/trick/pymods/trick/variable_server.py#L1117-L1304",
+      "Simulation import order": "trick_source/sim_services/InputProcessor/IPPython.cpp#L169-L176",
+      "Copy path": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L22-L31",
+      "Validation default": "include/trick/VariableReference.hh#L37-L41"
+    }
+  },
+  "variable-server-modes": {
+    "name": "Variable Server sampling",
+    "category": "Variable Server",
+    "kind": "Modes",
+    "summary": "Choose when Trick copies a value and when the client receives a sample.",
+    "aliases": ["trick/variable_server_sync_types.h", "VS_COPY_MODE", "VS_WRITE_MODE", "synchronous sampling"],
+    "related": ["variable-server", "variable-server-client", "variable-server-messages", "global-var_cycle", "global-var_set_copy_mode", "global-var_set_write_mode", "global-var_sync", "sim-mode", "recording-modes"],
+    "sources": {
+      "Mode values": "include/trick/variable_server_sync_types.h#L9-L18",
+      "Scheduled jobs": "share/trick/sim_objects/default_trick_sys.sm#L482-L487",
+      "Defaults": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L12-L42",
+      "Period": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L230-L234",
+      "Modes and frame settings": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L267-L337",
+      "Rescheduling": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L204-L243",
+      "Copy and write decisions": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119",
+      "Freeze timing": "trick_source/sim_services/VariableServer/VariableServerSession_freeze_init.cpp#L8-L15",
+      "Session loop": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L102-L122",
+      "Time stamp": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L16-L31"
+    }
+  },
+  "variable-server-messages": {
+    "name": "Variable Server replies",
+    "category": "Variable Server",
+    "kind": "Message formats",
+    "summary": "Interpret ASCII samples, binary packets, lookup results, and redirected output.",
+    "aliases": ["trick/variable_server_message_types.h", "VS_MESSAGE_TYPE", "BAD_REF", "Variable Server protocol"],
+    "related": ["variable-server", "variable-server-client", "variable-server-modes", "global-var_exists", "global-var_send", "global-var_send_once", "global-var_binary", "memory-types"],
+    "sources": {
+      "Reply codes": "include/trick/variable_server_message_types.h#L9-L20",
+      "Subscriptions and one-shot samples": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L20-L72",
+      "Lookups": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L90-L212",
+      "List size": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L353-L387",
+      "Output modes": "trick_source/sim_services/VariableServer/VariableServerSession_commands.cpp#L251-L265",
+      "Binary packets": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L18-L128",
+      "ASCII and sample delivery": "trick_source/sim_services/VariableServer/VariableServerSession_write_data.cpp#L130-L235",
+      "Time and invalid references": "trick_source/sim_services/VariableServer/VariableReference.cpp#L26-L127",
+      "Requested units": "trick_source/sim_services/VariableServer/VariableReference.cpp#L225-L299",
+      "ASCII values": "trick_source/sim_services/VariableServer/VariableReference.cpp#L624-L675",
+      "Binary values": "trick_source/sim_services/VariableServer/VariableReference.cpp#L803-L844",
+      "Redirected output": "trick_source/sim_services/VariableServer/VariableServerSession_write_stdio.cpp#L7-L17"
+    }
+  },
+  "variable-server-internals": {
+    "name": "Variable Server threads and references",
+    "category": "Variable Server",
+    "kind": "Classes",
+    "status": "internal",
+    "summary": "Trace a TCP connection from listener startup through sampling and checkpoint reload.",
+    "aliases": ["VariableServerListenThread", "VariableServerSession", "VariableServerSessionThread", "VariableReference"],
+    "related": ["variable-server", "variable-server-modes", "variable-server-messages", "checkpoint-jobs", "memory-reference"],
+    "sources": {
+      "Listener": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L137-L232",
+      "Session setup and loop": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L19-L122",
+      "Python input": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L156-L166",
+      "Thread lookup": "trick_source/sim_services/VariableServer/VariableServer.cpp#L133-L178",
+      "Staging": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L12-L35",
+      "Buffer exchange": "trick_source/sim_services/VariableServer/VariableReference.cpp#L686-L705",
+      "Reload hooks": "trick_source/sim_services/VariableServer/VariableServer_restart.cpp#L27-L64",
+      "Session restore": "trick_source/sim_services/VariableServer/VariableServerSessionThread.cpp#L80-L124",
+      "Reference lookup": "trick_source/sim_services/VariableServer/VariableReference.cpp#L302-L330",
+      "Session declarations": "include/trick/VariableServerSession.hh#L26",
+      "Listener declarations": "include/trick/VariableServerListenThread.hh#L23",
+      "Session thread declarations": "include/trick/VariableServerSessionThread.hh#L43",
+      "Variable declarations": "include/trick/VariableReference.hh#L18"
+    }
+  },
   "sim-object": {
     "name": "Trick::SimObject",
     "kind": "Class",

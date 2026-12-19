@@ -17,6 +17,7 @@ import native
 import phases
 import recording
 import recording_probe
+import variable_server
 import verify
 from generate import (
     DEPRECATED,
@@ -156,6 +157,13 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn(("checkpoint-stl", "C++"), checked)
         self.assertIn(("checkpoint-load_checkpoint", "C++"), checked)
         self.assertIn(("integration", "C"), checked)
+        for slug in (
+            "variable-server",
+            "variable-server-client",
+            "variable-server-modes",
+            "variable-server-messages",
+        ):
+            self.assertIn((slug, "Python"), checked)
 
     def test_scoped_links(self):
         parser = RenderedSite()
@@ -329,6 +337,7 @@ class ReferenceTest(unittest.TestCase):
             "integration_runtime",
             "recording_runtime",
             "checkpoint_runtime",
+            "variable_server_runtime",
         ):
             report[key] = {"missing": ["example_missing_name"]}
         verified = render({
@@ -525,10 +534,10 @@ class ReferenceTest(unittest.TestCase):
                     self.assertIn(row.get("page"), self.pages, row["name"])
         topics = {service.slug: service.topics for service in SERVICES}
         for page in self.pages.values():
-            if (
-                "example" in page
-                and page.get("example_context", "input.py") == "input.py"
-            ):
+            if "example" in page and page.get("example_context", "input.py") in {
+                "input.py",
+                "Python · client command",
+            }:
                 compile(page["example"], page["name"], "exec")
             if "topic" not in page:
                 continue
@@ -537,6 +546,72 @@ class ReferenceTest(unittest.TestCase):
             self.assertIn(page["topic"], topics[page["service"]])
             self.assertTrue(page["summary"] and page["operation"])
             self.assertEqual(page["parameters"].keys(), page["meanings"].keys())
+
+    def test_variable_server_bindings_and_contexts(self):
+        index = {row["name"]: row.get("page") for row in self.entries}
+        for name in (
+            "Trick::VariableServer::set_enabled",
+            "var_server_set_enabled",
+            "trick.set_var_server_enabled",
+            "trick.var_server_set_enabled",
+        ):
+            self.assertEqual(index[name], "variable-server-set_enabled")
+        self.assertEqual(
+            index["trick.var_allow_connections"], "global-var_allow_connections"
+        )
+        self.assertEqual(index["trick.VariableServer"], "variable-server")
+        self.assertEqual(index["trick_vs.vs"], "trick_vs.vs")
+        self.assertEqual(index["trick.var_get"], "trick_vs.vs")
+        self.assertEqual(index["trick.var_server_log_on"], "global-var_server_log_on")
+        self.assertEqual(
+            index["trick.set_var_server_log_on"],
+            "variable-server-set_var_server_log_on",
+        )
+        for name in ("var_add", "var_send_once", "var_exists"):
+            page = self.pages[index["trick." + name]]
+            self.assertEqual(page["example_context"], "Python · client command")
+            self.assertIn("input.py", page["returns"])
+            self.assertEqual(
+                index["trick.VariableServerSession." + name],
+                "variable-server-internals",
+            )
+        setter = self.pages[index["trick.var_set"]]
+        self.assertEqual(setter["syntax"]["C++"].count("int var_set("), 4)
+        self.assertEqual(
+            setter["syntax"]["Python"].splitlines(),
+            ["trick.var_set(var, value)", "trick.var_set(var, value, units)"],
+        )
+        self.assertNotIn("example_context", setter)
+        self.assertIn("trick.var_set", setter["example"])
+
+    def test_variable_server_constants(self):
+        index = {row["name"]: row.get("page") for row in self.entries}
+        for slug in ("variable-server-modes", "variable-server-messages"):
+            for constants in self.pages[slug]["constants"].values():
+                for name in constants:
+                    self.assertEqual(index[name], slug)
+                    self.assertEqual(index["trick." + name], slug)
+        modes = self.pages["variable-server-modes"]["constants"]
+        self.assertEqual(modes["VS_COPY_MODE"]["VS_COPY_TOP_OF_FRAME"], 2)
+        self.assertEqual(modes["VS_WRITE_MODE"]["VS_WRITE_WHEN_COPIED"], 1)
+        codes = self.pages["variable-server-messages"]["constants"]["VS_MESSAGE_TYPE"]
+        self.assertEqual(codes["VS_IP_ERROR"], -1)
+        self.assertEqual(codes["VS_SEND_ONCE"], 5)
+        self.assertEqual(codes["VS_MAX_CODE"], codes["VS_GET_STL_SIZE"])
+
+    def test_external_client_declarations(self):
+        observed = verify.client_names(ROOT / variable_server.CLIENT)
+        slug = "variable-server-client"
+        api = self.pages[slug]["declarations"]
+        self.assertIn("trick.variable_server.VariableServer", observed)
+        for row in api:
+            owner, _, name = row["name"].rpartition(".")
+            self.assertIn(name, observed[owner])
+            self.assertEqual(row["page"], slug)
+            self.assertIn(f"{slug}/{row['anchor']}", self.site.targets)
+            self.assertTrue(row["summary"])
+        with self.assertRaisesRegex(ValueError, "Python client out of sync"):
+            variable_server._client(api[1:], {})
 
     def test_recording_groups_and_dispatcher(self):
         index = {row["name"]: row.get("page") for row in self.entries}

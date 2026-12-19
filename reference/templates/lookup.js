@@ -278,7 +278,10 @@ function lookup(index, input, filters, showInternal) {
         const start = s.indexOf(owner);
         return start !== -1 && s.includes(member, start + owner.length - 1);
       })) return 8;
-      if (entry.description.includes(whole)) return 9;
+      // A longer call in an example (trick.var_server_set_port) is not a
+      // mention of a pasted call to trick.var_server().
+      if (entry.description.includes(whole) &&
+          (!call || !qualified || entry.literal.includes(spelling + '('))) return 9;
     } else {
       if (terms.every(t => entry.tokens.some(word => word.startsWith(t)))) return 8;
       if (terms.every(t => entry.description.includes(` ${t} `) || entry.tokens.includes(t))) return 9;
@@ -315,6 +318,8 @@ function lookup(index, input, filters, showInternal) {
       ranks[9].sort((a, b) => mentions(b) - mentions(a));
     }
     for (const rank of ranks) rank.sort((a, b) => Number(!!b.slug) - Number(!!a.slug));
+    // Prefer a complete free-function spelling over a method's short name.
+    ranks[0].sort((a, b) => Number(b.spellings.has(spelling)) - Number(a.spellings.has(spelling)));
   }
   if (featured) ranks.splice(2, 0, ...featured);
   const matches = ranks.flat();

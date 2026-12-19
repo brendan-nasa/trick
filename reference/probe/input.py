@@ -11,10 +11,33 @@ scheduler = globals()["trick_sys"].sched
 memory = globals()["trick_mm"].mm
 loop = globals()["motion_loop"]
 dispatcher = globals()["trick_data_record"].drd
+server = globals()["trick_vs"].vs
 
 
 def public_names(obj):
     return sorted(name for name in dir(obj) if not name.startswith("_"))
+
+
+# Check configuration through both interfaces without accepting clients.
+if (
+    server.get_enabled()
+    or trick.var_get_allow_connections()
+    or trick.var_get_ip_check_bypass()
+):
+    raise RuntimeError("Expected the Variable Server to start with client access off")
+trick.var_server_set_user_tag("motion")
+if server.get_listen_thread().get_user_tag() != "motion":
+    raise RuntimeError("The default listener did not receive the simulation tag")
+
+# Unlike a session subscription, a named assignment works during input.
+if not memory.var_exists("motion") or memory.var_exists("motion.position"):
+    raise RuntimeError("Expected a registered object, not a separate field allocation")
+if trick.var_set("motion.position", 125.0, "cm") or not math.isclose(
+    trick.var_get("motion.position"), 1.25
+):
+    raise RuntimeError("Expected a local read of 1.25 m after assigning 125 cm")
+if trick.var_set("motion.position", 0.0) or trick.var_get("motion.position") != 0:
+    raise RuntimeError("Could not restore the initial position")
 
 
 # Check both directions across the two Python spellings, without invoking
@@ -92,6 +115,8 @@ observed = {
     "": sorted(name for name in globals() if name.startswith("trick_")),
     "trick_data_record": public_names(globals()["trick_data_record"]),
     "trick_cpr": public_names(globals()["trick_cpr"]),
+    "trick_vs": public_names(globals()["trick_vs"]),
+    "trick_vs.vs": public_names(server),
     "trick": public_names(trick),
     "trick.Executive": public_names(trick.Executive),
     "trick_sys.sched": public_names(scheduler),
@@ -119,6 +144,11 @@ for cls in (
     trick.LoggingCycle,
     trick.DRDWriterThread,
     trick.DRDMutexes,
+    trick.VariableServer,
+    trick.VariableServerListenThread,
+    trick.VariableServerSession,
+    trick.VariableServerSessionThread,
+    trick.VariableReference,
 ):
     observed[f"trick.{cls.__name__}"] = public_names(cls)
 for cls in observed["trick"]:

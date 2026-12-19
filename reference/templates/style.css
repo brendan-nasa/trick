@@ -194,6 +194,8 @@ body:has(#internal:checked) :is(.internal-hint, .external) { display: none }
 }
 .notice { color: var(--muted); border-left: 3px solid var(--muted); padding-left: 10px }
 article section, #licenses section { scroll-margin-top: 18px }
+tr[id] { scroll-margin-top: 18px }
+tr[id]:target { outline: 2px solid var(--link); outline-offset: -2px }
 .row:hover, .directory-entry:hover, summary:hover { background: var(--block); text-decoration: none }
 main :is(h1, h2, section)[tabindex="-1"]:focus { outline: none }
 .row:hover > code, .directory-entry:hover strong { text-decoration: underline }

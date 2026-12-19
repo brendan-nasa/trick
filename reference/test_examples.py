@@ -56,7 +56,7 @@ def native_language(page, required=False):
             raise ValueError("Wrapper example ignored: put it on the target method")
         return None
     context = page.get("example_context", "input.py")
-    if context == "input.py" and not required:
+    if not required and context in {"input.py", "Python · client command"}:
         return None  # test_generate compiles Python on the assembled pages.
     language, _, detail = context.partition(" · ")
     if (

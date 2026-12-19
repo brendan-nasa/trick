@@ -1,0 +1,29 @@
+<h2>Connection and session</h2>
+<p>The default <code>VariableServerListenThread</code> starts a
+<code>VariableServerSessionThread</code> for each accepted TCP client.
+The session thread registers its thread ID, checks the peer address, and
+registers its <code>VariableServerSession</code> before processing commands.
+The free functions look up the session by the calling thread’s ID.</p>
+<p>The session passes incoming text to <code>ip_parse</code>. Each pass
+checks for shutdown and pause requests, processes input, handles asynchronous
+copies and writes, and waits for the configured interval. Scheduled and
+frame copies run in simulation jobs instead.</p>
+<h2>Staging and restart</h2>
+<p>Each <code>VariableReference</code> has separate staging and write buffers.
+The session tries to lock the copy mutex before staging values and again
+before exchanging the buffers. If the lock is busy, the operation skips
+that attempt. A write requires all variables in the list to be staged.</p>
+<p>Before a checkpoint reload, Trick pauses the listener and session threads.
+Each connected session saves its pause flag and marks its references invalid.
+After the reload, Trick restores the flag and resumes the threads.
+Staging retries the lookup for a disconnected reference. A <code>BAD_REF</code>
+sample can therefore indicate a name that no longer resolves after restart.</p>
+<h2>Native declarations</h2>
+<p>These classes implement the service. Use the
+<a href="#variable-server">server operations</a> to configure the simulation.</p>
+{% for owner, signatures in page.declarations.items() %}
+<details>
+  <summary><code>{{ owner }}</code></summary>
+  <pre data-language="C++">{{ signatures|join(';\n') }};</pre>
+</details>
+{% endfor %}

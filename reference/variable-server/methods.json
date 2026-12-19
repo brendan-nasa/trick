@@ -1,0 +1,615 @@
+{
+  "set_enabled": {
+    "summary": "Enable or disable the Variable Server without changing connection permission.",
+    "call_phase": "In input.py before initialization or during a run",
+    "operation": "The server starts disabled. Enabling it alone does not allow new TCP connections. For a trusted local client, call trick.var_allow_connections() in input.py to set both flags and add 127.0.0.1 to the allow list.\n\nDisabling the server stops new sessions and disconnects existing clients the next time their sessions check the flag. Discovery broadcasts can continue even when the server is disabled.",
+    "returns": "No value (None in Python).",
+    "example": "trick.set_var_server_enabled(False)",
+    "related": ["get_enabled", "set_allow_connections", "get_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L56-L65",
+    "sources": {
+      "Initial settings": "trick_source/sim_services/VariableServer/VariableServer.cpp#L13-L22",
+      "Local access": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L587-L591",
+      "New connections and broadcasts": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L228",
+      "Active sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L94-L107"
+    },
+    "topic": "Access and startup"
+  },
+  "get_enabled": {
+    "summary": "Check whether the Variable Server is enabled.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Check get_allow_connections separately. A TCP client needs both flags to be true and normally must match the IP allow list. A discovery announcement does not mean the server accepts clients.",
+    "returns": "True if the server is enabled, or false if disabled (the default).",
+    "example": "enabled = trick.get_var_server_enabled()\naccepting = enabled and trick_vs.vs.get_allow_connections()",
+    "related": ["set_enabled", "get_allow_connections", "check_ip"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L52-L54",
+    "sources": {
+      "Connection checks": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L183"
+    },
+    "topic": "Access and startup"
+  },
+  "set_allow_connections": {
+    "summary": "Allow or reject new TCP connections without changing the server’s enabled state.",
+    "call_phase": "In input.py before initialization or during a run",
+    "operation": "Passing true adds 127.0.0.1 to the allow list and preserves existing entries. The server must also be enabled to accept a new client. Passing false stops the listener from starting new sessions but leaves existing sessions and the allow list intact.",
+    "returns": "The new flag value, not the previous value or a success code.",
+    "example": "trick_vs.vs.set_allow_connections(False)",
+    "related": ["get_allow_connections", "set_enabled", "get_ip_allowlist"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L188-L197",
+    "sources": {
+      "TCP listener": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L211",
+      "Active sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L86-L107"
+    },
+    "topic": "Access and startup"
+  },
+  "get_allow_connections": {
+    "summary": "Check whether the listener permits new TCP connections.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Read the connection flag independently of get_enabled. A true value does not establish that the server is running or that a particular address matches the allow list.",
+    "returns": "True if new connections are allowed, or false otherwise. The default is false.",
+    "example": "allowed = trick_vs.vs.get_allow_connections()",
+    "related": ["set_allow_connections", "get_enabled", "check_ip"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L199",
+    "topic": "Access and startup"
+  },
+  "get_ip_allowlist": {
+    "summary": "Get the IPv4 addresses and networks on the allow list.",
+    "call_phase": "After configuring access in input.py",
+    "operation": "The list starts empty. Setting connection permission to true adds 127.0.0.1. Use check_ip to test an address against both individual entries and network prefixes.",
+    "returns": "A const reference to the server’s set of strings in C++. Copy the set if you need a snapshot.",
+    "example": "entries = trick_vs.vs.get_ip_allowlist()",
+    "related": ["check_ip", "add_ip", "remove_ip", "set_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L215",
+    "topic": "Access and startup"
+  },
+  "add_ip": {
+    "summary": "Add an IPv4 address or network to the allow list.",
+    "call_phase": "In input.py before clients connect",
+    "operation": "Add only addresses you trust to send Python commands to the simulation. Trick stores the string without validating it. Use a numeric address or a network with a valid prefix length. Adding the same string twice keeps one entry. Adding an address does not enable the server or allow connections.",
+    "returns": "No value (None in Python).",
+    "example": "trick_vs.vs.add_ip('127.0.0.1')\nassert trick_vs.vs.check_ip('127.0.0.1')",
+    "related": ["remove_ip", "check_ip", "get_ip_allowlist", "resolve_hostname"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L217-L223",
+    "sources": {
+      "Address matching": "trick_source/sim_services/VariableServer/VariableServer.cpp#L233-L273"
+    },
+    "topic": "Access and startup"
+  },
+  "remove_ip": {
+    "summary": "Remove an exact address or network entry from the allow list.",
+    "call_phase": "In input.py before clients connect",
+    "operation": "Pass the same string you added. Removing a missing entry has no effect. A network entry can still match an address you removed individually. Use check_ip to verify the result. Removing an entry does not disconnect an existing client.",
+    "returns": "No value (None in Python).",
+    "meanings": {"ip": "Exact IPv4 address or network string to remove, including the prefix length for a network."},
+    "example": "trick_vs.vs.remove_ip('192.0.2.10')\nstill_listed = trick_vs.vs.check_ip('192.0.2.10')",
+    "related": ["add_ip", "check_ip", "get_ip_allowlist"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L225-L231",
+    "topic": "Access and startup"
+  },
+  "check_ip": {
+    "summary": "Test an IPv4 address against the allow list.",
+    "call_phase": "After configuring the allow list in input.py",
+    "operation": "Pass one numeric address. Trick compares individual entries as strings and compares network entries by prefix. The test ignores the enabled, connection, and bypass flags. A match alone does not establish that a client can connect.",
+    "returns": "True for a match, or false for an invalid address, an empty list, or no match.",
+    "meanings": {"ip": "Single IPv4 address in dotted-decimal notation, without a prefix length."},
+    "example": "loopback_listed = trick_vs.vs.check_ip('127.0.0.1')",
+    "related": ["get_ip_allowlist", "add_ip", "remove_ip", "get_bypass_ip_check"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L233-L273",
+    "topic": "Access and startup"
+  },
+  "resolve_hostname": {
+    "summary": "Add the simulation host’s IPv4 addresses to the allow list.",
+    "call_phase": "In input.py after enabling the server and before clients connect",
+    "operation": "Use this method only if you trust all addresses that the system resolves for the local hostname. Trick adds each IPv4 result without removing existing entries. If the server is disabled or the lookup fails, the list stays unchanged.",
+    "returns": "No value (None in Python). Use check_ip to verify an expected address.",
+    "example": "if trick_vs.vs.get_enabled():\n    trick_vs.vs.resolve_hostname()",
+    "related": ["get_enabled", "add_ip", "get_ip_allowlist", "check_ip"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L275-L309",
+    "topic": "Access and startup"
+  },
+  "get_bypass_ip_check": {
+    "summary": "Check whether new sessions skip the IP allow list.",
+    "call_phase": "In input.py or during a run",
+    "operation": "If the flag is true, an unlisted client can start a session when the server accepts connections. The flag does not change the entries that check_ip tests.",
+    "returns": "True if sessions skip the check, or false if they enforce it (the default).",
+    "example": "if trick_vs.vs.get_bypass_ip_check():\n    raise RuntimeError('The Variable Server is not checking client addresses')",
+    "related": ["set_bypass_ip_check", "check_ip", "get_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L213",
+    "sources": {
+      "Session startup": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L45"
+    },
+    "topic": "Access and startup"
+  },
+  "set_bypass_ip_check": {
+    "summary": "Choose whether new sessions check the IP allow list.",
+    "call_phase": "In input.py before clients connect",
+    "caution": "Keep the flag false. Bypassing the check exposes the simulation’s Python interpreter to any client that can reach an accepting server.",
+    "operation": "Passing false restores the address check for new sessions. Passing true issues a warning and skips the check. Neither value changes the allow list, enables the server, or sets connection permission.",
+    "returns": "The new bypass flag. False means the check is in effect.",
+    "meanings": {"b": "False to check the allow list (the default) or true to skip the check."},
+    "example": "trick_vs.vs.set_bypass_ip_check(False)",
+    "related": ["get_bypass_ip_check", "get_ip_allowlist", "set_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L201-L211",
+    "sources": {
+      "Session startup": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L45"
+    },
+    "topic": "Access and startup"
+  },
+  "get_hostname": {
+    "summary": "Get the hostname or address of the default TCP listener.",
+    "call_phase": "After default_data, in input.py or during a run",
+    "operation": "The listener initially reports the machine’s hostname. If you request another source address, the getter reports the request even before initialization applies it. The result does not identify a connected client.",
+    "returns": "A string in Python. In C and C++, the listener allocates a new copy with malloc on each call. Release the copy with free.",
+    "example": "host = trick_vs.vs.get_hostname()\nport = trick.var_server_get_port()\nprint(f'{host}:{port}')",
+    "related": ["create_tcp_socket", "resolve_hostname", "get_listen_thread"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L125-L127",
+    "sources": {
+      "String allocation": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L57-L63",
+      "Address request": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L86-L93",
+      "Default address": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L77"
+    },
+    "topic": "Ports and connections"
+  },
+  "create_tcp_socket": {
+    "summary": "Start an additional TCP listener without replacing the default listener.",
+    "call_phase": "In input.py after configuring client access",
+    "operation": "Use 127.0.0.1 to bind the additional listener to the loopback interface. The name localhost selects all interfaces. The new listener starts immediately and uses the same access settings as the default listener. Check the simulation messages for the bound address and port.",
+    "returns": "0 even if the listener fails to initialize. Trick reports the failure in an error message.",
+    "example": "trick_vs.vs.create_tcp_socket('127.0.0.1', 0)",
+    "related": ["get_hostname", "set_allow_connections", "create_udp_socket"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_open_additional_servers.cpp#L11-L35",
+    "sources": {
+      "Address and port selection": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L101",
+      "Client access": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L183"
+    },
+    "topic": "Ports and connections"
+  },
+  "create_udp_socket": {
+    "summary": "Open a UDP socket for one Variable Server session.",
+    "call_phase": "In input.py after configuring access and enabling the server",
+    "caution": "For UDP, even 127.0.0.1 binds to all local interfaces. Use a TCP listener bound to 127.0.0.1 if you need local access only.",
+    "operation": "Trick starts a single session directly instead of waiting for a TCP connection. The session checks the address at startup, before reading a datagram. Do not rely on a separate allow list check for each sender.",
+    "returns": "0 even if the socket fails to initialize. Check the simulation messages for errors.",
+    "related": ["create_tcp_socket", "create_multicast_socket", "get_enabled"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_open_additional_servers.cpp#L37-L61",
+    "sources": {
+      "UDP binding": "trick_source/trick_utils/connection_handlers/UDPConnection.cpp#L37-L70",
+      "Session startup": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L45",
+      "Datagram receipt": "trick_source/trick_utils/connection_handlers/UDPConnection.cpp#L142-L155"
+    },
+    "topic": "Ports and connections"
+  },
+  "create_multicast_socket": {
+    "summary": "Join an IPv4 multicast group for one Variable Server session.",
+    "call_phase": "In input.py after configuring access and enabling the server",
+    "caution": "The UDP binding treats 127.0.0.1 as all local interfaces. The session does not check each sender against the allow list.",
+    "operation": "Pass the group address first, then the local address and port. Trick requests group membership and starts a single session for the group. This socket is separate from the listener’s discovery broadcasts.",
+    "returns": "-1 for a null or empty group address. Otherwise, 0 even if group setup fails. Check the simulation messages for errors.",
+    "meanings": {"port": "UDP port for both receiving and sending group messages. Specify the port that the group uses."},
+    "related": ["create_udp_socket", "create_tcp_socket", "get_enabled"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_open_additional_servers.cpp#L63-L95",
+    "sources": {
+      "Group membership": "trick_source/trick_utils/connection_handlers/MulticastGroup.cpp#L81-L97",
+      "UDP binding": "trick_source/trick_utils/connection_handlers/UDPConnection.cpp#L37-L70",
+      "Session startup": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L45"
+    },
+    "topic": "Ports and connections"
+  },
+  "get_info_msg": {
+    "summary": "Check whether the server publishes received commands as status messages.",
+    "call_phase": "In input.py or during a run",
+    "operation": "The flag applies to all sessions. An individual session can also publish commands through its debug setting when this flag is false.",
+    "returns": "True if server-wide messages are on, or false if off (the default).",
+    "example": "messages_on = trick_vs.vs.get_info_msg()",
+    "related": ["set_var_server_info_msg_on", "set_var_server_info_msg_off", "get_log"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L67-L69",
+    "topic": "Diagnostics"
+  },
+  "set_var_server_info_msg_on": {
+    "summary": "Publish the commands that clients send to the server.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Trick turns on messages for current and future sessions. Each session publishes the client tag, simulation time, and received text at MSG_DEBUG before parsing the command. Check that your message subscriber accepts that level.",
+    "returns": "No value (None in Python).",
+    "example": "trick.set_var_server_info_msg_on()",
+    "related": ["get_info_msg", "set_var_server_info_msg_off", "set_var_server_log_on"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L71-L76",
+    "sources": {
+      "New sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L62-L78",
+      "Command messages": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L146-L166"
+    },
+    "topic": "Diagnostics"
+  },
+  "set_var_server_info_msg_off": {
+    "summary": "Stop publishing commands for all clients by default.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Trick clears the message flag for current and future sessions. Sessions with a debug level of 1 or higher still publish commands. The shared log and individual session logs have separate settings.",
+    "returns": "No value (None in Python).",
+    "example": "trick.set_var_server_info_msg_off()",
+    "related": ["get_info_msg", "set_var_server_info_msg_on", "set_var_server_log_off"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L78-L83",
+    "sources": {
+      "Session debug level": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L146-L154"
+    },
+    "topic": "Diagnostics"
+  },
+  "get_log": {
+    "summary": "Check the server-wide setting for the shared command log.",
+    "call_phase": "In input.py or during a run",
+    "operation": "The flag controls logging to varserver_log. It does not report a single client’s logging setting or whether Trick writes separate session files.",
+    "returns": "True if shared logging is on for the server, or false if off (the default).",
+    "example": "shared_log = trick_vs.vs.get_log()",
+    "related": ["set_var_server_log_on", "set_var_server_log_off", "get_session_log"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L85-L87",
+    "topic": "Diagnostics"
+  },
+  "set_var_server_log_on": {
+    "summary": "Record commands from all clients in one log.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Trick turns on shared logging for current and future sessions. The default playback subscriber writes the client tag, simulation time, and incoming command text to varserver_log in the output directory. The log does not contain the variable values sent back to clients.",
+    "returns": "No value (None in Python).",
+    "example": "trick.set_var_server_log_on()",
+    "related": ["get_log", "set_var_server_log_off", "set_var_server_session_log_on"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L93-L99",
+    "sources": {
+      "New sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L62-L78",
+      "Received commands": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L134-L144",
+      "Playback file": "trick_source/sim_services/Message/PlaybackFile.cpp#L8-L20"
+    },
+    "topic": "Diagnostics"
+  },
+  "set_var_server_log_off": {
+    "summary": "Stop recording client commands in the shared log.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Trick clears the shared logging flag for current and future sessions. Existing entries in varserver_log remain. Separate session logs and status messages continue if you turned them on.",
+    "returns": "No value (None in Python).",
+    "example": "trick.set_var_server_log_off()",
+    "related": ["get_log", "set_var_server_log_on", "set_var_server_session_log_off"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L101-L107",
+    "topic": "Diagnostics"
+  },
+  "get_session_log": {
+    "summary": "Check the server-wide setting for individual session logs.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Read this flag to check the default for new sessions. The setting does not tell you whether a session has opened a file. Use get_log for the shared log.",
+    "returns": "True if individual session logging is on, or false if off. The default simulation object starts with logging off. The C++ constructor does not initialize this flag for a separately allocated server.",
+    "example": "separate_logs = trick_vs.vs.get_session_log()",
+    "related": ["set_var_server_session_log_on", "set_var_server_session_log_off", "get_log"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L89-L91",
+    "sources": {
+      "Server construction": "trick_source/sim_services/VariableServer/VariableServer.cpp#L13-L22",
+      "Default simulation object": "share/trick/sim_objects/default_trick_sys.sm#L505"
+    },
+    "topic": "Diagnostics"
+  },
+  "set_var_server_session_log_on": {
+    "summary": "Record each client’s commands in a separate log.",
+    "call_phase": "In input.py before clients connect or during a run",
+    "operation": "New sessions open a numbered file such as session_logs/VSSession0.log in the output directory and record the client address and port. An existing session opens its file when it next receives a command. Each entry includes the client tag, simulation time, and command text.",
+    "returns": "No value (None in Python).",
+    "example": "trick_vs.vs.set_var_server_session_log_on()",
+    "related": ["get_session_log", "set_var_server_session_log_off", "set_var_server_log_on"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L109-L115",
+    "sources": {
+      "New sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L62-L78",
+      "File naming": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L65-L68",
+      "Log entries": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L124-L144"
+    },
+    "topic": "Diagnostics"
+  },
+  "set_var_server_session_log_off": {
+    "summary": "Stop writing individual session logs.",
+    "call_phase": "In input.py or during a run",
+    "operation": "Trick clears the session logging flag for current and future sessions. Turning off logging does not close or delete existing files. The shared log has a separate setting.",
+    "returns": "No value (None in Python).",
+    "example": "trick_vs.vs.set_var_server_session_log_off()",
+    "related": ["get_session_log", "set_var_server_session_log_on", "set_var_server_log_off"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L117-L123",
+    "sources": {
+      "Session flag": "trick_source/sim_services/VariableServer/VariableServerSession.cpp#L78-L81"
+    },
+    "topic": "Diagnostics"
+  },
+  "VariableServer": {
+    "summary": "Register the server that the global functions use.",
+    "call_phase": "During construction of trick_vs",
+    "operation": "The constructor sets the global server pointer and initializes the mutex for the session maps. The server, incoming connections, IP check bypass, status messages, and shared log start off. The constructor does not set session_log. Use trick_vs.vs instead of constructing another server, which replaces the global pointer.",
+    "returns": "No return value.",
+    "related": ["default_data", "init", "~VariableServer"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L13-L22",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "~VariableServer": {
+    "summary": "Clear the global server pointer.",
+    "call_phase": "During destruction of trick_vs",
+    "operation": "The destructor clears the pointer that the global functions use. The shutdown job handles listener and session threads separately.",
+    "returns": "No return value.",
+    "related": ["VariableServer", "shutdown"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L24-L26",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "default_data": {
+    "summary": "Bind the default TCP listener before Trick reads the input file.",
+    "call_phase": "In the default_data job",
+    "operation": "The listener requests an available port and saves the bound port and hostname. The port is available for lookup before the listener thread starts. Binding the socket does not grant access.",
+    "returns": "0 on success or -1 if the listener fails to initialize.",
+    "related": ["init", "get_hostname", "get_listen_thread"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_default_data.cpp#L4-L6",
+    "sources": {
+      "Listener setup": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L108-L113",
+      "Default binding": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L117-L119"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "init": {
+    "summary": "Start the default listener for client connections or discovery broadcasts.",
+    "call_phase": "In initialization phase 2 or the monte_master_init job",
+    "operation": "If the server or broadcasting is enabled, Trick applies any requested address and port change before starting the thread. Broadcasting defaults to on, so the listener can announce a disabled server. New TCP sessions require both enabled and allow_connections.",
+    "returns": "-1 if the listener cannot bind the requested address and port. Otherwise, 0, including when neither setting requires a thread.",
+    "related": ["default_data", "get_enabled", "get_allow_connections", "restart"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_init.cpp#L5-L22",
+    "sources": {
+      "Broadcast default": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L20-L27",
+      "Listener changes": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L116-L135",
+      "Default schedule": "share/trick/sim_objects/default_trick_sys.sm#L465-L475"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "get_listen_thread": {
+    "summary": "Access the default TCP listener thread.",
+    "call_phase": "In input.py before initialization to configure announcements",
+    "operation": "Use the existing listener to control discovery broadcasts. Turning off broadcasts does not restrict which clients can connect. Additional TCP listeners have their own threads.",
+    "returns": "A mutable reference to the server’s default listener thread in C++ or a proxy in Python.",
+    "example": "listener = trick_vs.vs.get_listen_thread()\nlistener.set_broadcast(False)",
+    "related": ["default_data", "init", "get_hostname", "create_tcp_socket"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L129-L131",
+    "sources": {"Broadcast setting": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L99-L105"},
+    "topic": "Ports and connections"
+  },
+  "add_vst": {
+    "summary": "Register a session thread by its thread ID.",
+    "call_phase": "At session thread startup, before accepting the connection",
+    "operation": "The server stores the thread pointer under the map mutex. A new pointer replaces any previous entry for the same ID. Trick registers the client session separately after the connection succeeds.",
+    "returns": "No value.",
+    "related": ["get_vst", "delete_vst", "add_session"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L133-L137",
+    "sources": {
+      "Thread registration": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L24-L30"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "get_vst": {
+    "summary": "Look up the thread that handles a client session.",
+    "call_phase": "After add_vst and before delete_vst",
+    "operation": "The server locks the thread map for the lookup and releases the lock before returning. A thread can have an entry before the server registers its session.",
+    "returns": "The registered thread pointer or NULL if the ID has no entry.",
+    "related": ["add_vst", "delete_vst", "get_session"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L145-L155",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "delete_vst": {
+    "summary": "Remove a session thread from the thread map.",
+    "call_phase": "When a connection fails or a session thread exits",
+    "operation": "The server erases the entry for the thread ID under the map mutex. Removing the entry neither stops the thread nor deletes the thread object. A missing ID has no effect.",
+    "returns": "No value.",
+    "related": ["add_vst", "get_vst", "delete_session", "shutdown"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L168-L172",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "add_session": {
+    "summary": "Register a client session by its thread ID.",
+    "call_phase": "After the connection succeeds and before processing commands",
+    "operation": "The server stores the session pointer under the map mutex, replacing any existing entry for the ID. Scheduled copy jobs use this map to visit client sessions.",
+    "returns": "No value.",
+    "related": ["get_session", "delete_session", "add_vst"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L139-L143",
+    "sources": {
+      "Session registration": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L75-L84"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "get_session": {
+    "summary": "Look up a client session by thread ID.",
+    "call_phase": "During client command processing",
+    "operation": "The server searches the session map under the mutex and releases the lock before returning. The lookup does not create a session for an unregistered thread.",
+    "returns": "The registered session pointer or NULL if the ID has no entry.",
+    "related": ["add_session", "delete_session", "get_vst"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L157-L166",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "delete_session": {
+    "summary": "Remove a client session from the session map.",
+    "call_phase": "At session thread exit, before delete_vst",
+    "operation": "The server erases the entry under the map mutex. The thread cleans up the session separately after removing both registrations. A missing ID has no effect.",
+    "returns": "No value.",
+    "related": ["add_session", "get_session", "delete_vst"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L174-L178",
+    "sources": {
+      "Exit sequence": "trick_source/sim_services/VariableServer/exit_var_thread.cpp#L5-L16"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "set_copy_data_job": {
+    "summary": "Register the scheduled copy job for Run mode.",
+    "call_phase": "During construction of trick_vs, after job registration",
+    "operation": "The server stores the pointer to the automatic_last job. The scheduler uses the job’s next_tics field to coordinate copy times across sessions.",
+    "returns": "No value.",
+    "related": ["get_next_sync_call_time", "copy_and_write_scheduled", "set_copy_and_write_freeze_job"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L180-L182",
+    "sources": {
+      "Job registration": "share/trick/sim_objects/default_trick_sys.sm#L482-L497"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "set_copy_and_write_freeze_job": {
+    "summary": "Register the scheduled copy job for Freeze mode.",
+    "call_phase": "During construction of trick_vs, after job registration",
+    "operation": "The server stores the pointer to the freeze_automatic job. The job tracks the next copy time in freeze tics independently of the Run mode job.",
+    "returns": "No value.",
+    "related": ["get_next_freeze_call_time", "copy_and_write_freeze_scheduled", "set_copy_data_job"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L184-L186",
+    "sources": {
+      "Job registration": "share/trick/sim_objects/default_trick_sys.sm#L482-L497"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "get_next_sync_call_time": {
+    "summary": "Reschedule the Run mode copy job for the earliest session deadline.",
+    "call_phase": "After registering the job, when a client requests scheduled copies",
+    "operation": "The server stores the earliest next copy time in the job’s next_tics field. If no session has a copy scheduled, the server stores TRICK_MAX_LONG_LONG.",
+    "returns": "Always 0. The method updates the job instead of returning a time.",
+    "related": ["set_copy_data_job", "copy_and_write_scheduled", "get_next_freeze_call_time"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_get_next_sync_call_time.cpp#L7-L24",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "get_next_freeze_call_time": {
+    "summary": "Reschedule the Freeze mode copy job for the earliest session deadline.",
+    "call_phase": "After registering the job, when a client requests scheduled copies",
+    "operation": "The server compares the sessions’ next freeze tics and stores the earliest time in the freeze job’s next_tics field. If no session has a copy scheduled, the server stores TRICK_MAX_LONG_LONG.",
+    "returns": "Always 0. The method updates the job instead of returning a time.",
+    "related": ["set_copy_and_write_freeze_job", "copy_and_write_freeze_scheduled", "get_next_sync_call_time"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_get_next_freeze_call_time.cpp#L7-L23",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "copy_and_write_top": {
+    "summary": "Check which sessions need a copy at the start of a software frame.",
+    "call_phase": "In the top_of_frame job",
+    "operation": "The server passes the current frame count to each session. Sessions in VS_COPY_TOP_OF_FRAME mode use their frame multiple and offset to decide when to copy. In real time, an unpaused session can write immediately after the copy.",
+    "returns": "Always 0. The job does not return individual session errors.",
+    "related": ["copy_and_write_scheduled", "copy_and_write_freeze"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_top.cpp#L4-L13",
+    "sources": {
+      "Frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L75-L94"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "copy_and_write_scheduled": {
+    "summary": "Process scheduled copies in Run mode and set the next job time.",
+    "call_phase": "In the automatic_last job",
+    "operation": "The server passes the job’s next_tics value to each session. Sessions due for a scheduled copy advance their deadlines by one cycle from the job time. The server reschedules the job for the earliest remaining deadline.",
+    "returns": "Always 0. The job does not return individual session errors.",
+    "related": ["set_copy_data_job", "get_next_sync_call_time", "copy_and_write_freeze_scheduled"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_scheduled.cpp#L8-L28",
+    "sources": {
+      "Session schedule": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L54-L73"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "freeze_init": {
+    "summary": "Set the first scheduled copy time for Freeze mode.",
+    "call_phase": "In the freeze_init job on entry to Freeze mode",
+    "operation": "Each enabled session in scheduled copy mode sets its first deadline to one cycle in freeze tics. The server selects the earliest deadline for the freeze job, or TRICK_MAX_LONG_LONG if no session needs scheduled copies.",
+    "returns": "Always 0.",
+    "related": ["get_next_freeze_call_time", "copy_and_write_freeze_scheduled", "copy_and_write_freeze"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_freeze_init.cpp#L10-L30",
+    "sources": {
+      "Initial session deadline": "trick_source/sim_services/VariableServer/VariableServerSession_freeze_init.cpp#L8-L15"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "copy_and_write_freeze_scheduled": {
+    "summary": "Process scheduled copies in Freeze mode and set the next job time.",
+    "call_phase": "In the freeze_automatic job",
+    "operation": "The server passes the job’s next_tics value to each session. Sessions due for a scheduled copy set their next deadline to one cycle after that freeze time. The server reschedules the job for the earliest remaining deadline.",
+    "returns": "Always 0. The job does not return individual session errors.",
+    "related": ["freeze_init", "get_next_freeze_call_time", "copy_and_write_scheduled"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_freeze_scheduled.cpp#L8-L28",
+    "sources": {
+      "Session schedule": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L33-L52"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "copy_and_write_freeze": {
+    "summary": "Check which sessions need a copy on the current freeze frame.",
+    "call_phase": "In the freeze job",
+    "operation": "The server passes the current freeze frame count to each session. Sessions in VS_COPY_TOP_OF_FRAME mode use their freeze frame multiple and offset instead of the Run mode settings.",
+    "returns": "Always 0. The job does not return individual session errors.",
+    "related": ["copy_and_write_top", "copy_and_write_freeze_scheduled", "freeze_init"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_copy_and_write_freeze.cpp#L4-L13",
+    "sources": {
+      "Frame selection": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L31"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "suspendPreCheckpointReload": {
+    "summary": "Pause listeners and sessions before restoring a checkpoint.",
+    "call_phase": "In the preload_checkpoint job",
+    "operation": "Trick pauses the default and additional listeners, then suspends the session threads. Each connected session saves its pause setting, stops writing, and marks its variable references invalid before the Memory Manager restores simulation data.",
+    "returns": "Always 0.",
+    "related": ["restart", "resumePostCheckpointReload"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_restart.cpp#L28-L44",
+    "sources": {
+      "Session preparation": "trick_source/sim_services/VariableServer/VariableServerSessionThread.cpp#L81-L109"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "restart": {
+    "summary": "Restore the default and additional listeners after a checkpoint load.",
+    "call_phase": "In the restart job before resumePostCheckpointReload",
+    "operation": "Trick calls restart on each listener and starts a thread for any listener whose thread ID is zero. A separate job resumes suspended sessions and listeners.",
+    "returns": "Always 0, even if a listener reports an error.",
+    "related": ["suspendPreCheckpointReload", "resumePostCheckpointReload", "init"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_restart.cpp#L7-L20",
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "resumePostCheckpointReload": {
+    "summary": "Resume client sessions and listeners after a checkpoint load.",
+    "call_phase": "In the restart job after the listeners restart",
+    "operation": "Trick restarts each session thread’s connection and restores the saved pause setting for connected sessions. After resuming the session threads, Trick resumes the default and additional listeners.",
+    "returns": "Always 0.",
+    "related": ["suspendPreCheckpointReload", "restart"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_restart.cpp#L47-L64",
+    "sources": {
+      "Session restart": "trick_source/sim_services/VariableServer/VariableServerSessionThread.cpp#L112-L124"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "shutdownConnections": {
+    "summary": "Coordinate pending connections before the Executive runs shutdown jobs.",
+    "call_phase": "At Executive shutdown, before the shutdown job queue",
+    "operation": "The default listener clears connection permission. If a connection is pending, the listener restores permission and waits for pending connections to finish. The shutdown job stops the session threads separately.",
+    "returns": "No value.",
+    "related": ["shutdown", "set_allow_connections", "get_listen_thread"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L28-L30",
+    "sources": {
+      "Executive shutdown": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L67-L77",
+      "Pending connections": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L234-L244"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  },
+  "shutdown": {
+    "summary": "Stop listener threads and request that client sessions exit.",
+    "call_phase": "In the shutdown job before the input processor shuts down",
+    "operation": "Trick cancels all listeners and asks session threads to finish their current commands. Trick polls the thread map for up to 5 seconds, joins the threads that stopped, and issues a warning for each thread it abandons.",
+    "returns": "Always 0, even if a session thread does not stop.",
+    "related": ["shutdownConnections", "delete_vst", "~VariableServer"],
+    "source": "trick_source/sim_services/VariableServer/VariableServer_shutdown.cpp#L21-L99",
+    "sources": {
+      "Shutdown timeout": "trick_source/sim_services/VariableServer/VariableServer_shutdown.cpp#L13-L17"
+    },
+    "topic": "Server internals",
+    "status": "internal"
+  }
+}

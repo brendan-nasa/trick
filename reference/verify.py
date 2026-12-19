@@ -3,12 +3,26 @@
 import json
 import math
 import os
+import runpy
 import shutil
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from recording_probe import check_logs
+
+
+def client_names(path):
+    """Inspect the checkout's external client, not the embedded trick package."""
+    client = runpy.run_path(str(path))
+    return {
+        "trick.variable_server": client.keys(),
+        **{
+            f"trick.variable_server.{name}": dir(cls)
+            for name, cls in client.items()
+            if isinstance(cls, type) and cls.__module__ == client["__name__"]
+        },
+    }
 
 
 def observe(root: Path):

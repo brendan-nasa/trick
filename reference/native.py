@@ -357,6 +357,8 @@ def _walk(parent, files, language, prefix="", in_class=False):
                 "include/trick/data_record_proto.h",
                 "include/trick/CheckPointRestart.hh",
                 "include/trick/CheckPointRestart_c_intf.hh",
+                "include/trick/VariableServer.hh",
+                "include/trick/variable_server_proto.h",
             }:
                 args = list(cursor.get_arguments())
                 entry["parameters"] = [
@@ -375,6 +377,8 @@ def _walk(parent, files, language, prefix="", in_class=False):
             "include/trick/Integrator.hh",
             "include/trick/regula_falsi.h",
             "include/trick/DataRecordGroup.hh",
+            "include/trick/variable_server_sync_types.h",
+            "include/trick/variable_server_message_types.h",
         }:
             entry["enum"] = cursor.semantic_parent.spelling
             entry["value"] = cursor.enum_value

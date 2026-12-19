@@ -1,9 +1,10 @@
 # Trick Reference
 
-An offline lookup tool for simulation and model authors. The Executive,
-Memory Manager, Integration, Data Recording, and Checkpoint and Restart
-indexes group operations by topic. Look up job classes by phase, compare
-integrators and log formats, or find a C function by its Python spelling.
+An offline lookup tool for simulation and model authors. Six service indexes
+group operations by topic: Executive, Memory Manager, Integration, Data
+Recording, Checkpoint and Restart, and Variable Server. Look up job classes
+by phase, compare integrators and log formats, or find a C function by its
+Python spelling.
 In Inventory, follow a link to a reference page or expand an entry to
 inspect declarations and source links from Trick headers, Python bindings,
 or build files. Availability depends on your simulation’s build.
@@ -68,7 +69,9 @@ scroll position.
 Search recognizes pasted calls such as `trick.stop(10.0)`, include directives,
 header basenames, signatures, and examples. To find other services, click
 a topic under **Inventory** on the home page or type its name in the search
-field, for example `variable server` or `distributed simulation`.
+field, for example `monte carlo` or `distributed simulation`.
+For the Variable Server, search for `trick.var_add` to find a session
+command or `client.get_value` to go directly to the Python client method.
 The “`input.py` namespaces” guide
 explains the difference between a shortcut, a module function, and an instance.
 Click **Filters** to show or hide the interface, kind, and status controls
@@ -203,9 +206,16 @@ restored model before further integration, and writes a separate `motion_only`
 selection. The generator compares the two final states and checks hook order,
 the selection, and both sets of recording files. All files are temporary.
 
+The probe checks the Variable Server’s initial flags and listener tag without
+allowing client connections. It assigns 125 cm to `motion.position`, checks
+that `trick.var_get` reads 1.25 m, and restores the initial position before
+integration. The generator inspects the external Python client separately.
+The probe does not test network traffic.
+
 Find binding counts, missing names, and simulation results in `coverage.json`
 under `runtime` (Executive),
-`memory_runtime`, `integration_runtime`, `recording_runtime`, and `checkpoint_runtime`.
+`memory_runtime`, `integration_runtime`, `recording_runtime`, `checkpoint_runtime`,
+and `variable_server_runtime`.
 Generation fails if the build, run, or behavioral checks fail. The generator
 reports name differences without failing because generated symbols and
 conditional aliases vary by build. macOS CI also requires HDF5 readback
@@ -228,16 +238,16 @@ no errors with the UDUNITS include directory on `CPATH`.
 | C | 613 | 190 |
 | C++ | 2756 | 1806 |
 | C/C++ (shared declarations and headers) | 857 | 501 |
-| Python | 3177 | 1917 |
+| Python | 3177 | 1920 |
 | S_define | 155 | 32 |
 | Model | 23 | 1 |
 | Build | 122 | 32 |
-| **Total** | **7703** | **4479** |
+| **Total** | **7703** | **4482** |
 
-With **Internals** turned on, grouping related bindings produces **3881
+With **Internals** turned on, grouping related bindings produces **3677
 search results**. The inventory includes 236 current header
 paths, 217 macros, 51 job classes, 21 default objects, 38 default object
-members, and 22 conditional switches. **Of the 7703 records, 3224 lack a
+members, and 22 conditional switches. **Of the 7703 records, 3221 lack a
 description.** The catalog can reuse a native description for a matching
 Python proxy when all overloads agree. A description does not imply a
 review of the binding’s behavior.
@@ -292,6 +302,13 @@ probe observed all 117 indexed Python paths. A fresh process restored position
 0.015625 m and velocity 0.25 m/s after four passes. After four more passes the model
 matched the uninterrupted run. The redirected CSV, TRK, and HDF5 logs each
 contained only the 0.25 s row. The step group began a new pair at 0.1875 s.
+
+Variable Server covers 49 `VariableServer` method names and 60 free functions
+in 96 operation pages. The default view shows 71 operations. Turn on
+**Internals** for the other 25 and the session, thread, and reference classes.
+The baseline check found all 292 indexed Python paths in the simulation and
+all 39 names in the external Python client. The experimental JSON Variable
+Server remains in Inventory.
 
 On this baseline the probe (Python 3.11.18) observed all 196 expected Memory
 Manager paths and 334 of 335 Executive paths.
@@ -351,7 +368,7 @@ The generator scans and groups entries as follows:
   copy of each article’s text in the search data.
 * The search index presents confirmed wrapper families under the C++ method
   name, followed by the C function, Python method, and Python function. It
-  links 174 operations in this baseline. Automatic linking requires a matching
+  links 182 operations in this baseline. Automatic linking requires a matching
   `@copydoc` or `@copybrief` and a single call to that Trick method in the
   wrapper body. Each service's `wrappers.json` supplies additional reviewed
   relationships and notes where helper behavior differs.
@@ -387,6 +404,10 @@ For the Memory Manager, edit `memory/allocation.json` or `memory/services.json`.
 For Integration, use `integration/methods.json` and `integration/events.json`
 for operations and `algorithms.json`, `loops.json`, and `jobs.json` in that
 directory for the corresponding techniques, classes, and execution phases.
+For Variable Server, use `variable-server/methods.json` for server methods,
+`commands.json` for variable access and session commands, and `client.json`
+for the external Python API. Set `example_context` to `Python · client command`
+for Python code sent through a connection rather than run in `input.py`.
 Use `wrappers.json` for a service's free functions and `parameters.json` for
 argument descriptions. Include an implementation source range. A specific
 operation can override argument descriptions with `meanings`. Include the

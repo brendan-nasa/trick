@@ -39,6 +39,8 @@ UNNAMED = {
     "exec_remove_sim_object": ["in_object"],
     "exec_terminate": ["file_name", "error"],
     "exec_terminate_with_return": ["ret_code", "file_name", "line", "error"],
+    "Trick::VariableServer::set_copy_data_job": ["in_job"],
+    "Trick::VariableServer::set_copy_and_write_freeze_job": ["in_job"],
 }
 
 
@@ -58,7 +60,11 @@ def _python_forms(row, group, service):
             _, cls, method = name.split(".")
             name = f"{service.example_object or cls.lower()}.{method}"
     shortcut = name.removeprefix("trick.") in service.shortcuts
-    if shortcut or row.get("signature", "").endswith("(*args)"):
+    if (
+        shortcut
+        or row.get("signature", "").endswith("(*args)")
+        or (row["kind"] == "method" and group[0]["name"] in UNNAMED)
+    ):
         # A SWIG helper can have different arguments from its target method.
         # A default-object shortcut shadows that helper with the bound method.
         primary = group[0]
@@ -69,11 +75,15 @@ def _python_forms(row, group, service):
             )
         forms = []
         for variant in primary.get("overloads", [primary]):
-            args = [arg for arg, _ in variant["parameters"]]
+            args = [
+                arg or UNNAMED[variant["name"]][i]
+                for i, (arg, _) in enumerate(variant["parameters"])
+            ]
             required = len(args) - variant.get("optional", 0)
             for count in range(required, len(args) + 1):
                 forms.append(f"{name}({', '.join(args[:count])})")
-        return forms
+        # Several native overloads can expose the same Python arguments.
+        return list(dict.fromkeys(forms))
     args = row["signature"].removesuffix(")").split("(", 1)[1]
     for i, label in enumerate(UNNAMED.get(name.removeprefix("trick."), []), 1):
         args = args.replace(f"arg{i}", label)

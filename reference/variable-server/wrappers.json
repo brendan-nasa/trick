@@ -1,0 +1,195 @@
+{
+  "var_allow_connections": {
+    "topic": "Access and startup",
+    "summary": "Enable the Variable Server and accept connections from allowed addresses.",
+    "call_phase": "In input.py before initialization",
+    "caution": "A connected client can run Python with your simulation’s privileges. Use a trusted host and restrict the listener to 127.0.0.1 for a local client.",
+    "operation": "Trick sets both the enabled flag and the connection flag and adds 127.0.0.1 to the allow list. The call does not clear other addresses, reset a previous IP check bypass, or start a listener thread.\n\nFor a tool that connects by hostname, check which address it uses. When the server is enabled, var_resolve_hostname adds the host’s resolved IPv4 addresses to the allow list. It does not change the listener’s address.",
+    "returns": "No value. Check both flags and request a value from the client to confirm that the session works.",
+    "example": "trick.var_server_set_source_address(\"127.0.0.1\")\ntrick.var_allow_connections()",
+    "related": ["get_enabled", "get_allow_connections", "resolve_hostname", "get_bypass_ip_check"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L587-L591",
+    "sources": {
+      "Loopback address": "trick_source/sim_services/VariableServer/VariableServer.cpp#L188-L197",
+      "Connection checks": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L210",
+      "Address checks": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L59"
+    }
+  },
+  "var_disable_connections": {
+    "topic": "Access and startup",
+    "summary": "Disable the server and stop accepting new clients.",
+    "call_phase": "In input.py or when you want to end client access",
+    "operation": "Trick clears both the enabled flag and the connection flag. Existing sessions exit when their threads next check the enabled flag. The call does not wait for disconnection, erase the allow list, reset the IP check bypass, or turn off announcements.\n\nTo stop new TCP sessions without ending existing ones, call trick.var_set_allow_connections(False) instead.",
+    "returns": "No value.",
+    "example": "trick.var_disable_connections()",
+    "related": ["set_enabled", "set_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L593-L597",
+    "sources": {
+      "Active sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L86-L107",
+      "Listener": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L227"
+    }
+  },
+  "var_allow_all_connections": {
+    "topic": "Access and startup",
+    "summary": "Enable the server without restricting clients to the allow list.",
+    "call_phase": "Before initialization, only in an isolated environment",
+    "caution": "Any client that can reach the listener can run Python as the simulation user. For local tools, use var_allow_connections with a loopback listener instead.",
+    "operation": "Enables connections and sets the IP check bypass. Later calls to var_disable_connections and var_allow_connections do not reset the bypass. Restore address checks explicitly before accepting clients again.",
+    "returns": "No value.",
+    "example": "trick.var_disable_connections()\ntrick.var_set_ip_check_bypass(False)",
+    "related": ["get_bypass_ip_check", "set_bypass_ip_check"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L587-L603"
+  },
+  "var_server_get_var_server": {
+    "topic": "Access and startup",
+    "summary": "Get the active Variable Server from C++ model code.",
+    "call_phase": "After construction and before destruction of the default server",
+    "operation": "Reads the global pointer that the VariableServer constructor installs. Check the pointer before calling a server method. Do not delete the server or construct a replacement. In input.py, use trick_vs.vs directly.",
+    "returns": "A borrowed pointer to the active server, or nullptr if no server is registered.",
+    "example_context": "C++ · model code",
+    "example": "#include \"trick/VariableServer.hh\"\n\nbool accepting_clients() {\n    auto *server = var_server_get_var_server();\n    return server && server->get_enabled() && server->get_allow_connections();\n}",
+    "related": ["get_enabled", "get_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L400-L402",
+    "sources": {"Registration": "trick_source/sim_services/VariableServer/VariableServer.cpp#L11-L26"}
+  },
+  "var_server_get_port": {
+    "topic": "Ports and connections",
+    "summary": "Read the port number for the default TCP listener.",
+    "call_phase": "After default data, or after initialization to confirm a requested port",
+    "operation": "Default data binds a port that the operating system selects. The getter reads the listener’s stored port. If you request a change in input.py, the getter reports the request until initialization binds the new socket. A request for port 0 therefore reads back as 0 until the bind succeeds.\n\nThe port does not indicate whether the server accepts clients. Additional sockets have separate ports.",
+    "returns": "The stored port number as an unsigned short in C or an integer in Python.",
+    "example": "port = trick.var_server_get_port()\nprint(port)",
+    "related": ["get_hostname", "get_allow_connections"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L423-L425",
+    "sources": {
+      "Getter": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L65-L72",
+      "Socket setup": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L107-L135",
+      "Bound port": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L79-L119"
+    }
+  },
+  "var_server_set_port": {
+    "topic": "Ports and connections",
+    "summary": "Request a port for the default TCP listener.",
+    "call_phase": "In input.py before initialization",
+    "operation": "Choose an unused port, or pass 0 to request a port from the operating system. The listener stores the request. During initialization, Trick closes the original socket and tries to bind the requested address and port. A bind failure causes initialization to return an error. Changing the stored number during a run does not move the active listener.",
+    "returns": "No value. Check for initialization errors before connecting.",
+    "meanings": {"port": "TCP port number from 0 through 65535."},
+    "example": "trick.var_server_set_source_address(\"127.0.0.1\")\ntrick.var_server_set_port(7000)",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L432-L434",
+    "sources": {
+      "Request": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L69-L72",
+      "Bind": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L116-L135",
+      "Initialization": "trick_source/sim_services/VariableServer/VariableServer_init.cpp#L5-L22"
+    }
+  },
+  "var_server_set_source_address": {
+    "topic": "Ports and connections",
+    "summary": "Choose the local address for the default TCP listener.",
+    "call_phase": "In input.py before initialization",
+    "caution": "For a loopback-only TCP listener, use the numeric address 127.0.0.1. In this API, localhost, the host’s own name, and the empty string select all local interfaces.",
+    "operation": "The listener stores the address and requests a new bind during initialization. The address identifies a local interface, not a permitted client. Setting the address does not enable the server, authorize clients, or change the multicast announcements.",
+    "returns": "No value. The listener reports address or bind errors during initialization.",
+    "meanings": {"address": "Local IPv4 address or hostname. In C, NULL stores the empty string."},
+    "example": "trick.var_server_set_source_address(\"127.0.0.1\")",
+    "related": ["get_hostname", "add_ip"],
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L441-L443",
+    "sources": {
+      "Address request": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L86-L97",
+      "Address selection": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L88"
+    }
+  },
+  "var_server_get_user_tag": {
+    "topic": "Ports and connections",
+    "summary": "Read the tag the simulation includes in its announcements.",
+    "call_phase": "After construction of the default server",
+    "operation": "Reads the listener’s tag, initially empty. This tag identifies the simulation, not a particular connection. In C, copy the text before changing the tag or destroying the listener. Do not free the returned pointer.",
+    "returns": "A borrowed string in C or a string in Python.",
+    "example": "tag = trick.var_server_get_user_tag()",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L450-L452",
+    "sources": {"Tag storage": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L74-L84"}
+  },
+  "var_server_set_user_tag": {
+    "topic": "Ports and connections",
+    "summary": "Label a simulation so a client can distinguish concurrent runs.",
+    "call_phase": "In input.py before the listener starts",
+    "operation": "Copies the tag into the default listener. When broadcasting is on, the listener includes the tag in its tab-separated announcements. Keep the tag free of tabs, newlines, and sensitive information. Use var_set_client_tag to label an individual session instead.",
+    "returns": "No value.",
+    "meanings": {"tag": "Simulation label. In C, pass a nonnull, null-terminated string."},
+    "example": "trick.var_server_set_user_tag(\"flight-1\")",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L459-L461",
+    "sources": {"Announcement": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L212-L227"}
+  },
+  "var_server_list_connections": {
+    "topic": "Diagnostics",
+    "summary": "Print the current connections to the simulation’s standard output.",
+    "call_phase": "When the server exists and the connection list is stable",
+    "operation": "Writes the connection list to the simulation’s output stream. Each entry includes the client tag, address, and port. The function does not send the list as a Variable Server reply.",
+    "returns": "No value.",
+    "example": "trick.var_server_list_connections()",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L404-L406",
+    "sources": {
+      "Connection list": "trick_source/sim_services/VariableServer/VariableServer.cpp#L32-L50",
+      "Client fields": "trick_source/sim_services/VariableServer/VariableServerSessionThread.cpp#L35-L50"
+    }
+  },
+  "var_server_get_hostname": {
+    "target": "get_hostname",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L413-L416",
+    "note": "The C function returns the same allocated copy as the C++ method. Release the copy with free."
+  },
+  "var_server_get_enabled": {
+    "target": "get_enabled",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L468-L470",
+    "note": "Returns 1 or 0. The enabled flag alone does not establish that the server accepts new clients."
+  },
+  "var_server_set_enabled": {
+    "target": "set_enabled",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L477-L479",
+    "note": "Enabling the server alone does not allow connections. The C function treats any nonzero value as true."
+  },
+  "var_server_create_tcp_socket": {
+    "target": "create_tcp_socket",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L486-L489",
+    "note": "Pass the local address as address. Returns 0 even if the bind fails."
+  },
+  "var_server_create_udp_socket": {
+    "target": "create_udp_socket",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L496-L499",
+    "note": "The C parameter address corresponds to source_address. Returns 0 even if initialization fails."
+  },
+  "var_server_create_multicast_socket": {
+    "target": "create_multicast_socket",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L506-L509",
+    "note": "The C parameter address corresponds to source_address. Returns the C++ method’s result."
+  },
+  "var_resolve_hostname": {
+    "target": "resolve_hostname",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L605"
+  },
+  "var_set_allow_connections": {
+    "target": "set_allow_connections",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L607"
+  },
+  "var_get_allow_connections": {
+    "target": "get_allow_connections",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L609"
+  },
+  "var_set_ip_check_bypass": {
+    "target": "set_bypass_ip_check",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L611",
+    "note": "Returns the resulting flag as 1 or 0."
+  },
+  "var_get_ip_check_bypass": {
+    "target": "get_bypass_ip_check",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L613",
+    "note": "Returns the flag as 1 or 0."
+  },
+  "var_add_ip": {
+    "target": "add_ip",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L615"
+  },
+  "var_remove_ip": {
+    "target": "remove_ip",
+    "source": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L617"
+  }
+}

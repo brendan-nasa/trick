@@ -121,7 +121,12 @@ function result(entry, expanded) {
   const {name, slug} = entry;
   const input = query.value.trim();
   const {records, representative} = resultRecords(entry, activeFilters, input);
-  const displayName = representative?.name || name;
+  const spelling = input.split('(', 1)[0].trim();
+  // Guides can provide a row for each declaration. An exact lookup should
+  // take the reader to that row, not just the beginning of the guide.
+  const member = spelling && records.find(r => r.anchor &&
+    (r.name === spelling || shortName(r.name) === spelling || r.aliases?.includes(spelling)));
+  const displayName = member?.name || representative?.name || name;
   const deprecated = records.some(r => r.status === 'deprecated' ||
     r.overloads?.some(v => v.status === 'deprecated'));
   const allDeprecated = records.every(r => r.status === 'deprecated');
@@ -129,12 +134,13 @@ function result(entry, expanded) {
     const page = pages[slug];
     const link = element('a', '');
     link.className = 'row';
-    link.href = `#${slug}`;
-    const label = entry.internal ? 'internal' : representative?.kind || page.kind;
+    const target = member && byId(`${slug}/${member.anchor}`);
+    link.href = `#${target ? target.id : slug}`;
+    const label = entry.internal ? 'internal' : member?.kind || representative?.kind || page.kind;
     const summary = element('span', '');
-    summary.append(...copyProse(byId(slug).querySelector('.lead')));
-    if (name !== displayName) summary.prepend(element('code', name), ' · ');
-    if (representative && records.length > 1) {
+    summary.append(...copyProse(target ? target.querySelector('td') : byId(slug).querySelector('.lead')));
+    if (!target && name !== displayName) summary.prepend(element('code', name), ' · ');
+    if (!target && representative && records.length > 1) {
       const others = records.length - 1;
       summary.append(element('small', ` (${others} other spelling${others === 1 ? '' : 's'})`));
     }
@@ -327,7 +333,7 @@ function decode(value) {
 }
 
 function focusHeading(section) {
-  const heading = section.querySelector('h1, h2, summary');
+  const heading = section.matches('tr') ? section.querySelector('th') : section.querySelector('h1, h2, summary');
   if (!heading) return;
   if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
   heading.focus({preventScroll: true});
