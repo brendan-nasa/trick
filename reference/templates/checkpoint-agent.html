@@ -1,0 +1,20 @@
+<h2>Formatting a name</h2>
+<p>The abstract agent builds the target of an assignment in <code>leftside_stack</code>.
+For <code>motion.samples[2]</code>, push the base name, the member name and the
+array index. <code>VarNameElementType</code> tags the corresponding elements as
+<code>BASE_NAME</code> (0), <code>ELEM_NAME</code> (1) and <code>ARRAY_INDEX</code> (2).
+Pop each element when traversal returns to its parent.</p>
+<h2>Classic format</h2>
+<p><code>write_decl</code> emits an allocation declaration. <code>assign_rvalue</code>
+uses the current name, attributes and address to write a value. The Classic agent
+checks checkpoint I/O permissions, skips nil values in reduced mode and turns
+registered pointer targets into symbolic references. Its array line limits
+control presentation, not array length.</p>
+<p><code>restore</code> parses a stream and reports invalid declarations or assignments
+through <a href="#memory-get_checkpoint_restore_state">the restore state</a>.
+The agent does not rebuild job queues. Use the
+<a href="#checkpoint-load_checkpoint">checkpoint controller</a> for a simulation restart.</p>
+{% for owner, signatures in page.declarations.items() %}
+<h2>{{ owner }} <small>C++</small></h2>
+<pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+{% endfor %}

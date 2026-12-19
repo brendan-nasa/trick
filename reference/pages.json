@@ -1,0 +1,557 @@
+{
+  "input-names": {
+    "name": "input.py namespaces",
+    "kind": "Guide",
+    "category": "Python",
+    "summary": "Find simulation objects, functions and shortcuts in input.py.",
+    "aliases": ["input.py", "Python names", "trick_ip", "trick_ip.ip", "TRICK_NO_INPUTPROCESSOR", "trick.sim_services", "default_trick_sys.sm", "trick.attach_units"],
+    "related": ["include", "sim-object", "job-input_processor", "trick_sys.sched", "trick_mm.mm", "trick_data_record.drd", "trick_cpr.cpr", "executive-internals"],
+    "sources": {
+      "Input processor": "share/trick/sim_objects/default_trick_sys.sm#L329-L366",
+      "Globals": "trick_source/sim_services/InputProcessor/IPPython.cpp#L113-L140",
+      "Interpreter startup": "trick_source/sim_services/InputProcessor/IPPython.cpp#L143-L227",
+      "Generated package": "libexec/trick/pm/swig_make.pm#L233-L284",
+      "Shortcuts": "share/trick/swig/shortcuts.py#L8-L37",
+      "Units": "trick_source/trick_swig/units_attach.i#L17-L37"
+    }
+  },
+  "executive": {
+    "name": "Trick::Executive",
+    "kind": "Class",
+    "category": "Executive",
+    "summary": "Schedule jobs, control simulation time and manage threads.",
+    "aliases": ["trick.Executive", "the_exec", "trick/Executive.hh", "trick/exec_proto.h", "trick/exec_proto.hh"],
+    "related": ["trick_sys.sched", "sim-mode", "end_of_frame", "sim-object", "executive-internals"],
+    "sources": {
+      "Class": "include/trick/Executive.hh#L45",
+      "C interface": "include/trick/exec_proto.h#L11",
+      "C++ helpers": "include/trick/exec_proto.hh#L8",
+      "Job queues": "trick_source/sim_services/Executive/Executive.cpp#L99-L139",
+      "Schedule report": "share/trick/sim_objects/default_trick_sys.sm#L143"
+    }
+  },
+  "executive-internals": {
+    "name": "Executive internals",
+    "kind": "Framework hooks",
+    "category": "Executive",
+    "status": "internal",
+    "summary": "Inspect job queues, generated dispatch methods, collections and Python shortcuts.",
+    "aliases": [
+      "Trick::Scheduler::write_sched_queue", "Trick::Scheduler::write_non_sched_queue",
+      "trick.Scheduler.write_sched_queue", "trick.Scheduler.write_non_sched_queue",
+      "Trick::Executive::write_sched_queue", "Trick::Executive::write_non_sched_queue",
+      "trick.Executive.write_sched_queue", "trick.Executive.write_non_sched_queue",
+      "Trick::ScheduledJobQueue::write_sched_queue", "Trick::ScheduledJobQueue::write_non_sched_queue",
+      "trick.ScheduledJobQueue.write_sched_queue", "trick.ScheduledJobQueue.write_non_sched_queue",
+      "exec_collect_init", "trick.exec_collect_init",
+      "Trick::SimObject::call_function", "Trick::SimObject::call_function_double",
+      "trick.SimObject.call_function", "trick.SimObject.call_function_double",
+      "top.cvar", "shortcuts.py"
+    ],
+    "related": ["executive", "executive-write_s_job_execution", "sim-object", "input-names"],
+    "sources": {
+      "Inherited methods": "include/trick/Scheduler.hh#L60-L74",
+      "Queue listings": "trick_source/sim_services/ScheduledJobQueue/ScheduledJobQueue.cpp#L428-L466",
+      "Dispatch methods": "libexec/trick/pm/parse_s_define.pm#L831-L919",
+      "Python shortcuts": "share/trick/swig/shortcuts.py#L8-L19",
+      "Generated collections": "libexec/trick/pm/s_source.pm#L267-L324",
+      "Initialization and restart": "share/trick/sim_objects/default_trick_sys.sm#L138-L150"
+    }
+  },
+  "memory": {
+    "name": "Trick::MemoryManager",
+    "kind": "Class",
+    "category": "Memory Manager",
+    "summary": "Allocate, register and inspect simulation data and manage checkpoints.",
+    "aliases": ["trick.MemoryManager", "trick_MM", "trick/MemoryManager.hh", "trick/memorymanager_c_intf.h"],
+    "related": ["trick_mm.mm", "memory-types", "memory-allocation", "memory-reference", "memory-errors", "memory-macros", "memory-internals"],
+    "sources": {
+      "Class": "include/trick/MemoryManager.hh#L40-L73",
+      "C interface": "include/trick/memorymanager_c_intf.h#L17-L87",
+      "Default instance": "share/trick/sim_objects/default_trick_sys.sm#L190-L201"
+    }
+  },
+  "integration": {
+    "name": "Trick::Integrator",
+    "kind": "Class",
+    "category": "Integration",
+    "summary": "Advance model states, choose a numerical method and locate dynamic events.",
+    "aliases": ["trick.Integrator", "trick/Integrator.hh", "trick/integrator_c_intf.h"],
+    "related": ["integration-loop", "integration-algorithms", "integration-events", "integration-integrate", "global-getIntegrator", "integration-internals"],
+    "sources": {
+      "Base class": "include/trick/Integrator.hh#L51-L140",
+      "C interface": "include/trick/integrator_c_intf.h#L10-L31",
+      "Pass dispatch": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L441-L512",
+      "Loop installation": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L571-L577",
+      "RK4 update": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L71-L128",
+      "Model example": "trick_sims/SIM_Ball++_L1/models/BallStateInteg.cpp#L43-L70"
+    }
+  },
+  "integration-internals": {
+    "name": "Integrator workspace and loop dispatch",
+    "kind": "Classes",
+    "category": "Integration",
+    "status": "internal",
+    "summary": "How the loop selects an integrator and stores intermediate results.",
+    "aliases": ["trick_curr_integ", "INTEG_NEW", "INTEG_ALLOC", "INTEG_FREE"],
+    "related": ["integration", "loop-IntegLoopSimObject", "loop-MultiDtIntegLoopSimObject", "integration-state_reset"],
+    "sources": {
+      "Integrator fields": "include/trick/Integrator.hh#L105-L128",
+      "Current integrator": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L463-L495",
+      "C stepping calls": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L10-L22",
+      "Array helpers": "trick_source/sim_services/Integrator/src/Integrator.cpp#L33-L90",
+      "State and derivative transfers": "trick_source/sim_services/Integrator/src/Integrator.cpp#L92-L219",
+      "Allocation macros": "include/trick/Integrator.hh#L6-L16",
+      "Native RK4 workspace and passes": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L6-L128",
+      "Single-period dispatch": "trick_source/sim_services/Integrator/src/IntegLoopSimObject.cpp#L25-L72",
+      "Multi-rate dispatch": "trick_source/sim_services/Integrator/src/MultiDtIntegLoopSimObject.cpp#L28-L86"
+    }
+  },
+  "recording": {
+    "name": "Trick::DataRecordGroup",
+    "kind": "Class",
+    "category": "Data Recording",
+    "summary": "Record simulation variables in a named group with a shared sampling schedule and output file.",
+    "aliases": ["Data Recording", "recording", "trick.DataRecordGroup", "trick/DataRecordGroup.hh", "data logging", "sys.exec.out.time", "log files"],
+    "related": ["trick_data_record.drd", "recording-modes", "job-data_record", "integration-loop", "memory-reference", "recording-internals"],
+    "sources": {
+      "Group": "include/trick/DataRecordGroup.hh#L78-L193",
+      "Defaults": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L77-L124",
+      "Column resolution and initialization": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L368-L521",
+      "Job setup": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L523-L544",
+      "Python ownership": "docs/documentation/simulation_capabilities/Data-Record.md#L176-L195",
+      "Example simulation": "test/SIM_test_dr/RUN_test/unit_test.py#L14-L57"
+    }
+  },
+  "trick_data_record.drd": {
+    "name": "trick_data_record.drd",
+    "kind": "Instance",
+    "category": "Data Recording",
+    "summary": "Register, find and control groups through the default DataRecordDispatcher.",
+    "aliases": ["Trick::DataRecordDispatcher", "trick.DataRecordDispatcher", "trick_data_record", "TRICK_NO_DATA_RECORD", "the_drd", "trick/DataRecordDispatcher.hh", "trick/data_record_proto.h", "trick.data_record_cpu_set"],
+    "related": ["recording", "recording-dispatcher-add_group", "recording-dispatcher-get_group", "recording-dispatcher-remove_group", "recording-dispatcher-remove_files", "recording-internals"],
+    "sources": {
+      "Default object": "share/trick/sim_objects/default_trick_sys.sm#L532-L558",
+      "Dispatcher": "include/trick/DataRecordDispatcher.hh#L49-L132",
+      "Helpers": "include/trick/data_record_proto.h#L5-L29",
+      "Shortcuts": "share/trick/swig/shortcuts.py#L104-L107",
+      "Writer CPU affinity": "trick_source/sim_services/ThreadBase/ThreadBase.cpp#L75-L93"
+    }
+  },
+  "recording-modes": {
+    "name": "DR_Freq · DR_Buffering",
+    "kind": "Enum",
+    "category": "Data Recording",
+    "summary": "Choose when to sample, which rows to keep and when to write them.",
+    "aliases": ["DR_Freq", "DR_Buffering", "sampling modes", "ring buffer", "change detection", "recording frequency"],
+    "related": ["recording", "recording-set_cycle", "recording-add_cycle", "recording-set_freq", "recording-add_change_variable", "recording-set_buffer_type", "recording-set_max_buffer_size", "recording-write_data", "recording-internals"],
+    "sources": {
+      "Enums": "include/trick/DataRecordGroup.hh#L22-L44",
+      "Sampling": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L712-L839",
+      "Next sample": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L842-L885",
+      "Flushing and shutdown": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L887-L962",
+      "Writer": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L41-L65"
+    }
+  },
+  "recording-internals": {
+    "name": "Recording jobs, buffers and writer thread",
+    "kind": "Classes",
+    "category": "Data Recording",
+    "status": "internal",
+    "summary": "How Trick schedules recording jobs and passes samples to the writer.",
+    "aliases": ["DR_Type", "Trick::DataRecordBuffer", "Trick::LoggingCycle", "Trick::DRDWriterThread", "Trick::DRDMutexes", "trick.drd_writer_thread", "Trick::FrameDataRecordGroup::call_function", "trick.FrameDataRecordGroup.call_function"],
+    "related": ["recording", "recording-modes", "trick_data_record.drd", "recording-call_function", "recording-data_record", "recording-dispatcher-signal_thread", "recording-write_data"],
+    "sources": {
+      "Job tags, buffers and fields": "include/trick/DataRecordGroup.hh#L46-L166",
+      "Job setup": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L523-L544",
+      "Frame jobs and dispatch": "trick_source/sim_services/FrameLog/FrameDataRecordGroup.cpp#L11-L87",
+      "Frame restart": "trick_source/sim_services/FrameLog/FrameLog.cpp#L566-L586",
+      "Timing": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L38-L75",
+      "Sampling and writing": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L712-L929",
+      "Writer state": "include/trick/DataRecordDispatcher.hh#L20-L47",
+      "Writer loop": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L28-L71",
+      "Writer shortcut": "share/trick/swig/shortcuts.py#L104-L107"
+    }
+  },
+  "checkpoint": {
+    "name": "Trick::CheckPointRestart",
+    "kind": "Class",
+    "category": "Checkpoint and Restart",
+    "summary": "Save a simulation at a chosen time, then resume it from the saved state.",
+    "aliases": ["Checkpoints", "Checkpoint and Restart", "checkpointing", "snapshot", "trick.CheckPointRestart", "trick/CheckPointRestart.hh", "trick/CheckPointRestart_c_intf.hh", "chkpnt", "safestore"],
+    "related": ["trick_cpr.cpr", "checkpoint-jobs", "checkpoint-file", "checkpoint-stl", "job-system_checkpoint", "memory", "recording", "checkpoint-agent"],
+    "sources": {
+      "Controller": "include/trick/CheckPointRestart.hh#L23-L308",
+      "Free functions": "include/trick/CheckPointRestart_c_intf.hh#L9-L66",
+      "Default schedule": "share/trick/sim_objects/default_trick_sys.sm#L203-L228",
+      "Write": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L115-L317",
+      "Load": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L319-L392"
+    }
+  },
+  "trick_cpr.cpr": {
+    "name": "trick_cpr.cpr",
+    "kind": "Instance",
+    "category": "Checkpoint and Restart",
+    "summary": "Use the checkpoint scheduler supplied by the default simulation system.",
+    "aliases": ["trick_cpr", "TRICK_NO_CHECKPOINT_RESTART"],
+    "related": ["checkpoint", "checkpoint-checkpoint", "checkpoint-load_checkpoint", "checkpoint-load_checkpoint_job", "checkpoint-jobs", "checkpoint-internals"],
+    "sources": {
+      "Default object": "share/trick/sim_objects/default_trick_sys.sm#L203-L228",
+      "Shortcuts": "share/trick/swig/shortcuts.py#L34-L37",
+      "C interface": "include/trick/CheckPointRestart_c_intf.hh#L9-L66",
+      "Paths": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L88-L94"
+    }
+  },
+  "checkpoint-internals": {
+    "name": "Checkpoint controller state",
+    "kind": "Scheduler",
+    "category": "Checkpoint and Restart",
+    "status": "internal",
+    "summary": "How the controller schedules writers and rebuilds checkpoint hooks on restart.",
+    "aliases": ["the_cpr", "CheckPointRestartSimObject"],
+    "related": ["trick_cpr.cpr", "checkpoint-CheckPointRestart", "checkpoint-write_checkpoint", "checkpoint-safestore_checkpoint", "checkpoint-jobs", "checkpoint-load_checkpoint_job"],
+    "sources": {
+      "Fields": "include/trick/CheckPointRestart.hh#L55-L91",
+      "Registration": "share/trick/sim_objects/default_trick_sys.sm#L203-L228",
+      "Initial values": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L25-L56",
+      "C wrappers": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L10-L183",
+      "Python shortcuts": "share/trick/swig/shortcuts.py#L34-L37",
+      "Writer schedule": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L96-L153",
+      "Save hooks": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L173-L252",
+      "Job data": "trick_source/sim_services/Executive/Executive_checkpoint.cpp#L13-L35",
+      "Recording groups": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L546-L585",
+      "Load hooks": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L346-L392",
+      "Executive rebuild": "trick_source/sim_services/Executive/Executive_restart.cpp#L21-L129"
+    }
+  },
+  "checkpoint-jobs": {
+    "name": "Checkpoint and restart jobs",
+    "kind": "Job classes",
+    "category": "Checkpoint and Restart",
+    "summary": "Prepare a save, release temporary storage, and rebuild model resources in the right order.",
+    "aliases": ["checkpoint jobs", "restart jobs", "preload", "restart order", "checkpoint hooks"],
+    "related": ["checkpoint", "checkpoint-checkpoint", "checkpoint-load_checkpoint_job", "job-system_checkpoint", "end_of_frame", "executive-restart", "recording-restart", "recording-dispatcher-restart", "checkpoint-internals"],
+    "sources": {
+      "Default class order": "libexec/trick/pm/parse_s_define.pm#L536-L541",
+      "Phase order": "trick_source/sim_services/ScheduledJobQueue/ScheduledJobQueue.cpp#L38-L64",
+      "Write hooks": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L173-L252",
+      "Load hooks": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L346-L392",
+      "Simulation time": "trick_source/sim_services/Executive/Executive_restart.cpp#L21-L129",
+      "Initialization": "trick_source/sim_services/Executive/Executive_init.cpp#L40-L46",
+      "Group jobs": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L523-L544",
+      "Log cleanup": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L258-L281"
+    }
+  },
+  "checkpoint-file": {
+    "name": "Classic checkpoint syntax",
+    "kind": "File format",
+    "category": "Checkpoint and Restart",
+    "summary": "Read declarations, assignments, pointers and units; distinguish a partial update from a complete restart.",
+    "aliases": ["checkpoint file format", "checkpoint syntax", "clear_all_vars", "reduced checkpoint", "object reconstruction", "pointer restore", "partial checkpoint", "selective checkpoint", "TRICK_CHKPNT_INPUT", "TRICK_CHKPNT_OUTPUT"],
+    "related": ["checkpoint", "checkpoint-checkpoint", "checkpoint-load_checkpoint", "memory-read_checkpoint", "memory-init_from_checkpoint", "memory-set_reduced_checkpoint", "memory-set_hexfloat_checkpoint", "checkpoint-agent"],
+    "sources": {
+      "Declarations": "trick_source/sim_services/CheckPointAgent/input_parser.y#L111-L213",
+      "Assignments": "trick_source/sim_services/CheckPointAgent/input_parser.y#L263-L385",
+      "Pointers": "trick_source/sim_services/CheckPointAgent/input_parser.y#L529-L587",
+      "I/O bits": "include/trick/attributes.h#L12-L15",
+      "Units": "trick_source/sim_services/MemoryManager/MemoryManager_ref_assignment.cpp#L441-L463",
+      "Reduced output": "trick_source/sim_services/CheckPointAgent/ClassicCheckPointAgent.cpp#L1090-L1163",
+      "Global clear": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L97-L129",
+      "Reset": "trick_source/sim_services/MemoryManager/MemoryManager_clear_memory.cpp#L279-L325",
+      "Restore": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L15-L124"
+    }
+  },
+  "checkpoint-stl": {
+    "name": "STL checkpoint helpers",
+    "kind": "Templates",
+    "category": "Checkpoint and Restart",
+    "summary": "Save and restore C++ containers with generated callbacks or explicit jobs. Unordered containers and std::forward_list are not supported.",
+    "aliases": [
+      "STL containers", "STL restoration", "automatic checkpointing",
+      "<array>", "<deque>", "<list>", "<map>", "<queue>", "<set>", "<stack>", "<utility>", "<vector>",
+      "<forward_list>", "<unordered_map>", "<unordered_set>",
+      "std::forward_list", "std::unordered_map", "std::unordered_multimap", "std::unordered_set", "std::unordered_multiset"
+    ],
+    "related": ["checkpoint", "checkpoint-file", "checkpoint-jobs", "checkpoint-load_checkpoint", "memory-set_restore_stls_default", "checkpoint-stl-layout"],
+    "sources": {
+      "Helpers": "include/trick/checkpoint_stl.hh#L9-L22",
+      "Generated callbacks": "trick_source/codegen/Interface_Code_Gen/PrintFileContents10.cpp#L394-L419",
+      "Supported types": "trick_source/codegen/Interface_Code_Gen/FieldVisitor.cpp#L318-L357",
+      "Template arguments": "trick_source/codegen/Interface_Code_Gen/FieldVisitor.cpp#L571-L590",
+      "Array extent": "include/trick/checkpoint_sequence_stl.hh#L331-L391",
+      "Sequences": "include/trick/checkpoint_sequence_stl.hh#L218-L328",
+      "Automatic restore": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L15-L35",
+      "Load options": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L319-L343",
+      "Limitations": "docs/documentation/simulation_capabilities/STL-capabilities.md#L59-L109"
+    }
+  },
+  "checkpoint-stl-layout": {
+    "name": "STL checkpoint layout",
+    "kind": "File format",
+    "category": "Checkpoint and Restart",
+    "status": "internal",
+    "summary": "How the STL helpers name, save and reconstruct temporary arrays.",
+    "aliases": ["STL name encoding", "legacy STL names"],
+    "related": ["checkpoint-stl", "checkpoint-file", "checkpoint-agent", "memory-write_checkpoint"],
+    "sources": {
+      "Generated callbacks": "trick_source/codegen/Interface_Code_Gen/PrintFileContents10.cpp#L394-L419",
+      "Names": "include/trick/checkpoint_stl_protos.hh#L10-L63",
+      "Type names": "trick_source/sim_services/CheckPointRestart/stl_type_name_convert.cpp#L4-L13",
+      "Forward declarations": "include/trick/checkpoint_fwd_declare.hh#L28-L321",
+      "Nested containers": "include/trick/checkpoint_is_stl_container.hh#L18-L81",
+      "Temporary storage": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L94-L148",
+      "Sequences": "include/trick/checkpoint_sequence_stl.hh#L30-L391",
+      "Maps": "include/trick/checkpoint_map.hh#L36-L427",
+      "Pairs": "include/trick/checkpoint_pair.hh#L26-L244",
+      "Stacks": "include/trick/checkpoint_stack.hh#L25-L153",
+      "Queues": "include/trick/checkpoint_queue.hh#L28-L361"
+    }
+  },
+  "checkpoint-agent": {
+    "name": "Trick::CheckPointAgent",
+    "kind": "Classes",
+    "category": "Checkpoint and Restart",
+    "status": "internal",
+    "summary": "How the Memory Manager delegates checkpoint formatting and parsing to the Classic agent.",
+    "aliases": ["checkpoint agent", "trick.CheckPointAgent", "trick/CheckPointAgent.hh", "trick/ClassicCheckPointAgent.hh", "ClassicCheckPointAgent"],
+    "related": ["checkpoint-file", "memory-read_checkpoint", "memory-write_checkpoint", "memory-get_checkpoint_restore_state"],
+    "sources": {
+      "Interface": "include/trick/CheckPointAgent.hh#L17-L103",
+      "Classic agent": "include/trick/ClassicCheckPointAgent.hh#L15-L93",
+      "Name stack": "trick_source/sim_services/CheckPointAgent/CheckPointAgent.cpp#L4-L38",
+      "Permissions": "trick_source/sim_services/CheckPointAgent/ClassicCheckPointAgent.cpp#L64-L70",
+      "Parser status": "trick_source/sim_services/CheckPointAgent/ClassicCheckPointAgent.cpp#L337-L367"
+    }
+  },
+  "integration-loop": {
+    "name": "IntegLoop",
+    "category": "Integration",
+    "kind": "Directive",
+    "summary": "Connect simulation objects to a loop and implement an integration job.",
+    "aliases": ["trick/IntegJobClassId.hh", "integration loop", "motion_loop.getIntegrator"],
+    "related": ["integration", "loop-IntegLoopSimObject", "loop-IntegLoopScheduler", "loop-MultiDtIntegLoopSimObject", "loop-MultiDtIntegLoopScheduler", "loop-IntegrationManager", "job-integ_loop"],
+    "sources": {
+      "Parser": "libexec/trick/pm/parse_s_define.pm#L42-L64",
+      "Loop construction": "libexec/trick/pm/s_source.pm#L161-L170",
+      "Job IDs": "include/trick/IntegJobClassId.hh#L12-L20",
+      "Cycle order": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L332-L369",
+      "Multi-rate event timing": "trick_source/sim_services/Integrator/src/MultiDtIntegLoopScheduler.cpp#L175-L191",
+      "Event corrections": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L514-L564",
+      "Single-rate example": "trick_sims/SIM_Ball++_L1/S_define#L26-L58",
+      "Multiple rates": "test/SIM_test_multidt/S_define#L175-L190"
+    }
+  },
+  "integration-algorithms": {
+    "name": "Integrator_type",
+    "category": "Integration",
+    "kind": "Enum",
+    "summary": "Compare numerical methods, native pass counts and ER7 implementations.",
+    "aliases": ["trick/IntegAlgorithms.hh", "numerical methods", "integrator selection"],
+    "related": ["integration", "global-getIntegrator", "integration-loop", "algorithm-Runge_Kutta_4"],
+    "sources": {
+      "Technique IDs": "include/trick/Integrator.hh#L24-L39",
+      "Factory": "trick_source/sim_services/Integrator/src/getIntegrator.cpp#L48-L172",
+      "Build selection": "share/trick/makefiles/Makefile.common#L109-L127"
+    }
+  },
+  "integration-events": {
+    "name": "REGULA_FALSI",
+    "category": "Integration",
+    "kind": "Struct",
+    "summary": "Bracket a zero crossing and estimate the signed time to an event.",
+    "aliases": ["trick.REGULA_FALSI", "trick/regula_falsi.h", "false position", "time to go"],
+    "related": ["job-dynamic_event", "global-regula_falsi", "global-reset_regula_falsi", "global-regula_falsi_set_lower", "global-regula_falsi_set_upper", "global-get_integ_time"],
+    "sources": {
+      "Event state": "include/trick/regula_falsi.h#L16-L58",
+      "Estimator": "trick_source/sim_services/Integrator/src/regula_falsi.c#L21-L100",
+      "Search loop": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L514-L564",
+      "Cannon example": "trick_sims/Cannon/models/cannon/gravity/src/cannon_numeric.c#L50-L68"
+    }
+  },
+  "trick_mm.mm": {
+    "name": "trick_mm.mm",
+    "kind": "Object",
+    "category": "Memory Manager",
+    "summary": "Use the default Memory Manager from an input file.",
+    "aliases": ["trick_mm", "MemoryManagerSimObject", "TRICK_NO_MEMORY_MANAGER", "Trick::MemoryManager::debug_level", "Trick::MemoryManager::restore_stls_default", "trick.MemoryManager.debug_level", "trick.MemoryManager.restore_stls_default"],
+    "related": ["memory", "memory-declare_var", "memory-var_exists", "memory-set_debug_level", "memory-set_restore_stls_default", "memory-internals"],
+    "sources": {
+      "Default system": "share/trick/sim_objects/default_trick_sys.sm#L190-L201",
+      "Settings": "include/trick/MemoryManager.hh#L737-L746",
+      "Python shortcuts": "share/trick/swig/shortcuts.py#L25-L28"
+    }
+  },
+  "memory-types": {
+    "name": "TRICK_TYPE and TRICK_STL_TYPE",
+    "kind": "Enums",
+    "category": "Memory Manager",
+    "summary": "Write declaration strings and interpret Trick type codes.",
+    "aliases": ["trick/parameter_types.h", "declaration string", "TRICK_USER_DEFINED_TYPE"],
+    "related": ["memory-declare_var", "memory-declare_extern_var", "memory-sizeof_type", "memory-make_decl_string", "memory-allocation"],
+    "sources": {
+      "Type codes": "include/trick/parameter_types.h#L13-L66",
+      "Declaration syntax": "docs/documentation/simulation_capabilities/memory_manager/MemoryManager-Declaration-String.md#L5-L24",
+      "Dimension limit": "include/trick/attributes.h#L19"
+    }
+  },
+  "memory-allocation": {
+    "name": "ALLOC_INFO",
+    "kind": "Struct",
+    "category": "Memory Manager",
+    "summary": "Inspect an allocation’s bounds, element count, storage class and ownership.",
+    "aliases": ["trick.ALLOC_INFO", "trick/io_alloc.h"],
+    "related": ["memory", "memory-get_alloc_info_at", "memory-get_alloc_info_of", "memory-get_size", "memory-types"],
+    "sources": {
+      "Allocation metadata": "include/trick/io_alloc.h#L10-L55",
+      "Deletion": "trick_source/sim_services/MemoryManager/MemoryManager_delete_var.cpp#L10-L109"
+    }
+  },
+  "memory-reference": {
+    "name": "REF2",
+    "kind": "Struct",
+    "category": "Memory Manager",
+    "summary": "Resolve a named variable or an indexed member and interpret its reference descriptor.",
+    "aliases": ["trick.REF2", "trick/reference.h"],
+    "related": ["memory", "memory-ref_attributes", "global-follow_address_path", "global-ref_free", "memory-errors", "memory-internals"],
+    "sources": {
+      "Reference type": "include/trick/reference.h#L27-L31",
+      "Descriptor": "include/trick/reference.h#L52-L66",
+      "Pointer refresh": "trick_source/sim_services/MemoryManager/follow_address_path.c#L5-L34",
+      "Member access": "trick_source/sim_services/MemoryManager/ref_parser.y#L149-L173",
+      "STL indexing": "trick_source/sim_services/MemoryManager/MemoryManager_ref_dim.cpp#L112-L188",
+      "Cleanup": "trick_source/sim_services/MemoryManager/ref_free.cpp#L1-L44"
+    }
+  },
+  "memory-internals": {
+    "name": "Memory Manager indexes and address paths",
+    "kind": "Types",
+    "category": "Memory Manager",
+    "status": "internal",
+    "summary": "How Trick looks up allocations and type information and resolves saved addresses.",
+    "aliases": ["Trick::ALLOC_INFO_MAP", "Trick::ALLOC_INFO_MAP_ITER", "Trick::VARIABLE_MAP", "Trick::VARIABLE_MAP_ITER", "Trick::ENUMERATION_MAP", "Trick::MemoryManager::dlhandles", "trick.MemoryManager.dlhandles", "ADDRESS_NODE", "trick.ADDRESS_NODE", "ADDRESS_OPERAND", "trick.ADDRESS_OPERAND", "ADDRESS_OPERATOR"],
+    "related": ["memory", "memory-allocation", "memory-alloc_info_map_begin", "memory-variable_map_begin", "memory-add_shared_library_symbols", "memory-reference", "memory-ref_var", "global-follow_address_path"],
+    "sources": {
+      "Map types": "include/trick/MemoryManager.hh#L34-L38",
+      "Indexes": "include/trick/MemoryManager.hh#L770-L772",
+      "Library handles": "include/trick/MemoryManager.hh#L644",
+      "Library loading": "trick_source/sim_services/MemoryManager/MemoryManager_add_shared_library_symbols.cpp#L15-L29",
+      "Enumeration lookup": "trick_source/sim_services/MemoryManager/MemoryManager_add_attr_info.cpp#L111-L129",
+      "Path types": "include/trick/reference.h#L33-L47",
+      "Pointer indexing": "trick_source/sim_services/MemoryManager/MemoryManager_ref_dim.cpp#L243-L253",
+      "Path evaluation": "trick_source/sim_services/MemoryManager/follow_address_path.c#L5-L34"
+    }
+  },
+  "memory-errors": {
+    "name": "MM_ERROR_TYPE",
+    "kind": "Enum",
+    "category": "Memory Manager",
+    "summary": "Look up the Memory Manager’s named result codes.",
+    "aliases": ["trick/mm_error.h"],
+    "related": ["memory", "memory-get_enumerated", "memory-ref_assignment", "memory-reference"],
+    "sources": {
+      "Result codes": "include/trick/mm_error.h#L6-L24",
+      "Label lookup": "trick_source/sim_services/MemoryManager/MemoryManager_get_enumerated.cpp#L7-L31"
+    }
+  },
+  "memory-macros": {
+    "name": "Memory allocation macros",
+    "kind": "Macros",
+    "category": "Memory Manager",
+    "summary": "Use mm_alloc and mm_free, resize safely, and opt model classes into Trick tracking.",
+    "aliases": ["mm_alloc", "mm_free", "mm_realloc", "TRICK_MM_FRIENDS", "TRICK_MM_INTERFACE", "trick/mm_macros.hh"],
+    "related": ["memory", "memory-declare_var", "memory-resize_array", "memory-delete_var", "memory-declare_extern_var"],
+    "sources": {
+      "C macros": "include/trick/memorymanager_c_intf.h#L92-L100",
+      "C++ macros": "include/trick/mm_macros.hh#L10-L45",
+      "Model example": "trick_sims/SIM_Ball++_L1/models/Ball.hh#L50"
+    }
+  },
+  "sim-mode": {
+    "name": "SIM_MODE and SIM_COMMAND",
+    "kind": "Enums",
+    "category": "Executive",
+    "summary": "Distinguish the current simulation mode from a pending command.",
+    "aliases": ["trick/sim_mode.h"],
+    "related": ["executive-get_mode", "executive-get_exec_command", "executive-set_exec_command"],
+    "sources": {
+      "Values": "include/trick/sim_mode.h#L17-L39",
+      "Run loop": "trick_source/sim_services/Executive/Executive_loop_single_thread.cpp#L82-L112"
+    }
+  },
+  "sim-object": {
+    "name": "Trick::SimObject",
+    "kind": "Class",
+    "category": "Simulation objects",
+    "summary": "Group model data and jobs in a simulation object.",
+    "aliases": ["SimObject", "trick.SimObject", "trick/SimObject.hh"],
+    "related": ["include", "input-names", "trick_sys.sched", "end_of_frame", "executive-internals"],
+    "sources": {
+      "Declaration": "include/trick/SimObject.hh#L32-L132",
+      "Implementation": "trick_source/sim_services/SimObject/SimObject.cpp#L70-L126",
+      "Ball example": "trick_sims/Ball/SIM_ball_L3/S_define#L1-L91",
+      "Model include path": "trick_sims/Ball/SIM_ball_L3/S_overrides.mk#L2-L3",
+      "Library dependencies": "docs/documentation/building_a_simulation/Simulation-Definition-File.md#L84-L100",
+      "Header recognition": "libexec/trick/pm/html.pm#L16-L19",
+      "Initial velocity": "trick_sims/Ball/models/ball/L2/src/ball_state_init.c#L30-L46"
+    }
+  },
+  "trick_sys.sched": {
+    "name": "trick_sys.sched",
+    "kind": "Object",
+    "category": "Executive",
+    "summary": "Access the default simulation’s Executive from an input file.",
+    "aliases": ["trick_sys", "SysSimObject", "TRICK_NO_EXECUTIVE"],
+    "related": ["executive", "exec_set_software_frame", "sim-object", "end_of_frame"],
+    "sources": {
+      "Default object": "share/trick/sim_objects/default_trick_sys.sm#L127-L170",
+      "Read frame duration": "include/trick/Executive.hh#L444-L450",
+      "Set frame duration": "include/trick/Executive.hh#L648-L655",
+      "Startup freeze": "trick_source/sim_services/Executive/Executive_loop.cpp#L24-L47",
+      "Ball example": "trick_sims/Ball/SIM_ball_L2/Modified_data/realtime.py#L2-L8"
+    }
+  },
+  "job-class-order": {
+    "name": "job_class_order",
+    "kind": "Directive",
+    "category": "S_define",
+    "summary": "Replace the default order of scheduled job classes. Include every ordinary class you need.",
+    "aliases": ["scheduled class order"],
+    "related": ["executive", "job-scheduled", "job-sensor", "end_of_frame"],
+    "sources": {
+      "Override class order": "docs/documentation/building_a_simulation/Simulation-Definition-File.md#L374-L392",
+      "Required classes": "libexec/trick/pm/parse_s_define.pm#L1335-L1369",
+      "Unhandled jobs": "trick_source/sim_services/Executive/Executive_check_all_jobs_handled.cpp#L16-L40"
+    }
+  },
+  "end_of_frame": {
+    "name": "end_of_frame",
+    "kind": "Job class",
+    "category": "Scheduling",
+    "summary": "Run after the scheduled loop at a software frame boundary.",
+    "aliases": [],
+    "related": ["exec_set_software_frame", "trick_sys.sched", "sim-object"],
+    "sources": {
+      "Single-thread loop": "trick_source/sim_services/Executive/Executive_loop_single_thread.cpp#L82-L112",
+      "Multi-thread loop": "trick_source/sim_services/Executive/Executive_loop_multi_thread.cpp#L167-L211",
+      "Shutdown jobs": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L72-L78",
+      "Job status": "libexec/trick/pm/parse_s_define.pm#L906-L918"
+    }
+  },
+  "include": {
+    "name": "##include",
+    "kind": "Directive",
+    "category": "S_define",
+    "summary": "Include a model or system header without parsing its contents as S_define.",
+    "aliases": [],
+    "related": ["sim-object", "trick_sys.sched"],
+    "sources": {
+      "S_define guide": "docs/documentation/building_a_simulation/Simulation-Definition-File.md#L102-L116",
+      "Parser": "libexec/trick/pm/parse_s_define.pm#L1239-L1304",
+      "Generated includes and C linkage": "libexec/trick/pm/s_source.pm#L65-L127",
+      "Language override": "docs/documentation/building_a_simulation/Model-Source-Code.md#L90-L92",
+      "System header example": "share/trick/sim_objects/default_trick_sys.sm#L31-L32",
+      "Default system switches": "share/trick/sim_objects/default_trick_sys.sm#L3-L24",
+      "Ball example": "trick_sims/Ball/SIM_ball_L3/S_define#L27-L34"
+    }
+  }
+}

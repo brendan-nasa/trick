@@ -1,0 +1,47 @@
+{% if page.status|default('') == 'internal' %}<p class="notice">Internal · Used by the integration framework.</p>{% endif %}
+{% if page.kind == 'Algorithm' %}
+<h2>{{ page.title }}</h2>
+<p><code>Integrator_type</code> = {{ page.value }} · {{ page.stages }}</p>
+{% if page.class_name %}
+<pre data-language="Python" data-example>motion_loop.getIntegrator(trick.{{ page.name }}, 2)</pre>
+<p>Native class: <code>Trick::{{ page.class_name }}</code>. The example reserves two state slots.</p>
+{% endif %}
+{% endif %}
+<h2>Operation</h2>
+<p>{{ page.operation }}</p>
+{% if page.formula is defined %}
+<h2>Numerical update</h2>
+<pre>{{ page.formula }}</pre>
+<p class="note">h is the step duration; subscripts n and n+1 denote consecutive states.</p>
+{% endif %}
+{% if page.er7 is defined %}<h2>ER7 build</h2><p>{{ page.er7 }}</p>{% endif %}
+{% if page.name == 'ABM_Method' %}
+<p>The fields <code>counter</code>, <code>primed</code> and <code>stored_data</code> are native only.</p>
+{% endif %}
+{% if page.example is defined %}<h2>Example <small>input.py</small></h2><pre data-language="Python">{{ page.example }}</pre>{% endif %}
+{% if page.declarations is defined %}
+<h2>Native interface</h2>
+{% if page.kind == 'Loop' %}
+<p>Python class: <code>trick.{{ page.name.removeprefix('Trick::') }}</code>.
+{% if page.name == 'Trick::IntegrationManager' %}
+Loop schedulers share a protected static member, <code>IntegLoopScheduler::manager</code>.
+Constructing the Python class creates a separate manager, not a handle to that instance.
+{% elif page.name.endswith('Scheduler') %}
+Call scheduler methods through the named loop’s <code>integ_sched</code> member,
+for example <code>my_integ_loop.integ_sched.get_integ_cycle()</code>.
+{% else %}
+Call these methods directly on the loop named in <code>S_define</code>,
+for example <code>my_integ_loop.getIntegrator(trick.Runge_Kutta_4, 2)</code>.
+{% endif %}
+</p>
+{% endif %}
+{% for member, signatures in page.declarations.items() %}
+{% for signature in signatures %}
+{% if signature in page.deprecated %}<div class="deprecated-label">Deprecated</div>{% endif %}
+<pre data-language="C++">{{ signature|replace('(', '(<wbr>'|safe) }};</pre>
+{% endfor %}
+{% if page.kind == 'Loop' %}
+<p>{{ page.methods.get(member, page.get('members', {}).get(member)) }}</p>
+{% endif %}
+{% endfor %}
+{% endif %}

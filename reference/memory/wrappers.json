@@ -1,0 +1,263 @@
+{
+  "TMM_declare_var": {
+    "target": "declare_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L14-L23",
+    "note": "Use empty strings, not NULL, for unused class and variable names. Returns managed storage or NULL on failure, including when there is no MemoryManager."
+  },
+  "TMM_declare_var_1d": {
+    "target": "declare_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L30-L37",
+    "note": "Pass the element declaration first. The count adds an outer dimension. Returns managed storage or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_var_s": {
+    "target": "declare_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L44-L51",
+    "note": "Pass the entire declaration in one string. Returns NULL on failure or without a MemoryManager. Release the allocation with TMM_delete_var_a, not free."
+  },
+  "alloc_type": {
+    "target": "declare_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L60-L67",
+    "note": "Unlike TMM_declare_var_1d, takes the count before the element declaration. Returns managed storage or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_operatornew_var": {
+    "target": "declare_operatornew_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L74-L81",
+    "note": "Pass the class name and byte sizes for the whole allocation and one element. Returns unnamed, managed storage without running constructors, or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_operatornew_var_with_name": {
+    "target": "declare_operatornew_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L83-L90",
+    "note": "Pass the allocation name last. Both names must be non-NULL. Returns managed storage without running constructors, or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_ext_var": {
+    "target": "declare_extern_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L97-L106",
+    "note": "Use empty strings, not NULL, for unused names. Returns the supplied address without taking ownership, or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_ext_var_1d": {
+    "target": "declare_extern_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L113-L120",
+    "note": "The count adds an outer dimension to the element declaration. Returns the caller-owned address or NULL on failure or without a MemoryManager."
+  },
+  "TMM_declare_ext_var_s": {
+    "target": "declare_extern_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L127-L134",
+    "note": "Pass the address before the full declaration. Returns that address or NULL on failure or without a MemoryManager. Unregister the storage before freeing it yourself."
+  },
+  "TMM_resize_array_a": {
+    "target": "resize_array",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L143-L150",
+    "note": "Pass the allocation base and one new extent per fixed dimension. Success invalidates the old address. Returns NULL on failure or without a MemoryManager."
+  },
+  "TMM_resize_array_n": {
+    "target": "resize_array",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L159-L166",
+    "note": "Pass the registered name and one new extent per fixed dimension. Replace old pointers with the returned address on success. Returns NULL on failure or without a MemoryManager."
+  },
+  "TMM_resize_array_1d_a": {
+    "target": "resize_array",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L173-L180",
+    "note": "Pass the allocation base and new element count, not a byte count. Success invalidates the old address. Returns NULL on failure or without a MemoryManager."
+  },
+  "TMM_resize_array_1d_n": {
+    "target": "resize_array",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L187-L194",
+    "note": "Pass the registered name and new element count. Replace old pointers with the returned address on success. Returns NULL on failure or without a MemoryManager."
+  },
+  "TMM_strdup": {
+    "target": "mm_strdup",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L201-L208",
+    "note": "The input is read but not modified. Release the managed copy with TMM_delete_var_a, not free. Returns NULL without a MemoryManager."
+  },
+  "TMM_var_exists": {
+    "target": "var_exists",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L215-L223",
+    "note": "Pass a non-NULL name. Returns 1 for a registered name, 0 for an unknown name or a missing MemoryManager."
+  },
+  "TMM_is_alloced": {
+    "target": "is_alloced",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L230-L237",
+    "note": "Treats the argument as an address, not a string. Returns 1 only for a registered base address, 0 for an interior or unknown address or without a MemoryManager."
+  },
+  "TMM_set_debug_level": {
+    "target": "set_debug_level",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L244-L250",
+    "note": "Forwards the integer level unchanged. Without a MemoryManager, reports an error and returns without setting it."
+  },
+  "TMM_reduced_checkpoint": {
+    "target": "set_reduced_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L256-L262",
+    "note": "Zero disables reduced checkpoints and any nonzero value enables them. Without a MemoryManager, reports an error and makes no change."
+  },
+  "TMM_hexfloat_checkpoint": {
+    "target": "set_hexfloat_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L268-L274",
+    "note": "Zero disables hexadecimal floating-point output and any nonzero value enables it. Without a MemoryManager, reports an error and makes no change."
+  },
+  "TMM_hexfloat_decimal_comment_checkpoint": {
+    "target": "set_hexfloat_decimal_comment_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L280-L286",
+    "note": "Any nonzero value enables decimal comments, not hexadecimal output itself. Zero disables comments. Without a MemoryManager, reports an error and makes no change."
+  },
+  "TMM_clear_var_a": {
+    "target": "clear_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L292-L299",
+    "note": "Pass the registered base address. Clears values without freeing storage. Reports an error for an unknown address or a missing MemoryManager."
+  },
+  "TMM_clear_var_n": {
+    "target": "clear_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L305-L312",
+    "note": "Clears the named allocation in place without unregistering it. Reports an error for an unknown name or a missing MemoryManager."
+  },
+  "TMM_delete_var_a": {
+    "target": "delete_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L318-L325",
+    "note": "Pass the registered base address. Discards the deletion status and leaves external storage to its owner. Reports an error without a MemoryManager."
+  },
+  "TMM_delete_var_n": {
+    "target": "delete_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L331-L338",
+    "note": "Deletes by registered name and discards the status. External storage remains with its owner. Reports an error without a MemoryManager."
+  },
+  "TMM_delete_extern_var_a": {
+    "target": "delete_extern_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L344-L351",
+    "note": "Unregisters external storage by address but also accepts and frees local allocations. Discards the deletion status. Reports an error without a MemoryManager."
+  },
+  "TMM_delete_extern_var_n": {
+    "target": "delete_extern_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L357-L364",
+    "note": "Unregisters external storage by name but also accepts and frees local allocations. Discards the deletion status. Reports an error without a MemoryManager."
+  },
+  "TMM_write_checkpoint": {
+    "target": "write_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L370-L377",
+    "note": "Takes only a filename and returns no status. Check TMM_get_checkpoint_write_state for the result. Without a MemoryManager, reports an error and writes nothing."
+  },
+  "TMM_read_checkpoint": {
+    "target": "read_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L383-L390",
+    "note": "Uses the default STL restore setting. Returns 1 without a MemoryManager or if the file cannot be opened. A return of 0 does not rule out restore errors; check TMM_get_checkpoint_restore_state."
+  },
+  "TMM_read_checkpoint_from_string": {
+    "target": "read_checkpoint_from_string",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L396-L403",
+    "note": "Uses the default STL restore setting. Returns 1 for NULL input or a missing MemoryManager. If it returns 0, check TMM_get_checkpoint_restore_state for restore errors."
+  },
+  "TMM_init_from_checkpoint": {
+    "target": "init_from_checkpoint",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L409-L416",
+    "note": "Returns 1 without a MemoryManager. Otherwise resets memory before opening the file, uses the default STL restore setting and returns 0 even if the read fails."
+  },
+  "TMM_get_checkpoint_restore_state": {
+    "target": "get_checkpoint_restore_state",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L418-L430",
+    "note": "Returns false without a MemoryManager. The restore flag starts true and a file-open failure does not update it."
+  },
+  "TMM_get_checkpoint_write_state": {
+    "target": "get_checkpoint_write_state",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L432-L444",
+    "note": "Waits for a pending forked writer before returning the success flag. Returns false without a MemoryManager."
+  },
+  "TMM_add_shared_library_symbols": {
+    "target": "add_shared_library_symbols",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L459-L466",
+    "note": "Returns 1 without a MemoryManager. With one, returns 0 even if the library fails to load. Check diagnostics for load errors."
+  },
+  "TMM_set_stl_restore": {
+    "target": "set_restore_stls_default",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L446-L453",
+    "note": "Zero disables STL restoration by default and any nonzero value enables it. Returns 0 after setting the default or 1 without a MemoryManager."
+  },
+  "ref_attributes": {
+    "target": "ref_attributes",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L511-L518",
+    "note": "Returns NULL on lookup failure or without a MemoryManager. The caller owns the returned REF2. Call ref_free on it, then free the REF2 itself."
+  },
+  "ref_var": {
+    "target": "ref_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L537-L544",
+    "note": "Initialize the caller-owned REF2 and supply a list if recording the address path. Release its contents with ref_free. Returns MM_UNDEFINED_REFERENCE for an unknown name or 1 without a MemoryManager."
+  },
+  "get_size": {
+    "target": "get_size",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L550-L557",
+    "note": "Returns the element count, not bytes, at a registered base address. Returns 0 for an interior or unknown address or without a MemoryManager."
+  },
+  "add_var": {
+    "target": "add_var",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L472-L479",
+    "note": "Accepts NULL for the class name and ignores units. Returns a managed allocation or NULL on failure or without a MemoryManager."
+  },
+  "add_vars": {
+    "target": "add_vars",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L485-L492",
+    "note": "Tries every declaration and ignores units. Returns 0 if all succeed or 1 if any fail or there is no MemoryManager. Successful allocations remain registered."
+  },
+  "follow_address_path": {
+    "summary": "Resolve the current address of a reference from its saved path.",
+    "operation": "If an indexed pointer may have changed, use the returned address instead of the cached address in the REF2. Check for NULL before using it. For paths that use -> or index an STL container, call ref_attributes again instead.",
+    "topic": "References and types",
+    "returns": "The borrowed address, or NULL for an empty path or a NULL address along the path.",
+    "related": ["ref_attributes", "ref_var", "ref_dim", "ref_name"],
+    "source": "trick_source/sim_services/MemoryManager/follow_address_path.c#L5-L34",
+    "note": "Pass a non-NULL REF2 with a valid saved path. The call does not update ref->address or recheck array bounds."
+  },
+  "ref_allocate": {
+    "target": "ref_allocate",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L498-L505",
+    "note": "Returns 1 for a missing MemoryManager, NULL reference or attributes, or a nonpositive count. Check the referenced pointer even on a return of 0: allocation or resize can store NULL."
+  },
+  "ref_assignment": {
+    "target": "ref_assignment",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L524-L531",
+    "note": "Borrows the REF2 and value tree. Returns the assignment status, including unit conversion errors, or 1 without a MemoryManager."
+  },
+  "get_truncated_size": {
+    "target": "get_truncated_size",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L563-L570",
+    "note": "Counts remaining elements including the one containing the address, not bytes. Returns 0 outside registered storage or without a MemoryManager."
+  },
+  "io_get_fixed_truncated_size": {
+    "summary": "Report that the C fixed-array size query is unimplemented.",
+    "operation": "Ignores all arguments and emits an error even when a MemoryManager exists.",
+    "topic": "References and types",
+    "returns": "Always 0. This is not a measured size.",
+    "related": ["io_get_fixed_truncated_size", "get_truncated_size"],
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L576-L583",
+    "note": "The C stub calls neither the C++ method of the same name nor get_truncated_size."
+  },
+  "get_alloc_info_of": {
+    "target": "get_alloc_info_of",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L589-L596",
+    "note": "Accepts an interior address. The returned ALLOC_INFO belongs to the MemoryManager; do not free it. Returns NULL if no allocation contains the address or there is no MemoryManager."
+  },
+  "get_alloc_info_at": {
+    "target": "get_alloc_info_at",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L602-L609",
+    "note": "Requires the registered base address. The returned ALLOC_INFO belongs to the MemoryManager; do not free it. Returns NULL for no exact match or no MemoryManager."
+  },
+  "set_alloc_name_at": {
+    "target": "set_name_at",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L611-L618",
+    "note": "Returns 0 on success or -1 for an unknown base address, duplicate name or missing MemoryManager."
+  },
+  "ref_free": {
+    "summary": "Release the contents of a reference without freeing the REF2 itself.",
+    "operation": "Deletes the address path and its nodes, then frees the reference text, units and private ref_attr. Leaves shared attributes and the referenced storage alone.",
+    "topic": "References and types",
+    "related": ["ref_attributes", "ref_var"],
+    "source": "trick_source/sim_services/MemoryManager/ref_free.cpp#L11-L44",
+    "note": "NULL is a no-op. Call only once because address_path is not cleared. For a REF2 returned by ref_attributes, follow with free on the REF2."
+  },
+  "get_enumerated": {
+    "target": "get_enumerated",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L624-L631",
+    "note": "Fills the caller's V_DATA and returns MM_OK on a match. Returns MM_ERROR for an unknown label or 1 without a MemoryManager, leaving the output unchanged."
+  },
+  "TMM_add_checkpoint_alloc_dependency": {
+    "target": "add_checkpoint_alloc_dependency",
+    "source": "trick_source/sim_services/MemoryManager/MemoryManager_C_Intf.cpp#L633-L638",
+    "note": "Pass the registered allocation name. Silently does nothing for an unknown name or a missing MemoryManager."
+  }
+}

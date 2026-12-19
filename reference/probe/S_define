@@ -1,0 +1,63 @@
+#include "sim_objects/default_trick_sys.sm"
+
+##include "trick/integrator_c_intf.h"
+##include <fstream>
+##include <stdio.h>
+
+class Motion : public Trick::SimObject {
+    public:
+        double position;
+        double velocity;
+        double acceleration;
+        int passes;
+        int cycles;
+
+        int derivatives() {
+            acceleration = 2.0;
+            return 0;
+        }
+
+        int step() {
+            load_state(&position, &velocity, (double *)NULL);
+            load_deriv(&velocity, &acceleration, (double *)NULL);
+            int pass = integrate();
+            unload_state(&position, &velocity, (double *)NULL);
+            ++passes;
+            return pass;
+        }
+
+        int completed() {
+            ++cycles;
+            return 0;
+        }
+
+        int trace(const char *hook) {
+            std::ofstream out("hooks.txt", std::ios::app);
+            out << hook << " " << cycles << "\n";
+            out.close();
+            return out ? 0 : 1;
+        }
+
+        int report() {
+            FILE *out = fopen("motion.txt", "w");
+            if (out == NULL) {
+                return 1;
+            }
+            fprintf(out, "%.17g %.17g %d %d\n", position, velocity, passes, cycles);
+            return fclose(out);
+        }
+
+        Motion() : position(0), velocity(0), acceleration(0), passes(0), cycles(0) {
+            ("derivative") derivatives();
+            ("integration") trick_ret = step();
+            ("post_integration") completed();
+            ("checkpoint") trace("checkpoint");
+            ("post_checkpoint") trace("post_checkpoint");
+            ("preload_checkpoint") trace("preload_checkpoint");
+            ("restart") trace("restart");
+            ("shutdown") report();
+        }
+};
+
+Motion motion;
+IntegLoop motion_loop (0.125) motion;

@@ -1,0 +1,40 @@
+<p>Start with an <a href="#integration-loop">IntegLoop</a> in <code>S_define</code>.
+The loop sets the interval. The <a href="#integration-algorithms">numerical method</a>
+determines how many passes it takes to cover that interval.</p>
+<h2>One pass <small>C or C++ model</small></h2>
+<pre data-language="C/C++" data-example>#include "trick/integrator_c_intf.h"
+
+int step(double *x, double *v, double *a) {
+    load_state(x, v, (double *)NULL);
+    load_deriv(v, a, (double *)NULL);
+    int pass = integrate();
+    unload_state(x, v, (double *)NULL);
+    return pass;
+}</pre>
+<p>Call the C stepping API from the model’s <a href="#job-integration">integration job</a>,
+not from <code>input.py</code>. Do not free the integrator’s workspace buffers.</p>
+<p>Here the state is position and velocity. Their derivatives are velocity and acceleration,
+in the same order. Unload the trial state on <em>every</em> pass. Return the pass number to
+Trick: a positive number requests another pass; zero finishes the interval.</p>
+<div class="links">
+  <a href="#integration-state_in">load_state</a>
+  <a href="#integration-deriv_in">load_deriv</a>
+  <a href="#integration-integrate">integrate</a>
+  <a href="#integration-state_out">unload_state</a>
+</div>
+<h2>Choose a method <small>input.py</small></h2>
+<pre data-language="Python" data-example>technique = trick.Runge_Kutta_4
+integrator = motion_loop.getIntegrator(technique, 2)</pre>
+<p>The second argument counts scalar state components, not derivatives or passes.
+The loop installs this integrator. The free <a href="#global-getIntegrator">Trick::getIntegrator</a>
+factory alone does not.</p>
+<h2>Check the result</h2>
+<p>Start at position 0 with velocity 0 and hold acceleration at 2.
+With a 0.125 s loop period, RK4 takes eight passes to complete two cycles.
+At 0.25 s, expect position 0.0625 and velocity 0.5, since <code>x = t²</code>
+and <code>v = 2t</code>.</p>
+<div class="links">
+  <a href="#integration-algorithms">Compare algorithms</a>
+  <a href="#integration-loop">Loop and job order</a>
+  <a href="#integration-events">Dynamic events</a>
+</div>

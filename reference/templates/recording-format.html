@@ -1,0 +1,30 @@
+<h2>Example <small>input.py</small></h2>
+<pre data-language="Python">{{ page.example }}</pre>
+<p>{{ page.operation }}</p>
+<h2>File layout</h2>
+<p>{{ page.layout }}</p>
+<h2>Format-specific interface <small>trick/{{ slug }}.hh</small></h2>
+<p>Use the named constructor. The <a href="#recording">group interface</a>
+provides variable selection, timing and buffering for every format.</p>
+{% if slug == 'DRAscii' %}
+<p>For tab-separated text with scientific notation, configure the group before registration:</p>
+<pre data-language="Python" data-example>group.set_delimiter("\t")
+group.set_ascii_float_format("%.8e")
+group.set_ascii_double_format("%.16e")</pre>
+{% elif slug == 'DRBinary' %}
+<p>Use the <a href="#memory-types">TRICK_TYPE</a> codes and sizes from the embedded header.
+For the three double columns in this example, each data row occupies 24 bytes.</p>
+{% elif slug == 'DRHDF5' %}
+<p>After shutdown, read a single variable alongside time from the output directory:</p>
+<pre data-language="Python" data-example>import h5py
+
+with h5py.File("log_motion_h5.h5", "r") as log:
+    time = log["sys.exec.out.time"][:]
+    position = log["motion.position"][:]</pre>
+{% endif %}
+{% for member, signatures in page.declarations.items() %}
+<div{% if member.startswith(('format_specific_', '~')) %} class="internal"{% endif %}>
+  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+  <p>{{ page.methods.get(member, page.get('members', {}).get(member)) }}</p>
+</div>
+{% endfor %}

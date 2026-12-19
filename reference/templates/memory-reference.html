@@ -1,0 +1,26 @@
+<p><a href="#memory-ref_attributes">ref_attributes</a> resolves paths such as
+<code>ball1.state.output.position[0]</code>. Check the result for null before
+using it. <code>attr</code> describes the selected value; <code>address</code>
+is not an allocation that the caller owns.</p>
+<p>If an indexed pointer may have changed, call
+<a href="#global-follow_address_path">follow_address_path(ref)</a> again and use
+the returned address. Check for <code>NULL</code> before using it. The call
+does not update <code>ref-&gt;address</code> or recheck array bounds.</p>
+<p>For paths that use <code>-&gt;</code> or index an STL container, call
+<code>ref_attributes</code> again instead. The saved path cannot repeat those steps.</p>
+<h2>Cleanup <small>C</small></h2>
+<pre data-language="C" data-example>#include &lt;stdlib.h&gt;
+#include "trick/memorymanager_c_intf.h"
+
+void inspect_sample(void) {
+    REF2 *ref = ref_attributes("samples[0]");
+    if (ref != NULL) {
+        /* Inspect ref while the underlying allocation is valid. */
+        ref_free(ref);
+        free(ref);
+    }
+}</pre>
+<p><a href="#global-ref_free">ref_free</a> releases the descriptor’s contents, not the descriptor itself.
+Only call <code>free</code> on a dynamically allocated descriptor, never on a stack variable.</p>
+{% include "fields.html" %}
+{% include "constants.html" %}

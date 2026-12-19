@@ -1,0 +1,31 @@
+<p>Use <a href="#trick_mm.mm">trick_mm.mm</a> in an input file, <code>trick_MM</code> in
+C++ or the <code>TMM_*</code> functions in C. They access the same manager.
+Do not construct another one: Trick allows only one per process.</p>
+<h2>Who owns the storage?</h2>
+<table>
+  <thead><tr><th>Storage</th><th>Registration and release</th></tr></thead>
+  <tbody>
+    <tr><td>Trick-owned</td><td><a href="#memory-declare_var">declare_var</a> allocates storage.
+      <a href="#memory-delete_var">delete_var</a> removes the record and releases storage.</td></tr>
+    <tr><td>Model-owned</td><td><a href="#memory-declare_extern_var">declare_extern_var</a> registers existing storage.
+      <a href="#memory-delete_extern_var">delete_extern_var</a> unregisters it without freeing it.</td></tr>
+  </tbody>
+</table>
+<p><a href="#memory-clear_var">Clearing</a> keeps the allocation registered.
+<a href="#memory-resize_array">Resizing</a> a local array can change its address;
+replace references to the old storage after a successful resize.</p>
+<h2>Quick lookup <small>input.py</small></h2>
+<pre data-language="Python" data-example>samples = trick.TMM_declare_var_s(
+    "double samples[3]"
+)
+if samples is not None:
+    # 3 elements, not bytes
+    print(trick_mm.mm.get_size(samples))
+    trick_mm.mm.delete_var("samples")</pre>
+<div class="links">
+  <a href="#memory-types">Declaration strings &amp; types</a>
+  <a href="#memory-allocation">ALLOC_INFO</a>
+  <a href="#memory-reference">REF2</a>
+  <a href="#memory-errors">Error codes</a>
+  <a href="#memory-macros">Macros</a>
+</div>

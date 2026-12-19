@@ -1,0 +1,177 @@
+{
+  "Euler": {
+    "title": "Forward Euler",
+    "class_name": "Euler_Integrator",
+    "summary": "Advance every state component with its initial slope. This is the simplest first-order step.",
+    "stages": "1 pass per cycle",
+    "operation": "Supply one derivative per state component, in state order, at the start of the step. Trick holds that slope constant over the step h and returns the new state without evaluating an endpoint slope. Disabling first_step_deriv produces a warning, not a replacement slope.",
+    "formula": "yₙ₊₁ = yₙ + h f(tₙ, yₙ)",
+    "er7": "The ER7 first-order adapter uses the same one-pass Euler update, applied in place rather than written to a separate output vector.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Integrator.cpp#L59-L85",
+    "sources": {
+      "ER7 adapter": "include/trick/Euler_Integrator.hh#L15-L59",
+      "ER7 Euler step": "trick_source/er7_utils/integration/euler/src/euler_first_order_ode_integrator.cc#L84-L99"
+    },
+    "aliases": ["Explicit Euler", "Euler 1"]
+  },
+  "Euler_Cromer": {
+    "title": "Euler–Cromer",
+    "class_name": "Euler_Cromer_Integrator",
+    "summary": "Advance velocity first, then move with the new velocity instead of the old one.",
+    "stages": "1 pass per cycle",
+    "operation": "For N coordinates, reserve 2N state slots. Load positions q as state, velocities v as first derivatives and initial accelerations a as separate second derivatives. Unload all positions followed by all velocities. If using the native second-order array helper, enable use_deriv2 so it loads acceleration into the buffer this step reads.",
+    "formula": "vₙ₊₁ = vₙ + h aₙ\nqₙ₊₁ = qₙ + h vₙ₊₁",
+    "er7": "The Symplectic Euler adapter enables deriv2 and copies the supplied velocities into the second half of the state before the ER7 second-order step.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Cromer_Integrator.cpp#L109-L130",
+    "sources": {
+      "Native load and unload example": "trick_source/sim_services/Integrator/test/Integrator_unittest.cc#L201-L226",
+      "Native derivative defaults": "trick_source/sim_services/Integrator/src/Integrator.cpp#L9-L17",
+      "Second-order array loading": "trick_source/sim_services/Integrator/src/Integrator.cpp#L60-L90",
+      "ER7 adapter": "include/trick/Euler_Cromer_Integrator.hh#L30-L81"
+    },
+    "aliases": ["Euler Cromer", "Symplectic Euler", "Semi-implicit Euler"]
+  },
+  "Nystrom_Lear_2": {
+    "title": "Nyström–Lear 2",
+    "class_name": "NL2_Integrator",
+    "summary": "Split the position update around one acceleration evaluation at the midpoint position.",
+    "stages": "2 passes per cycle, 1 acceleration evaluation",
+    "operation": "Pack state as positions then velocities, and derivatives as velocities then accelerations. The first pass needs the current velocity even though first_step_deriv defaults to false. It advances only position by half a step, leaving velocity and integrator time unchanged. Evaluate acceleration at this trial state, then use the updated velocity for the remaining half-step.",
+    "formula": "qₘ = qₙ + h vₙ/2\nvₙ₊₁ = vₙ + h a(qₘ, vₙ)\nqₙ₊₁ = qₘ + h vₙ₊₁/2",
+    "er7": "The ER7 second-order adapter uses the velocity in the state for the first drift and reports a half-step time advance before the acceleration evaluation.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/NL2_Integrator.cpp#L73-L121",
+    "sources": {
+      "Initial derivative flag": "trick_source/sim_services/Integrator/trick_algorithms/NL2_Integrator.cpp#L6-L14",
+      "ER7 adapter": "include/trick/NL2_Integrator.hh#L15-L59",
+      "ER7 midpoint step": "trick_source/er7_utils/integration/nl2/src/nl2_second_order_ode_integrator.cc#L154-L192"
+    },
+    "aliases": ["NL2", "Nystrom Lear", "Nyström Lear"]
+  },
+  "Runge_Kutta_2": {
+    "title": "Second-order Runge–Kutta (Heun)",
+    "class_name": "RK2_Integrator",
+    "summary": "Predict with Euler, then average the starting slope and the slope at the predicted endpoint.",
+    "stages": "2 passes per cycle",
+    "operation": "Supply a full derivative vector at the initial state and again at the full-step prediction. Trick applies their average to the saved initial state, not to the prediction. This is the explicit trapezoidal rule, not midpoint RK2. Native integrator time advances only after the correction.",
+    "formula": "k₁ = f(yₙ)\nyₚ = yₙ + h k₁\nk₂ = f(yₚ)\nyₙ₊₁ = yₙ + h(k₁ + k₂)/2",
+    "er7": "The ER7 adapter also selects Heun. Its first stage reports a full-step time advance, so the predictor is available at the endpoint time.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/RK2_Integrator.cpp#L74-L109",
+    "sources": {
+      "ER7 adapter": "include/trick/RK2_Integrator.hh#L15-L59",
+      "ER7 Heun stages": "trick_source/er7_utils/integration/rk2_heun/src/rk2_heun_first_order_ode_integrator.cc#L109-L131",
+      "ER7 stage time updates": "trick_source/er7_utils/integration/core/src/single_cycle_integration_controls.cc#L77-L102"
+    },
+    "aliases": ["RK2", "Heun", "Improved Euler", "Explicit trapezoid"]
+  },
+  "Modified_Midpoint_4": {
+    "title": "Modified Midpoint 4",
+    "class_name": "MM4_Integrator",
+    "summary": "Combine midpoint and endpoint estimates for paired positions and velocities, correcting velocity first.",
+    "stages": "3 passes per cycle",
+    "operation": "Use equal position and velocity blocks in y = (q, v), with derivatives f = (v, a). Supply slopes at the start, at the half-step estimate m and at the full-step estimate p. Native time stays at the start for m and advances to the endpoint for p. The final position correction uses the corrected velocity, not the velocity supplied with the last slope.",
+    "formula": "m = yₙ + h f(yₙ)/2\np = yₙ + h f(m)\nvₙ₊₁ = (vₘ + vₚ + h aₚ/2)/2\nqₙ₊₁ = (qₘ + qₚ + h vₙ₊₁/2)/2",
+    "er7": "The ER7 second-order MM4 step reports a half-step time advance for the first estimate and a full step for the second.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/MM4_Integrator.cpp#L75-L126",
+    "sources": {
+      "ER7 adapter": "include/trick/MM4_Integrator.hh#L15-L59",
+      "ER7 MM4 stages": "trick_source/er7_utils/integration/mm4/src/mm4_second_order_ode_integrator.cc#L354-L393"
+    },
+    "aliases": ["MM4", "Modified midpoint"]
+  },
+  "Runge_Kutta_4": {
+    "title": "Classical fourth-order Runge–Kutta",
+    "class_name": "RK4_Integrator",
+    "summary": "Use four slopes per step without retaining derivative history across cycles.",
+    "stages": "4 passes per cycle",
+    "operation": "Supply the full derivative vector at the initial state, two successive midpoint estimates and an endpoint estimate. Recompute the slope at the second midpoint even though its nominal time is the same. The native integrator changes the trial state on each pass but advances its time only after the final weighted sum.",
+    "formula": "k₁ = f(yₙ)\nk₂ = f(yₙ + h k₁/2)\nk₃ = f(yₙ + h k₂/2)\nk₄ = f(yₙ + h k₃)\nyₙ₊₁ = yₙ + h(k₁ + 2k₂ + 2k₃ + k₄)/6",
+    "er7": "The ER7 first-order RK4 step reports time fractions ½, ½, 1 and 1 after successive passes. Its controller updates integrator time between stages.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L71-L128",
+    "sources": {
+      "ER7 adapter": "include/trick/RK4_Integrator.hh#L15-L59",
+      "ER7 RK4 stages": "trick_source/er7_utils/integration/rk4/src/rk4_first_order_ode_integrator.cc#L116-L161",
+      "ER7 stage time updates": "trick_source/er7_utils/integration/core/src/single_cycle_integration_controls.cc#L77-L102"
+    },
+    "aliases": ["RK4", "Classical RK4", "Runge Kutta 4"]
+  },
+  "Runge_Kutta_Gill_4": {
+    "title": "Fourth-order Runge–Kutta–Gill",
+    "class_name": "RKG4_Integrator",
+    "summary": "A four-slope alternative to classical RK4 with different intermediate states and weights.",
+    "stages": "4 passes per cycle",
+    "operation": "Evaluate the full derivative vector at the start, two midpoint estimates and an endpoint estimate. Native Trick keeps an auxiliary increment in a fifth workspace vector, not a fifth derivative stage. The equations below expand that recurrence. Integrator time advances only on the last pass.",
+    "formula": "r = √2\nk₁ = f(yₙ)\nk₂ = f(yₙ + h k₁/2)\nk₃ = f(yₙ + h((r − 1)k₁ + (2 − r)k₂)/2)\nk₄ = f(yₙ + h((2 + r)k₃ − r k₂)/2)\nyₙ₊₁ = yₙ + h(k₁ + (2 − r)k₂ + (2 + r)k₃ + k₄)/6",
+    "er7": "The ER7 first-order Gill step combines stored derivatives with a coefficient table instead of carrying the native auxiliary increment. It reports midpoint and endpoint stage times.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/RKG4_Integrator.cpp#L73-L146",
+    "sources": {
+      "ER7 adapter": "include/trick/RKG4_Integrator.hh#L15-L59",
+      "ER7 Gill stages": "trick_source/er7_utils/integration/rkg4/src/rkg4_first_order_ode_integrator.cc#L117-L169"
+    },
+    "aliases": ["RKG4", "Gill", "RK Gill"]
+  },
+  "Runge_Kutta_Fehlberg_45": {
+    "title": "Runge–Kutta–Fehlberg 4/5",
+    "class_name": "RKF45_Integrator",
+    "summary": "Take the fifth-order Fehlberg result at the scheduled step size, without adaptive error control.",
+    "stages": "6 passes per cycle",
+    "operation": "Let k₁ through k₆ be the full derivative vectors in pass order. The trial states have nominal step fractions 0, ¼, ⅜, 12/13, 1 and ½, so the endpoint trial is not the last one. Native time advances only on completion. The second slope shapes later trials but has zero final weight; no fourth-order comparison or step retry is performed.",
+    "formula": "k₁ = f(yₙ)\nk₂ = f(yₙ + h k₁/4)\nk₃ = f(yₙ + h(3k₁ + 9k₂)/32)\nk₄ = f(yₙ + h(1932k₁ − 7200k₂ + 7296k₃)/2197)\nk₅ = f(yₙ + h(439k₁/216 − 8k₂ + 3680k₃/513 − 845k₄/4104))\nk₆ = f(yₙ + h(−8k₁/27 + 2k₂ − 3544k₃/2565 + 1859k₄/4104 − 11k₅/40))\nyₙ₊₁ = yₙ + h(16k₁/135 + 6656k₃/12825 + 28561k₄/56430 − 9k₅/50 + 2k₆/55)",
+    "er7": "The ER7 first-order step also uses fifth-order weights. It reports intermediate time fractions from the Fehlberg table, including a return from the endpoint to the midpoint.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/RKF45_Integrator.cpp#L73-L172",
+    "sources": {
+      "ER7 adapter": "include/trick/RKF45_Integrator.hh#L15-L59",
+      "ER7 Fehlberg stages": "trick_source/er7_utils/integration/rkf45/src/rkf45_first_order_ode_integrator.cc#L116-L192",
+      "ER7 weights and time fractions": "trick_source/er7_utils/integration/rkf45/src/rkf45_butcher_tableau.cc#L54-L69"
+    },
+    "aliases": ["RKF45", "RKF 4/5", "Fehlberg 45"]
+  },
+  "Runge_Kutta_Fehlberg_78": {
+    "title": "Runge–Kutta–Fehlberg 7/8",
+    "class_name": "RKF78_Integrator",
+    "summary": "Use the eighth-order Fehlberg update without computing the embedded seventh-order estimate.",
+    "stages": "12 passes per cycle",
+    "operation": "Number the full derivative vectors k₁ through k₁₂ by native pass, not by row of the 13-stage table. Trick skips row 11, so the last two slopes correspond to rows 12 and 13. The fractions c below describe trial states, not changes to native integrator time, which advances only on completion. The step size is not adapted.",
+    "formula": "c = (0, 2/27, 1/9, 1/6, 5/12, 1/2, 5/6, 1/6, 2/3, 1/3, 0, 1)\nyₙ₊₁ = yₙ + h(34k₆/105 + 9(k₇ + k₈)/35 + 9(k₉ + k₁₀)/280 + 41(k₁₁ + k₁₂)/840)",
+    "er7": "ER7 uses a 13-stage controller. Its default transition goes from stage 9 to 11 for 12 passes; defining RKFEHLBERG78_USE_STEP_10 retains all 13.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/RKF78_Integrator.cpp#L72-L247",
+    "sources": {
+      "ER7 adapter": "include/trick/RKF78_Integrator.hh#L15-L59",
+      "ER7 stage selection": "trick_source/er7_utils/integration/rkf78/src/rkf78_integrator_constructor.cc#L55-L72",
+      "ER7 abbreviated weights and time fractions": "trick_source/er7_utils/integration/rkf78/src/rkf78_butcher_tableau.cc#L165-L175"
+    },
+    "aliases": ["RKF78", "RKF 7/8", "Fehlberg 78"]
+  },
+  "ABM_Method": {
+    "title": "Adams–Bashforth–Moulton",
+    "class_name": "ABM_Integrator",
+    "summary": "Reuse four equally spaced derivative vectors to predict and correct each new state.",
+    "stages": "4 passes per cycle for 4 startup cycles, then 3 passes per cycle",
+    "operation": "With counter and primed initially zero, each RK4 startup cycle saves its fourth slope, not a fresh slope at the accepted state. Once primed, Trick clears first_step_deriv and predicts from history alone. Evaluate derivatives at the predicted state p for the correction, then at the corrected state for the next history entry. Keep h constant: the native code neither rescales history nor refreshes time_0 in the primed branch.",
+    "formula": "dₙ = newest stored slope\np = yₙ + h(55dₙ − 59dₙ₋₁ + 37dₙ₋₂ − 9dₙ₋₃)/24\nyₙ₊₁ = yₙ + h(9f(p) + 19dₙ − 5dₙ₋₁ + dₙ₋₂)/24\ndₙ₊₁ = f(yₙ₊₁)",
+    "er7": "ER7 ABM4 uses start-of-cycle derivatives. Its default RK4 primer runs for three complete cycles, then prediction and correction take two passes per cycle.",
+    "source": "trick_source/sim_services/Integrator/trick_algorithms/ABM_Integrator.cpp#L76-L188",
+    "sources": {
+      "Native startup fields": "include/trick/ABM_Integrator.hh#L85-L103",
+      "ER7 adapter": "include/trick/ABM_Integrator.hh#L15-L59",
+      "ER7 default primer": "trick_source/er7_utils/integration/abm4/include/abm4_integrator_constructor.hh#L58-L66",
+      "ER7 predictor and corrector": "trick_source/er7_utils/integration/abm4/src/abm4_first_order_ode_integrator.cc#L130-L194"
+    },
+    "aliases": ["ABM", "ABM4", "Adams Bashforth Moulton"]
+  },
+  "User_Defined": {
+    "title": "User-defined integrator",
+    "class_name": "",
+    "summary": "Identifies a custom integrator. It is not a selectable built-in algorithm.",
+    "stages": "Defined by the custom integrator",
+    "operation": "The base Integrator reports User_Defined unless a subclass overrides its type. Supply the instance yourself and define its state layout, derivative requirements and pass sequence. Integration jobs in the same loop must stay in sync: return successive pass numbers starting at 1 while work remains and 0 when the cycle finishes.",
+    "er7": "Neither build provides a factory case for User_Defined. Requesting it from getIntegrator reports an error and returns null.",
+    "source": "include/trick/Integrator.hh#L136",
+    "sources": {
+      "Technique ID": "include/trick/Integrator.hh#L38",
+      "Required subclass operations": "include/trick/Integrator.hh#L51-L64",
+      "Factory selection": "trick_source/sim_services/Integrator/src/getIntegrator.cpp#L55-L172",
+      "Scheduler pass checks": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L495-L509"
+    },
+    "aliases": ["Custom integrator", "User defined"]
+  }
+}

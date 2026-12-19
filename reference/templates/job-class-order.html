@@ -1,0 +1,23 @@
+<h2>Example <small>S_define</small></h2>
+<pre data-language="S_define">job_class_order {
+    sensor, scheduled, effector
+};</pre>
+<p>When all three classes have jobs due at the same time, this simulation reads
+sensors first, runs scheduled jobs next and updates effectors last. The order
+does not change how often each job runs.</p>
+<p class="notice">This list replaces the default. For example, removing
+<code>sensor</code> would leave sensor jobs out of the scheduled loop. Check for
+unhandled job warnings at startup and inspect <code>S_job_execution</code>
+in the output directory.</p>
+<h2>Required classes</h2>
+<p>If you omit <code>automatic</code>, Trick puts it first. Trick appends any
+missing classes from the following list in this order:</p>
+<pre>automatic_last, logging, data_record, system_checkpoint,
+system_advance_sim_time, system_moding, integ_loop</pre>
+<p>List a required class explicitly to control its position.</p>
+<h2>Default order</h2>
+<div class="links">
+  {% for key in pages.executive.jobs.Scheduled %}
+  <a href="#{{ key }}">{{ pages[key].name }}</a>
+  {% endfor %}
+</div>

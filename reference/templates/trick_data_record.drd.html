@@ -1,0 +1,31 @@
+<h2>Access</h2>
+<dl class="syntax">
+  <dt>S_define</dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
+  <dt>C++</dt><dd><pre data-language="C++" data-example>#include "trick/data_record_proto.h"
+void pause_flight() {
+    auto *group = get_data_record_group("flight");
+    if (group != nullptr) group-&gt;disable();
+}</pre></dd>
+  <dt>C</dt><dd><pre data-language="C" data-example>#include &lt;stdint.h&gt;
+#include "trick/data_record_proto.h"
+void pause_flight(void) {
+    dr_disable_group("flight");
+}</pre></dd>
+  <dt>Python</dt><dd><pre data-language="Python" data-example>group = trick_data_record.drd.get_group("flight")
+trick.dr_disable_group("flight")
+trick.dr_enable_group("flight")</pre></dd>
+</dl>
+<p>The default system creates this object unless <code>TRICK_NO_DATA_RECORD</code>
+is defined. Use the existing dispatcher. Constructing a second one changes which
+object the free functions call. Group registration and lookup require C++ or Python;
+C can control groups by name.</p>
+<h2>Scope</h2>
+<p><a href="#recording-disable">group.disable()</a> pauses just that group.
+<a href="#recording-dispatcher-disable">trick.dr_disable()</a> pauses all registered groups.
+Neither closes files or discards pending rows. Look up groups again after restart.</p>
+<p>Set <a href="#recording-dispatcher-set_warning_level">warning_level</a>
+to select how the dispatcher reports duplicate logged names.</p>
+<p>On Linux, call <code>trick.data_record_cpu_set(cpu)</code> in the input file
+to add a CPU to the background writer’s affinity mask. To assign the sampling
+job to an Executive thread, use <a href="#recording-set_thread">group.set_thread</a>.
+macOS does not support writer CPU affinity.</p>

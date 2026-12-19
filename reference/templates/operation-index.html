@@ -1,0 +1,17 @@
+<h2>Operations <small data-operations="{{ slug }}">{{ count(public_operations[slug], coverage[slug ~ '_operations']) }}</small></h2>
+<div class="links">
+  {% for topic in service.topics %}<a href="#{{ slug }}/{{ loop.index }}"{% if topic not in public_topics[slug] %} class="internal"{% endif %}>{{ topic }}</a>{% endfor %}
+</div>
+{% for topic in service.topics %}
+  <section id="{{ slug }}-topic-{{ loop.index }}"{% if topic not in public_topics[slug] %} class="internal"{% endif %}>
+    <h2>{{ topic }}</h2>
+    <div class="list">
+      {% for key, item in pages|dictsort if item.service|default('') == slug and item.topic == topic %}
+      <a class="row operation {{ item.status|default('') }}" href="#{{ key }}">
+        <code>{{ item.index_name }}{% if item.service in ['integration', 'recording', 'checkpoint'] and item.index_wrapper %} <small>· {{ item.index_wrapper }}</small>{% endif %}</code>
+        <span>{{ item.summary }}{% if item.status is defined %} <small>({{ item.status }})</small>{% endif %}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}

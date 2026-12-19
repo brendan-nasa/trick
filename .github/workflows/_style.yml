@@ -101,6 +101,12 @@ jobs:
           fi
           echo "All changed Perl files are correctly formatted."
 
+      - name: Lint and format-check Trick Reference
+        if: ${{ !cancelled() }}
+        run: |
+          ruff check reference
+          ruff format --check reference
+
       - name: Check ruff formatting on changed Python files
         if: ${{ !cancelled() }}
         run: |

@@ -1,0 +1,42 @@
+<p>In <code>S_define</code>, derive a class from <code>Trick::SimObject</code>,
+declare jobs in its constructor and create an instance. Trick supplies the dispatch methods.</p>
+<h2>Example <small>S_define · adapted from SIM_ball_L3</small></h2>
+<pre data-language="S_define">/*
+PURPOSE: (Initialize a ball from its input state.)
+LIBRARY DEPENDENCIES:
+    ((ball/L2/src/ball_state_init.c))
+*/
+#include "sim_objects/default_trick_sys.sm"
+##include "ball/L2/include/ball_state.h"
+
+%{
+extern "C" int ball_state_init(BSTATE*);
+%}
+
+class BallSimObject : public Trick::SimObject {
+    public:
+        BSTATE state;
+        BallSimObject() : state() {
+            ("initialization") ball_state_init(&amp;state);
+        }
+};
+
+BallSimObject ball1;</pre>
+<p>Use the Ball example’s <code>S_overrides.mk</code> to put <code>../models</code>
+on the include path. The header declares <code>BSTATE</code> and the
+<code>%{ ... %}</code> block declares the C function. Keep <code>PURPOSE:</code>
+in the comment so Trick recognizes the library dependency and compiles the function.</p>
+<p>The last line creates <code>ball1</code>. In <a href="#input-names">input.py</a>,
+set <code>ball1.state.input.speed = 7.0</code>. With zero elevation, the initialization
+job sets <code>ball1.state.output.velocity[0]</code> to 7 m/s.</p>
+<h2>Selected members</h2>
+<table>
+  <thead><tr><th>Member</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>name</code></td><td>Simulation object name.</td></tr>
+    <tr><td><code>jobs</code></td><td>Jobs belonging to this instance.</td></tr>
+    <tr><td><code>get_job(name, instance)</code></td><td>Look up a job by name. Instances start at 1; a missing job returns a null pointer.</td></tr>
+    <tr><td><code>enable_all_jobs()</code></td><td>Enable every job. Replaces deprecated <code>enable()</code>.</td></tr>
+    <tr><td><code>disable_all_jobs()</code></td><td>Disable every job. Replaces deprecated <code>disable()</code>.</td></tr>
+  </tbody>
+</table>

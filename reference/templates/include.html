@@ -1,0 +1,34 @@
+<h2>Syntax <small>S_define</small></h2>
+<pre data-language="S_define">##include "path/to/model.h"
+##include &lt;sstream&gt;</pre>
+<p>Use <code>#include</code> for files containing <code>S_define</code> declarations
+and <code>##include</code> for C or C++ headers.</p>
+<p>Use angle brackets for system headers. Trick does not add
+<code>extern "C"</code> around these includes.</p>
+<p>Use quotes for model headers. Trick searches its include paths for relative
+names and puts <code>.h</code> includes inside <code>extern "C"</code> by default.
+For a C++ header, use <code>.hh</code> or specify <code>LANGUAGE: (C++)</code>
+in the Trick comment header of a relative <code>.h</code> include. An absolute
+<code>.h</code> path bypasses that check and defaults to C linkage.</p>
+<h2>Which include?</h2>
+<table>
+  <thead><tr><th>Directive</th><th>Use for</th><th>Parsed as S_define?</th></tr></thead>
+  <tbody>
+    <tr><td><code>#include</code></td><td>Simulation object definitions and instances</td><td>Yes</td></tr>
+    <tr><td><code>##include</code></td><td>Model and system headers</td><td>No</td></tr>
+  </tbody>
+</table>
+<h2>Example <small>SIM_ball_L3/S_define</small></h2>
+<pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"
+
+##include "ball/L1/include/ball_force.h"
+##include "ball/L2/include/ball_state.h"</pre>
+<p>The first line brings in Trick’s default simulation objects. The model
+headers supply types for the ball simulation without making their C declarations
+part of the simulation definition language.</p>
+<p>To omit an optional service, place its <code>#define</code> before the
+default system include. For example, to omit Monte Carlo:</p>
+<pre data-language="S_define">#define TRICK_NO_MONTE_CARLO
+#include "sim_objects/default_trick_sys.sm"</pre>
+<p>If the compiler reports a bad include in <code>S_source.hh</code>, fix it in
+<code>S_define</code>. The next build regenerates the header.</p>

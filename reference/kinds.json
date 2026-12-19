@@ -1,0 +1,90 @@
+{
+  "annotation": {
+    "meaning": "Metadata in a model comment that tells Trick how to interpret a declaration.",
+    "example": "trick_units"
+  },
+  "class": {
+    "meaning": "A C++ or Python type that defines the data and methods of its instances.",
+    "example": "Trick::Executive"
+  },
+  "constant": {
+    "meaning": "A named value exposed in Python, often from a C or C++ enumerator or macro. Pass it as a value without parentheses.",
+    "example": "trick.DR_Always"
+  },
+  "directive": {
+    "meaning": "An instruction to the simulation definition parser or a model source processor.",
+    "example": "##include"
+  },
+  "enum": {
+    "meaning": "A C or C++ type that defines a set of named values.",
+    "example": "Trick::DR_Freq"
+  },
+  "enumerator": {
+    "meaning": "One named value declared in a C or C++ enum.",
+    "example": "Trick::DR_Always"
+  },
+  "environment variable": {
+    "meaning": "A setting that a build tool or simulation reads from its process environment.",
+    "example": "TRICK_HOME"
+  },
+  "function": {
+    "meaning": "A callable exposed by name in C, C++ or a Python module. Python shortcuts can refer to bound methods.",
+    "example": "trick.stop"
+  },
+  "header": {
+    "meaning": "A file you can include to use its C or C++ declarations.",
+    "example": "trick/Executive.hh"
+  },
+  "job class": {
+    "meaning": "A label that tells Trick when or how to dispatch a simulation job.",
+    "example": "integration"
+  },
+  "macro": {
+    "meaning": "A name the C or C++ preprocessor expands before compilation.",
+    "example": "BIG_TGO"
+  },
+  "make variable": {
+    "meaning": "A setting used by Make when building a simulation.",
+    "example": "TRICK_CFLAGS"
+  },
+  "member": {
+    "meaning": "A field or property of a type or object. Read it by name, without a call.",
+    "example": "trick_sys.sched"
+  },
+  "method": {
+    "meaning": "A function declared on a class or struct. This also covers C++ constructors and destructors.",
+    "example": "Trick::Executive::stop"
+  },
+  "object": {
+    "meaning": "A named instance provided by the simulation or exposed through a Python shortcut.",
+    "example": "trick_sys"
+  },
+  "option": {
+    "meaning": "A command-line flag accepted by trick-CP.",
+    "example": "--help"
+  },
+  "struct": {
+    "meaning": "A C or C++ type that groups named fields in one record.",
+    "example": "REF2"
+  },
+  "switch": {
+    "meaning": "A preprocessor name that controls which services the default simulation definition includes.",
+    "example": "TRICK_NO_EXECUTIVE"
+  },
+  "syntax": {
+    "meaning": "Part of an S_define statement. Angle brackets mark a placeholder you replace, such as a job phase number.",
+    "example": "P<#>"
+  },
+  "typedef": {
+    "meaning": "An alternative name for a C or C++ type, declared with typedef or using.",
+    "example": "ALLOC_INFO"
+  },
+  "union": {
+    "meaning": "A C or C++ type whose fields share the same storage.",
+    "example": "VALUE"
+  },
+  "variable": {
+    "meaning": "A C or C++ data name declared outside a class or struct, such as a global pointer.",
+    "example": "the_exec"
+  }
+}

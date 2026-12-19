@@ -64,6 +64,16 @@ jobs:
         run: |
           bash tools/build-parity.sh check-cmake "$(ls -d lib64 lib 2>/dev/null | head -n 1)" out/build/parity out/parity-check
           bash tools/build-parity.sh check-icg bin/trick-ICG out/build/parity out/icg-check
+      - name: Test reference and verify against the built Trick
+        run: |
+          python3 -m venv "$RUNNER_TEMP/reference-venv"
+          . "$RUNNER_TEMP/reference-venv/bin/activate"
+          python3 -m pip install -r reference/requirements.txt
+          LLVM_HOME="$(brew --prefix llvm)"
+          CPATH="$(brew --prefix udunits)/include${CPATH:+:$CPATH}"
+          export LLVM_HOME CPATH
+          python3 -m unittest discover -s reference -v
+          python3 reference/generate.py --verify
       - name: Test
         run: |
           python3 -m venv share/trick/trickops/.venv

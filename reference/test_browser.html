@@ -1,0 +1,255 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Trick Reference browser checks</title>
+<pre id="report">Running browser checks…</pre>
+<iframe title="Generated Trick Reference" width="640" height="600"></iframe>
+<script>
+// Run against the generated site, with a real history stack and layout engine.
+const frame = document.querySelector('iframe');
+const report = document.getElementById('report');
+function check(ok, description) {
+  if (!ok) throw new Error(description);
+  report.append(`\nPassed: ${description}`);
+}
+
+async function run() {
+  if (window !== window.top) throw new Error('Open this test in its own tab.');
+  const loaded = new Promise(resolve => frame.onload = resolve);
+  frame.src = 'build/index.html';
+  await loaded;
+  const win = frame.contentWindow;
+  const doc = frame.contentDocument;
+  const $ = selector => doc.querySelector(selector);
+  const internal = $('#internal');
+  const query = $('#query');
+  const results = $('#results');
+  const history = win.history;
+  async function navigate(action) {
+    const changed = new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Expected hash navigation')), 5000);
+      win.addEventListener('hashchange', () => {
+        clearTimeout(timer);
+        resolve();
+      }, {once: true});
+    });
+    action();
+    await changed;
+  }
+
+  const initial = history.length;
+  $('.brand').click();
+  check(!win.location.hash && history.length === initial, 'Home does not push a duplicate entry');
+  await navigate(() => $('footer a[href="#licenses"]').click());
+  check(!$('#licenses').hidden && $('#home').hidden && $('header .brand').getClientRects().length &&
+    doc.title === 'Licenses · Trick Reference' && doc.activeElement === $('#licenses h1'),
+    'The footer opens Licenses under the reference header');
+  await navigate(() => $('#licenses a[href="#licenses/ibm-plex-mono"]').click());
+  check(doc.activeElement === $('#licenses-topic-ibm-plex-mono h2'), 'License links focus their section');
+  await navigate(() => $('.brand').click());
+  const menu = $('#appearance');
+  const toggle = $('#appearance summary');
+  const pick = (name, value) => $(`#appearance input[name="${name}"][value="${value}"]`).click();
+  const preview = (name, value) => $(`#appearance input[name="${name}"][value="${value}"] + .choice-preview`);
+  const settings = doc.documentElement.dataset;
+  const palette = element => {
+    const style = win.getComputedStyle(element);
+    return ['--bg', '--ink', '--muted', '--link', '--line'].map(key => style.getPropertyValue(key)).join();
+  };
+  const resize = async width => {
+    frame.width = width;
+    // Let the iframe's media-query listener run before measuring the switch.
+    await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
+  };
+  check(toggle.textContent.trim() === 'Aa' && toggle.getAttribute('aria-label') === 'Appearance',
+    'The compact Aa button has an accessible name');
+  toggle.click();
+  pick('theme', 'light');
+  pick('contrast', 'standard');
+  const dark = palette(preview('theme', 'dark'));
+  check(dark !== palette(doc.body), 'Dark previews a dark palette on a light page');
+  pick('theme', 'dark');
+  const high = palette(preview('contrast', 'high'));
+  check(palette(doc.body) === dark && high !== dark, 'Contrast previews follow the chosen theme');
+  pick('contrast', 'high');
+  check(menu.open && palette(doc.body) === high && palette(preview('theme', 'dark')) === high &&
+    palette(preview('contrast', 'standard')) === dark,
+    'Choosing a setting applies its preview and keeps the other options distinct');
+  const systemContrast = palette(preview('contrast', 'system'));
+  pick('contrast', 'system');
+  check(palette(doc.body) === systemContrast, 'System contrast previews the current preference');
+  const systemTheme = palette(preview('theme', 'system'));
+  pick('theme', 'system');
+  check(palette(doc.body) === systemTheme &&
+    (settings.theme === 'dark') === win.matchMedia('(prefers-color-scheme: dark)').matches &&
+    (settings.contrast === 'high') === win.matchMedia('(prefers-contrast: more)').matches,
+    'System choices follow browser preferences');
+
+  const root = doc.documentElement;
+  for (const face of doc.fonts) await face.load();
+  check(doc.fonts.size === 6 && [...doc.fonts].every(face => face.status === 'loaded'),
+    'All six bundled font files load offline');
+  const version = $('.version');
+  const originalVersion = version.textContent;
+  const initialInternal = internal.checked;
+  version.textContent = '25.2.1-beta (b9b05852)';
+  for (const [typeface, sans, mono] of [
+    ['hyperlegible', 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible Mono'],
+    ['system', 'system-ui', 'ui-monospace'],
+    ['default', 'Public Sans', 'IBM Plex Mono'],
+  ]) {
+    const sample = preview('typeface', typeface);
+    const font = element => win.getComputedStyle(element).fontFamily;
+    const expectedFonts = [sample, sample.querySelector('b'), sample.querySelector('code')].map(font);
+    pick('typeface', typeface);
+    check(expectedFonts[0].includes(sans) && expectedFonts[2].includes(mono) &&
+      [doc.body, $('.brand'), $('.type-sample')].every((el, i) => font(el) === expectedFonts[i]),
+      `${typeface} previews the fonts for prose, headings and code`);
+    for (const width of [900, 700, 620, 581, 580, 430, 320, 640]) {
+      await resize(width);
+      const compact = win.matchMedia('(max-width: 36.25em)').matches;
+      const title = $('.brand').getBoundingClientRect();
+      const button = toggle.getBoundingClientRect();
+      const switchBox = internal.getBoundingClientRect();
+      const label = internal.closest('label').getBoundingClientRect();
+      check(menu.open && menu.contains(internal) === compact && internal.checked === initialInternal &&
+        doc.querySelectorAll('#internal').length === 1 && switchBox.left > label.left &&
+        title.right <= button.left && button.top < title.bottom && button.bottom > title.top &&
+        (compact ? switchBox.top >= button.bottom : switchBox.top < title.bottom && switchBox.bottom > title.top) &&
+        button.right <= root.clientWidth && toggle.textContent.trim() === 'Aa',
+        `${typeface} keeps the controls in the title row or inside Aa at ${width}px`);
+      const home = $('#home').getBoundingClientRect();
+      const entries = [...doc.querySelectorAll('#home .directory > li')];
+      check(entries.length > 0 && entries.every(entry => {
+        const row = entry.getBoundingClientRect();
+        const rule = win.getComputedStyle(entry);
+        return Math.abs(row.left - home.left) < 1 && Math.abs(row.right - home.right) < 1 &&
+          rule.borderBottomStyle === 'solid' && entry.scrollWidth <= entry.clientWidth;
+      }), `${typeface} directory dividers span the full page at ${width}px`);
+    }
+  }
+  version.textContent = originalVersion;
+  check(win.getComputedStyle($('.brand')).fontFamily.includes('Source Serif 4'),
+    'Default editorial headings use Source Serif 4');
+  await resize(320);
+  internal.click();
+  check(menu.open && internal.checked !== initialInternal, 'The collapsed Internals switch works inside Aa');
+  internal.click();
+  root.style.fontSize = '200%';
+  const panel = $('.appearance-panel').getBoundingClientRect();
+  check(panel.left >= 0 && panel.right <= root.clientWidth &&
+    $('.appearance-panel').scrollWidth <= $('.appearance-panel').clientWidth,
+    'Appearance fits at 320px with enlarged text');
+  root.style.fontSize = '';
+  await resize(640);
+  toggle.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  check(!menu.open && doc.activeElement === toggle, 'Escape closes Appearance and returns focus');
+  await navigate(() => $('#home a[href="#executive/jobs"]').click());
+  check($('#executive-topic-jobs').open, 'Home links directly to the job class list');
+  await navigate(() => $('.brand').click());
+  const shared = $('#home [data-interface="C/C++"]');
+  const expected = shared.innerText;
+  await navigate(() => shared.closest('a').click());
+  check($('#interface').value === 'C/C++' && $('#count').innerText === expected,
+    'The shared C/C++ row opens its advertised inventory results');
+  await navigate(() => $('.brand').click());
+  const example = $('#recording pre');
+  const original = example.textContent;
+  await navigate(() => win.location.hash = 'recording');
+  check(example.querySelector('.string').textContent === '"flight"' &&
+    example.querySelector('.number').textContent === '0.125' &&
+    example.querySelector('.keyword').textContent === 'False', 'Python syntax uses distinct tokens');
+  toggle.click();
+  const highlight = $('#appearance input[name="highlight"]');
+  highlight.click();
+  check(settings.highlight === String(highlight.checked) && example.textContent === original &&
+    ['.call', '.number'].every(token => win.getComputedStyle($('.type-sample ' + token)).color ===
+      win.getComputedStyle(example.querySelector(token)).color),
+    'Syntax colors match the example without changing its text');
+  highlight.click();
+  query.focus();
+  check(!menu.open && win.location.hash === '#recording', 'Leaving Appearance preserves the article');
+  check(win.getComputedStyle($('#recording p a')).textDecorationLine.includes('underline') &&
+    win.getComputedStyle($('#recording td')).textAlign === 'right',
+    'Inline links are underlined and sample values align right');
+  if (internal.checked) internal.click();
+  await navigate(() => win.location.hash = 'inventory?status=internal');
+  check($('#status').value === 'internal' && !$('#hidden-matches').hidden &&
+    !results.children.length, 'A shared internal filter prompts before showing results');
+  $('#hidden-matches button').click();
+  check(internal.checked && results.children.length && $('#status').value === 'internal',
+    'Show internals preserves the shared filter');
+  internal.click();
+  $('#kind').focus();
+  $('#kind').dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+  check(doc.activeElement === $('#kind'), 'Escape leaves focus on the filter');
+
+  await navigate(() => win.location.hash = 'inventory/Python');
+  check([...results.querySelectorAll('summary small')].every(el => el.textContent.startsWith('Python · ')) &&
+    !results.querySelector('summary code').textContent.includes('::'), 'Python results use Python spellings');
+  const names = [...results.children].map(row => row.querySelector('code').textContent);
+  check(names.every((name, i) => !i || names[i - 1].localeCompare(name) <= 0),
+    'Filtered browsing sorts by the visible name');
+  await navigate(() => win.location.hash = 'inventory?q=trick.DRHDF5');
+  check(results.firstElementChild.textContent.includes('Requires HDF5'),
+    'Build requirements appear on matching authored results');
+  await navigate(() => win.location.hash = 'inventory?q=time');
+  $('#more').click();
+  const count = results.children.length;
+  const details = results.querySelector('details');
+  details.open = true;
+  const link = [...results.querySelectorAll('a.row')].at(-1);
+  // A mouse click on a link need not focus it first.
+  query.focus();
+  link.scrollIntoView({block: 'center'});
+  const y = win.scrollY;
+  await navigate(() => link.click());
+  await navigate(() => history.back());
+  check(count > 60 && y > 0 && results.children.length === count && results.querySelector('details').open &&
+    doc.activeElement.hash === link.hash && Math.abs(win.scrollY - y) < 1,
+    'Back restores pagination, expansion, link focus and scroll position');
+
+  // Simulate a file preview where History API writes are blocked.
+  let renders = 0;
+  const observer = new MutationObserver(() => renders++);
+  observer.observe(results, {childList: true});
+  const length = history.length;
+  history.replaceState = () => { throw new Error('Unavailable'); };
+  for (const value of ['tim', 'time']) {
+    query.value = value;
+    await navigate(() => query.dispatchEvent(new Event('input')));
+  }
+  delete history.replaceState;
+  observer.disconnect();
+  check(history.length === length && renders === 2, 'Fallback renders once per edit without adding history');
+
+  await navigate(() => win.location.hash = 'recording/7');
+  $('#topic-hint button').click();
+  check($('#recording-topic-7').contains(doc.activeElement), 'Reveal focuses the requested topic');
+  internal.focus();
+  internal.click();
+  check(doc.activeElement === internal && !$('#topic-hint').hidden, 'Hiding internals leaves switch focus intact');
+  $('#recording details').open = true;
+  for (const width of [320, 390, 430, 500, 501, 580, 581, 700]) {
+    frame.width = width;
+    const table = $('#recording details table').getBoundingClientRect();
+    const paragraph = $('#recording details p').getBoundingClientRect();
+    check(table.left === paragraph.left && table.right <= paragraph.right + 1 &&
+      $('#recording details').getBoundingClientRect().bottom > table.bottom + 1 &&
+      doc.documentElement.scrollWidth === doc.documentElement.clientWidth,
+      `Expanded fields align and fit at ${width}px`);
+  }
+}
+
+const preferences = ['internals', 'theme', 'contrast', 'typeface', 'highlight']
+  .map(name => 'trick-reference.' + name);
+const initial = preferences.map(key => localStorage.getItem(key));
+run().then(() => report.append('\nAll checks passed.')).catch(error => {
+  report.append(`\nFAILED: ${error.message}`);
+  throw error;
+}).finally(() => {
+  preferences.forEach((key, i) => {
+    if (initial[i] === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, initial[i]);
+  });
+});
+</script>

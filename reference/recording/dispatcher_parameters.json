@@ -1,0 +1,14 @@
+{
+  "buffering": "DR_Buffer (also DR_Thread_Buffer) for background writes, DR_No_Buffer for end-of-frame writes, or DR_Ring_Buffer to retain the most recent samples until shutdown. DR_Not_Specified preserves the group's current mode.",
+  "bytes": "Per-group output limit in bytes. Zero selects UINT64_MAX.",
+  "fp": "Job execution report stream, unused by this dispatcher.",
+  "group_name": "Exact group name, not the output file name.",
+  "idx": "Zero-based position in the current list of registered groups.",
+  "in_group": "Pointer to the recording group to register or remove. Registration requires a live, non-null object.",
+  "in_job": "Instrumentation job name, ignored by this dispatcher.",
+  "in_name": "Exact group name. See the operation for the effect of NULL.",
+  "in_object": "Simulation object supplied by the Executive for the dispatcher to inspect.",
+  "instrument_job": "Instrumentation job pointer, ignored by this dispatcher.",
+  "level": "Duplicate-name response: 0 for silence, 1 for diagnostics, 2 or higher for termination.",
+  "state": "Whether to check for duplicate logged names at dispatcher initialization."
+}

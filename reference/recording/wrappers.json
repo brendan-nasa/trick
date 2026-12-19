@@ -1,0 +1,82 @@
+{
+  "dr_remove_files": {
+    "target": "remove_files",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L15-L20",
+    "note": "Returns -1 if there is no dispatcher."
+  },
+  "dr_enable": {
+    "target": "enable",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L22-L27",
+    "note": "Enables all current groups. Returns -1 if there is no dispatcher."
+  },
+  "dr_disable": {
+    "target": "disable",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L36-L41",
+    "note": "Disables all current groups. Returns -1 if there is no dispatcher."
+  },
+  "dr_enable_group": {
+    "target": "enable",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L29-L34",
+    "note": "Pass a group name or NULL for all groups. Returns -1 if there is no dispatcher, not for an unknown name."
+  },
+  "dr_disable_group": {
+    "target": "disable",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L43-L48",
+    "note": "Pass a group name or NULL for all groups. Returns -1 if there is no dispatcher, not for an unknown name."
+  },
+  "dr_record_now_group": {
+    "target": "record_now_group",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L50-L55",
+    "note": "Returns -1 if there is no dispatcher. A NULL or unknown name selects no groups and returns 0."
+  },
+  "dr_set_max_file_size": {
+    "target": "set_max_file_size",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L124-L129",
+    "note": "Applies the byte limit separately to each current group. Returns -1 if there is no dispatcher. In C, include <stdint.h> before data_record_proto.h for uint64_t."
+  },
+  "remove_all_data_record_groups": {
+    "target": "remove_all_groups",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L71-L77",
+    "note": "Does nothing if there is no dispatcher. No status is returned."
+  },
+  "set_max_size_record_group": {
+    "target": "set_group_max_file_size",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L100-L105",
+    "note": "Pass NULL as the name to update all current groups. Returns -1 if there is no dispatcher, not for an unknown name. In C, include <stdint.h> before data_record_proto.h for uint64_t."
+  },
+  "dr_set_verif_onoff": {
+    "target": "set_verif_onoff",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L107-L113",
+    "note": "The integer argument on becomes false for zero and true for any nonzero value. Does nothing if there is no dispatcher."
+  },
+  "dr_set_warning_level": {
+    "target": "set_warning_level",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L115-L121",
+    "note": "Passes the level unchanged. Does nothing if there is no dispatcher."
+  },
+  "add_data_record_group": {
+    "target": "add_group",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L57-L62",
+    "note": "Also returns -1 if there is no dispatcher."
+  },
+  "remove_data_record_group": {
+    "target": "remove_group",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L64-L69",
+    "note": "Pass the group object, not its name. Returns -1 if there is no dispatcher and 0 for an unregistered group."
+  },
+  "get_data_record_group": {
+    "target": "get_group",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L79-L84",
+    "note": "Looks up the exact group name. Returns a borrowed pointer or NULL (None in Python) if the dispatcher or group is absent."
+  },
+  "get_data_record_group_by_idx": {
+    "target": "get_group",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L86-L91",
+    "note": "Uses a zero-based index. Returns a borrowed pointer or NULL (None in Python) for an invalid index or missing dispatcher."
+  },
+  "get_num_data_record_groups": {
+    "target": "get_groups_size",
+    "source": "trick_source/sim_services/DataRecord/data_record_utilities.cpp#L93-L98",
+    "note": "Returns 0 both when the dispatcher is absent and when its list is empty."
+  }
+}

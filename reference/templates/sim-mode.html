@@ -1,0 +1,20 @@
+<p>Read the current mode with <a href="#executive-get_mode">get_mode()</a>.
+Request a transition using <a href="#executive-set_exec_command">set_exec_command()</a>.
+The Executive processes the command in its loop; a request need not change the mode immediately.</p>
+<h2>Values <small>trick/sim_mode.h</small></h2>
+<table>
+  <thead><tr><th>Type</th><th>C / C++</th><th>Python</th><th class="numeric">Value</th></tr></thead>
+  <tbody>
+  {% for type, constants in page.constants.items() %}
+    {% for name, value in constants.items() %}
+    <tr><td><code>{{ type }}</code></td><td><code>{{ name }}</code></td><td><code>trick.{{ name }}</code></td><td class="numeric">{{ value }}</td></tr>
+    {% endfor %}
+  {% endfor %}
+  </tbody>
+</table>
+<h2>Example <small>input.py</small></h2>
+<pre data-language="Python" data-example>mode = trick_sys.sched.get_mode()
+pending = trick_sys.sched.get_exec_command()
+if mode == trick.Run and pending == trick.NoCmd:
+    trick.freeze()</pre>
+<p>Do not pass <code>trick.Freeze</code> as a command. The command is <code>trick.FreezeCmd</code>.</p>

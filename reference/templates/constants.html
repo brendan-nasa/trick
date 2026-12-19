@@ -1,0 +1,11 @@
+{% for type, constants in page.constants.items() %}
+<h2><code>{{ type }}</code></h2>
+<table>
+  <thead><tr><th>C / C++</th><th>Python</th><th class="numeric">Value</th></tr></thead>
+  <tbody>
+    {% for name, value in constants.items() %}
+    <tr><td><code>{{ name }}</code></td><td><code>trick.{{ name }}</code></td><td class="numeric">{{ value }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endfor %}

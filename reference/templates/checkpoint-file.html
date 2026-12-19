@@ -1,0 +1,54 @@
+<p>A Classic checkpoint is a sequence of statements, not Python or a memory dump.
+Trick reads them in order. Declarations create storage; assignments set values
+and reconnect pointers. End each statement with <code>;</code>.</p>
+<h2>Update an existing object <small>updates.chk</small></h2>
+<pre data-language="C">// motion is already registered.
+motion.position = 0.0625;
+motion.velocity = 0.5;</pre>
+<p>Use <a href="#memory-read_checkpoint">read_checkpoint</a> to apply these two
+assignments without restarting the simulation. No declaration is needed for
+<code>motion</code>. Check both the return code and <code>get_checkpoint_restore_state()</code>:
+a parse error does not undo earlier assignments.</p>
+<p>Numbers normally use the field’s own units. To supply other compatible units,
+put them before <code>=</code>. For example, <code>vehicle.speed {km/h} = 36;</code>
+stores 10 in a field declared in <code>m/s</code>.</p>
+<h2>Reconstruct an array and a pointer</h2>
+<pre data-language="C">double samples[3];
+double *cursor;
+samples = {0, 4, 8};
+cursor = &amp;samples[1];</pre>
+<p>Declare a new name with a primitive or model type known to Trick. Assign its
+value separately. Nest braces for multidimensional arrays or assign one element
+with <code>samples[1] = 4;</code>. The pointer names the second element, not its
+old address. Use <code>cursor = NULL;</code> to disconnect it.</p>
+<p>Trick writes declarations for memory it owns. For external storage, the model
+must register the object under the same name before loading. Redeclaring an
+existing name is an error. An ordinary pointer
+to unregistered storage causes a write error; a <code>char *</code> can instead
+be saved as a quoted string.</p>
+<h2>Why is a value missing?</h2>
+<p>Reduced output is on by default. After the declarations Trick writes
+<code>clear_all_vars();</code>, then omits assignments for zeros, empty strings
+and null pointers. A compact numeric array is omitted only if all its elements
+are zero. Clearing sets numbers to zero, not to their constructor defaults.</p>
+<p><strong>The clear applies to all registered allocations</strong>, even when
+<a href="#memory-write_checkpoint">write_checkpoint</a> saves only selected names
+and their dependencies. For a targeted update, use assignments like those above.
+To write explicit zeros without the clear, set
+<code>trick_mm.mm.set_reduced_checkpoint(False)</code> before saving.</p>
+<p>Without <code>TRICK_CHKPNT_OUTPUT</code> (0x04) the writer skips a field. Without
+<code>TRICK_CHKPNT_INPUT</code> (0x08) the field is not cleared or restored. The writer
+comments out output-only assignments as <code>/* OUTPUT-ONLY: ... */</code>;
+uncommenting one does not grant input permission.</p>
+<h2>Restart the simulation</h2>
+<p>For a full save, use <a href="#checkpoint-checkpoint">checkpoint</a> without
+an object list. Unlike a direct memory manager write, it runs checkpoint and
+post-checkpoint jobs around the save.
+<a href="#checkpoint-load_checkpoint">load_checkpoint</a> requests a restart.
+Trick deletes local allocations after the preload jobs and restores the saved
+state before running <a href="#checkpoint-jobs">restart jobs</a>. The memory
+manager’s <code>init_from_checkpoint</code> resets and reads memory only.</p>
+<p>The executable must still provide compatible types and jobs. Reacquire cached
+addresses and reopen files in restart jobs; the text cannot recreate an open
+stream. See <a href="#checkpoint-stl">STL containers</a> for their separate
+restore step.</p>

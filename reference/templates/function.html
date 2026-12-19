@@ -1,0 +1,44 @@
+{% if page.status is defined %}
+<p class="notice">{{ page.status|capitalize }}{% if page.status == 'internal' %} · Framework operation, not a normal model or input-file call.{% endif %}</p>
+{% endif %}
+{% if page.caution is defined %}<p class="notice">{{ page.caution }}</p>{% endif %}
+{% if page.call_phase is defined %}
+<p><strong>When to call:</strong> {{ page.call_phase }}</p>
+{% endif %}
+<h2>Syntax</h2>
+<dl class="syntax">
+  {% for language, code in page.syntax.items() %}
+  <dt>{{ language }}</dt><dd><pre data-language="{{ language }}">{{ code|replace('(', '(<wbr>'|safe) }}</pre></dd>
+  {% endfor %}
+</dl>
+{% if page.service == 'integration' and 'integrator.' in page.syntax.get('Python', '') %}
+<p class="note"><code>integrator</code> denotes the object returned by
+<a href="#integration-loop">motion_loop.getIntegrator(…)</a>, not a global input variable.</p>
+{% elif page.service == 'recording' and 'group.' in page.syntax.get('Python', '') %}
+<p class="note"><code>group</code> is a <a href="#DRAscii">DRAscii</a>,
+<a href="#DRBinary">DRBinary</a> or <a href="#DRHDF5">DRHDF5</a> instance.</p>
+{% endif %}
+{% if page.parameters %}
+<h2>Parameters</h2>
+<table class="parameters">
+  <thead><tr><th>Name</th><th>Native type</th><th>Meaning</th></tr></thead>
+  <tbody>
+    {% for name, type in page.parameters.items() %}
+    <tr><td><code>{{ name }}</code></td><td><code>{{ type }}</code></td><td>{{ page.meanings[name] }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+<h2>Operation</h2>
+<p>{{ page.operation }}</p>
+{% if page.returns is defined %}
+<h2>Return value</h2>
+<p>{{ page.returns }}</p>
+{% endif %}
+{% for name, note in page.notes.items() %}
+<p><code>{{ name }}</code> · {{ note }}</p>
+{% endfor %}
+{% if page.example is defined %}
+<h2>Example <small>{{ page.example_context|default('input.py') }}</small></h2>
+<pre data-language="{{ page.example_context.split(' · ')[0] if page.example_context is defined else 'Python' }}">{{ page.example }}</pre>
+{% endif %}

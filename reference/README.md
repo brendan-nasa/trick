@@ -1,0 +1,344 @@
+# Trick Reference
+
+An offline lookup tool for simulation and model authors. The Executive,
+Memory Manager, Integration, Data Recording, and Checkpoint and Restart
+indexes group operations by topic. Look up job classes by phase, compare
+integrators and log formats, or find a C function by its Python spelling.
+Elsewhere the inventory contains source candidates. Finding a name
+is **not** a guarantee that a particular simulation exports it or that the
+Trick project supports it.
+
+## Generate
+
+Use a Git checkout, Python 3.11+, Jinja 3, SWIG 4, and LLVM with Clang,
+libclang and matching `clang.cindex` Python bindings. Put `swig` on `PATH`.
+Set `LLVM_HOME` to an installation prefix to select an LLVM version. Otherwise
+the generator looks for `llvm-config` and then the highest `llvm-config-N`
+on `PATH`. No Trick build, simulation or web server is required to generate.
+
+* Homebrew LLVM ships pure Python bindings. The generator prefers the current
+  Python minor, then the distribution package, then the newest available
+  minor from that LLVM installation.
+* On Debian/Ubuntu, install matching `llvm-N-dev`, `clang-N`, `libclang-N-dev`
+  and `python3-clang-N` packages. Use the distribution Python and replace the
+  venv command below with `/usr/bin/python3 -m venv --system-site-packages .venv`
+  so the environment sees the system bindings.
+
+If Clang cannot find dependencies such as `udunits2.h`, add their include
+directories to `CPATH` before generating or testing. For example, with Homebrew:
+
+```sh
+export LLVM_HOME="$(brew --prefix llvm)"
+export CPATH="$(brew --prefix udunits)/include${CPATH:+:$CPATH}"
+```
+
+```sh
+cd reference
+python3 -m venv .venv
+. .venv/bin/activate
+python3 -m pip install -r requirements.txt
+python3 generate.py
+python3 -m unittest -v
+```
+
+Open **`build/index.html`** directly. It contains the entire site, including
+the search index. Only outbound source links need a network connection. Press
+`/` to focus search, use the arrow keys to move through results and expanded
+declarations, or press Enter to open the first result. Escape from a result
+returns to the search box. In the box, Escape clears the query first if filters
+are active, then exits the search or clears the remaining filters. Back and
+Forward restore the query and filters from the URL fragment. Within the same
+history session, Back also restores loaded results, expanded rows and scroll.
+Search recognizes pasted calls such as `trick.stop(10.0)`, include directives,
+header basenames, signatures and examples. The `input.py namespaces` guide
+explains the difference between a shortcut, a module function and an instance.
+In Inventory, open **What do the kinds mean?** for definitions and examples.
+Filters apply to individual spellings. For example, `Trick::DR_Always` and
+`trick.DR_Always` share a page, but selecting **constant (Python)** shows
+the Python spelling. Filtered lists sort by the displayed name. A link
+filtered to internal entries prompts you to
+show them if Internals is off.
+Try `software frame`, `trick_sys.sched.set_software_frame`, `##include`,
+`TMM_declare_var_s`, `trick_mm.mm.resize_array`, `RK4`, `IntegLoop`, `dynamic_event`,
+`DRBinary`, `DR_Changes_Step`, `add_data_record_group`, `checkpoint()`,
+`load_checkpoint`, `preload_checkpoint`, or `checkpoint_stl`.
+
+The other outputs are `build/catalog.json` (version, revision, page metadata,
+entries and coverage) and `build/coverage.json` (counts and Clang errors).
+Generated files are ignored. Source links point at the checkout's Git HEAD
+on GitHub, so they won't reflect uncommitted edits or unpublished commits.
+The version label uses an exact Git tag and short hash if available (first
+tag in refname order if several point to HEAD). Otherwise it shows `master`
+and the short hash on that branch, or just the short hash on other branches
+and detached commits.
+
+## Appearance
+
+Open **Aa** in the header to adjust appearance. Theme and contrast follow
+the system until you choose an override. Select
+**System** in either row to follow that preference again. **Hyperlegible**
+uses Atkinson Hyperlegible Next for prose and headings and Atkinson
+Hyperlegible Mono for code. **System** in the typeface row uses local fonts.
+The **Internals** switch controls content separately. On narrow screens it
+moves from the header to the top of the **Aa** menu.
+
+Syntax highlighting colors common keywords, calls, numbers, strings and
+comments when you open an entry. For code blocks, use `data-language` on
+`pre` with `C`, `C++`, `C/C++`, `Python`, or `S_define`. Leave formulas and other plain
+text unmarked. The highlighter does not validate syntax.
+
+The **Licenses** link in the footer opens `#licenses` in the offline HTML.
+The generator includes the NASA Open Source Agreement from the repository’s
+`LICENSE` and embeds the Latin WOFF2 files and SIL Open Font License notices
+from `fonts/`. The default pairing is Public Sans with Source
+Serif 4 headings and IBM Plex Mono code. The files come from these Fontsource
+packages (normal style, `files/*-latin-*-normal.woff2`):
+
+| Package | Version | Weight |
+| --- | --- | --- |
+| `@fontsource-variable/public-sans` | 5.3.1 | variable |
+| `@fontsource/source-serif-4` | 5.3.2 | 700 |
+| `@fontsource/ibm-plex-mono` | 5.3.2 | 400 and 700 |
+| `@fontsource-variable/atkinson-hyperlegible-next` | 5.3.1 | variable |
+| `@fontsource-variable/atkinson-hyperlegible-mono` | 5.3.1 | variable |
+
+The Source Serif 4 notice comes from [Adobe](https://github.com/adobe-fonts/source-serif/blob/release/LICENSE.md).
+The other notices come from each package’s `LICENSE`. No package manager
+or font service is needed to use the bundled fonts.
+
+## Tests
+
+macOS CI runs the unit tests and `generate.py --verify` against the built
+checkout. Tests compile native examples with warnings enabled and the checkout’s
+`TRICK_VER`. Set `CC` and `CXX` to override the compilers. Otherwise the tests use
+Clang from `LLVM_HOME` when set, or `cc` and `c++` from `PATH`. If a default
+compiler is missing, the tests look for Clang in the directory reported by
+`llvm-config --bindir` (including versioned `llvm-config-N`). With Node.js
+available they test ranking on the rendered search index. The site itself has no
+Node.js dependency. CI also enforces Ruff lint and formatting. With Ruff on
+`PATH`, run these from the repository root:
+
+```sh
+ruff check reference
+ruff format --check reference
+```
+
+To check navigation, focus and narrow layouts in a browser, generate the site,
+then run `python3 -m http.server --bind 127.0.0.1 --directory reference 8764`
+from the repository root. Open `http://127.0.0.1:8764/test_browser.html`.
+Only this test needs a server so its iframe can access the generated page.
+
+## Check Python against a running simulation
+
+The optional `--verify` pass requires a built checkout, not an unrelated
+installation on `PATH`. From the root, with the generator dependencies available:
+
+```sh
+./configure
+make no_dp
+python3 reference/generate.py --verify
+```
+
+This builds `probe/S_define` with this checkout's `bin/trick-CP` in a fresh
+temporary simulation under `reference/build`. The input file compares the
+software frame as seen by both interfaces and requests a timed stop. It also
+allocates an array, checks its size, resizes it, clears it without removing
+the registration and deletes it. The generator compares `dir()` results for
+each service's class, default instance, module functions and shortcuts.
+For Integration it checks the indexed Python paths, advances a two-state
+model with RK4, and exercises the regula falsi estimator separately.
+
+Data Recording samples the same model. The generator reads the CSV and TRK
+files back from the run directory before removing the temporary simulation.
+For an HDF5-enabled build, put `h5dump` on `PATH` to check the three HDF5
+datasets too. Without it the probe requires a nonempty HDF5 file but explicitly
+reports the skipped readback. `recording_probe.py` reads the specific probe
+schema, not arbitrary user logs.
+
+The probe saves a checkpoint at 0.125 s and continues to 0.25 s. A second
+process runs `probe/restart.py`, loads that file during input, checks the
+restored model before further integration, and writes a separate `motion_only`
+selection. The generator compares the two final states and checks hook order,
+the selection and both sets of recording files. All files are temporary.
+
+Find binding counts, missing names and simulation results in `coverage.json`
+under `runtime` (Executive),
+`memory_runtime`, `integration_runtime`, `recording_runtime` and `checkpoint_runtime`.
+A failed build, run or behavioral check fails generation. Name differences
+are reported, not fatal: generated symbols and conditional aliases
+vary by build. The recording and restart tables show expected results from
+the same model used to check the logs. Running `--verify` does not change
+the HTML or search index.
+
+## Coverage baseline
+
+Baseline: Trick `b9b05852`, macOS arm64, LLVM 23.1.7,
+SWIG 4.5.1, native integrators and HDF5 enabled for SWIG. Clang reported
+no errors with the UDUNITS include directory on `CPATH`.
+
+| Interface | Records | With descriptions |
+| --- | ---: | ---: |
+| C | 613 | 185 |
+| C++ | 2,756 | 1,799 |
+| C/C++ (shared declarations and headers) | 857 | 501 |
+| Python | 3,119 | 37 |
+| S_define | 155 | 30 |
+| Model | 23 | 1 |
+| Build | 118 | 28 |
+| **Total** | **7,641** | **2,581** |
+
+These records produce **3,912 search results** with internals enabled after
+grouping related bindings. The inventory includes 236 current header
+paths, 217 macros, 51 job classes, 21 default objects, 38 default object
+members, and 22 conditional switches. **5,060 records
+lack a description.** A description is evidence of existing docs,
+not a review of their accuracy. In particular, most Python bindings don't
+carry the prose from their C++ declarations.
+
+The 127 Executive operations cover 123 distinct public method names in
+`Executive.hh` and 84 free functions in `exec_proto.h` and `exec_proto.hh`.
+80 helpers share a method's page; four have separate behavior. In particular,
+the global `exec_terminate` and `Trick::Executive::exec_terminate` differ.
+The index also covers 14 Executive job queues/classes, the two special jobs
+`instrumentation` and `malfunction`, and 18 default scheduled classes. The
+displayed order comes from `trick-CP`'s parser, not a timing trace.
+
+The 74 Memory Manager operations cover 71 public method names and 50 C
+functions, 47 of which share a method's page. The C `io_get_fixed_truncated_size`
+stub is separate from the C++ implementation. The service also documents
+allocation macros, declaration syntax, type and error codes, `ALLOC_INFO`
+and `REF2`. These pages use the same site-wide Internals switch.
+
+Integration covers 34 operations, the five integration job classes, five loop
+and scheduler classes, all ten built-in techniques and the `User_Defined`
+selector. `integrate()` is a C call; the `integrate` directive is the older
+spelling of `IntegLoop`. The loop's `getIntegrator` installs a default
+integrator, unlike the free factory. The native scan is the baseline for
+algorithm declarations. ER7 behavior is described separately.
+
+With both native and ER7 builds the probe advanced from rest with acceleration
+2 for two 0.125 s cycles. It checked the eight RK4 passes, final position
+0.0625 and velocity 0.5. The estimator check bracketed an increasing crossing
+at 0.125 s; it did not exercise a scheduled event search. The native build
+exposed 194 indexed integration names. ER7 exposed 189: `load_state_element`,
+`Integrator.state_origin` and three ABM history fields are native-only.
+In the native build, `motion_loop.getIntegrator(trick.Runge_Kutta_4, 2)`
+returned a Python proxy whose `get_Integrator_type()` reported 0 (Euler).
+`trick.get_integ_type()` reported 5 (RK4), consistent with the eight passes.
+
+Data Recording covers 35 `DataRecordGroup` and 26 `DataRecordDispatcher`
+operations, including all 16 free functions on their corresponding dispatcher
+pages. The three format pages cover the concrete classes. The modes page
+compares eight frequency and buffering constants. Internals covers the five
+`DR_Type` values used for job setup. The baseline probe
+observed all 197 indexed recording paths. ASCII, binary and HDF5 readback
+matched the analytical solution at 0, 0.125 and 0.25 s. A separate CSV group
+checked velocity every 0.0625 s with `DR_Changes_Step` and `DR_Ring_Buffer`;
+it produced three before/after pairs, including the initial pair.
+
+Checkpoint and Restart covers 22 distinct `CheckPointRestart` method names
+and 18 free functions in 27 operation pages, plus the default instance,
+four job hooks, Classic syntax, checkpoint agents and STL helpers. The default
+`trick.checkpoint` and `trick.load_checkpoint` shortcuts expose the overloads
+of the bound methods, not just the single-argument C wrappers. The baseline
+probe observed all 115 indexed Python paths. A fresh process restored position
+0.015625 and velocity 0.25 after four passes. After four more passes the model
+matched the uninterrupted run. The redirected CSV, TRK and HDF5 logs each
+contained only the 0.25 s row. The step group began a new pair at 0.1875 s.
+
+On this baseline the probe (Python 3.11.18) observed all 196 expected Memory
+Manager paths and 334 of 335 Executive paths.
+`trick_sys.sched.add_range` is conditional in `shortcuts.py` and absent
+from this build. `trick.exec_collect_init` is generated by `trick-CP` rather
+than the static simulation services bindings. Visibility does not establish
+that a method is appropriate to call or that every overload was exercised.
+
+## What is counted
+
+* `native.py` parses the `include/trick` headers with libclang as C11 and
+  C++17, excluding `compat`, `Mock` and `swig` subdirectories.
+  Includes are aggregated, so include order, host macros, missing dependencies
+  and error recovery can affect coverage. `clang_errors` records parsing
+  errors. Public access does not imply linkability or support.
+* `bindings.py` generates a temporary `sim_services.py` with SWIG and reads
+  its AST, plus the checked-in shortcuts, helpers and external Python variable
+  server client. It matches proxies to source locations heuristically; proxies
+  without a matching source are omitted. It reads simple object declarations
+  from `default_trick_sys.sm` and associates methods with instance paths.
+  The scan does not evaluate every guard or load generated simulation modules.
+* `language.py` reads selected scheduler registrations, `trick-CP` and its Perl
+  parser, the build guide, model metadata, ICG sources and makefiles. It does
+  not evaluate make or attempt to parse arbitrary user-written `S_define` files.
+* `generate.py` groups native callables by interface and qualified name.
+  Clang's canonical declaration pairs definitions with forward declarations.
+  `overloads` retains separate signatures and source links within a result.
+  Other interfaces merge by interface/kind/name and keep additional source
+  locations. Records include `scope` (`trick`), `interface`, `kind`,
+  `name`, `source`, one-based `line` and `status`. Optional fields include
+  `aliases`, `signature`, `summary`, `requires`, `page` and extra evidence.
+  `reviewed` means a record links to an authored page, not that Trick guarantees
+  support. Other candidates remain `unreviewed` unless there is evidence for
+  a different status such as `internal` or `deprecated`. The **Internals** switch
+  shows framework entries across the index, search, inventory and related
+  links. It starts off by default. Internals and appearance preferences persist
+  across reloads when browser storage is available.
+* For header-backed proxies the catalog uses Clang's qualified declarations
+  to refine the source locations. Unambiguous native and Python spellings share
+  one search result, as do explicit module shortcuts. The interface filter
+  still uses each spelling's evidence. Ambiguous matches stay separate.
+* The search index presents confirmed wrapper families under the C++ method
+  name, followed by the C function, Python method and Python function. It
+  links 174 operations in this baseline. Automatic linking requires a matching
+  `@copydoc` or `@copybrief` and a single call to that Trick method in the
+  wrapper body. Each service's `wrappers.json` supplies additional reviewed
+  relationships and notes where helper behavior differs.
+
+This is not yet a complete inventory of optional configurations, runtime
+commands, wire protocols, generated files or libraries outside the scanned
+headers. Per-simulation catalogs are out of scope for this first pass.
+
+## Add a reference entry
+
+Write for the person building a simulation. Keep a detail on the default page
+if it changes what that person writes, configures, checks or expects. For
+example, explain when a restart can delete logs and how to keep them.
+Put framework debugging details on a page with `"status": "internal"` and
+move the corresponding aliases and inventory records there too. A collapsed
+section on a public page still appears in search. Keep verification reports
+in `coverage.json` or this README; show the example and its expected output
+in the reference. Check extracted descriptions in the rendered page as well
+as the authored text. `native.py` filters maintenance notes and supplies
+reviewed summaries where the header comment would mislead readers.
+
+For the Executive, edit `executive/accessors.json` or `executive/operations.json`.
+For the Memory Manager, edit `memory/allocation.json` or `memory/services.json`.
+For Integration, use `integration/methods.json` and `integration/events.json`
+for operations and `algorithms.json`, `loops.json` and `jobs.json` in that
+directory for the corresponding techniques, classes and execution phases.
+Use `wrappers.json` for a service's free functions and `parameters.json` for
+argument descriptions. Include an implementation source range. A specific
+operation can override argument descriptions with `meanings`. Include the
+usual call site or ordering constraint in `call_phase` or the reviewed groups
+in `phases.py`. This is guidance, not an exhaustive list of legal modes.
+Examples default to `input.py`; for native Integration examples set
+`example_context` to `C · …` or `C++ · …` and provide a compilable snippet.
+In HTML templates, add `data-example` to complete examples, such as
+`<pre data-language="Python" data-example>`. Use `C/C++` to compile the same
+example in both languages. Tests check the rendered text, including code
+split across inline tags. Python is syntax-checked, not executed. Native
+snippets compile independently. End variadic integrator address lists with
+`(double *)NULL` or, in C++, `static_cast<double *>(nullptr)`. A bare
+`nullptr` as the second argument of an integrator method can select the
+`va_list` overload.
+
+`operations.py` checks method and helper coverage against Clang, joins available SWIG spellings
+and derives signatures, parameter types and enum values. `executive/jobs.json`
+describes job classes grouped by phase.
+
+For other pages, add the canonical spelling (the C++ method for a wrapped operation),
+alternate spellings, related slugs and sources
+to `pages.json`. Write `templates/<slug>.html` as a Jinja fragment. The slug
+is the stable fragment identifier in `index.html`. Keep different language
+spellings on one page when the operation is the same; describe differences
+such as C wrapper error returns explicitly. Regenerate, check the source
+links, and run the tests above.

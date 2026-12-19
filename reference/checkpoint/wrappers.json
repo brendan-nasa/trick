@@ -1,0 +1,111 @@
+{
+  "checkpoint_pre_init": {
+    "target": "set_pre_init_checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L17-L20",
+    "note": "Zero disables the pre-init write; any nonzero value enables it. Returns 0. Requires the global checkpoint scheduler."
+  },
+  "checkpoint_post_init": {
+    "target": "set_post_init_checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L26-L29",
+    "note": "Zero disables the post-init write; any nonzero value enables it. Returns 0. Requires the global checkpoint scheduler."
+  },
+  "checkpoint_end": {
+    "target": "set_end_checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L35-L38",
+    "note": "Zero disables the shutdown write; any nonzero value enables it. Returns 0. Requires the global checkpoint scheduler."
+  },
+  "get_checkpoint_pre_init": {
+    "summary": "Check whether the pre-initialization checkpoint is enabled.",
+    "operation": "Check whether Trick will write chkpnt_pre_init at initialization phase 1. The default is off. This does not check for an existing file. Requires the checkpoint controller.",
+    "returns": "1 if enabled, otherwise 0.",
+    "example": "if not trick.get_checkpoint_pre_init():\n    trick.checkpoint_pre_init(True)",
+    "related": ["set_pre_init_checkpoint", "write_pre_init_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L44-L46",
+    "topic": "Schedule checkpoints"
+  },
+  "get_checkpoint_post_init": {
+    "summary": "Check whether the post-initialization checkpoint is enabled.",
+    "operation": "Check whether Trick is set to write chkpnt_post_init at initialization phase 65535. The default is off. This does not tell you whether initialization finished or the file was written. Requires the checkpoint controller.",
+    "returns": "1 if enabled, otherwise 0.",
+    "example": "print(\"Save initialized state:\", bool(trick.get_checkpoint_post_init()))",
+    "related": ["set_post_init_checkpoint", "write_post_init_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L52-L54",
+    "topic": "Schedule checkpoints"
+  },
+  "get_checkpoint_end": {
+    "summary": "Check whether the shutdown checkpoint is enabled.",
+    "operation": "Check whether Trick is set to write chkpnt_end at shutdown. The default is off. This neither requests shutdown nor checks for a previous file. Requires the checkpoint controller.",
+    "returns": "1 if enabled, otherwise 0.",
+    "example": "print(\"Save final state:\", bool(trick.get_checkpoint_end()))",
+    "related": ["set_end_checkpoint", "write_end_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L60-L62",
+    "topic": "Schedule checkpoints"
+  },
+  "checkpoint_safestore": {
+    "target": "set_safestore_enabled",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L68-L71",
+    "note": "Takes an integer switch, not a time: zero disables and any nonzero value enables. Returns 0. Use checkpoint_safestore_period to set the interval."
+  },
+  "checkpoint_cpu": {
+    "target": "set_cpu_num",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L86-L92",
+    "note": "Returns 0. On Darwin this wrapper warns that processor assignment is unsupported, but it still forwards the number, so positive values still enable forking."
+  },
+  "checkpoint_safestore_period": {
+    "target": "set_safestore_time",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L77-L80",
+    "note": "Set the period in seconds. Returns 0 without enabling safestore."
+  },
+  "checkpoint_get_output_file": {
+    "target": "get_output_file",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L99-L103",
+    "note": "Requires the global scheduler. Returns its borrowed output path, not a newly allocated string or a write status."
+  },
+  "checkpoint_get_load_file": {
+    "target": "get_load_file",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L109-L113",
+    "note": "Requires the global scheduler. Returns its borrowed pending path, not the name of the last restored file."
+  },
+  "checkpoint": {
+    "target": "checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L124-L130",
+    "note": "The C function requires one non-null string. Pass an empty string for a time-based name. It requests a full write now with status messages and returns 0. Only the member and Python shortcut accept a numeric time."
+  },
+  "checkpoint_objects": {
+    "target": "checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L142-L147",
+    "note": "Pass two non-null strings: the file name and comma-separated object names, for example trick.checkpoint_objects(\"motion_only\", \"motion\"). An empty list string selects all objects. Status messages are on. Returns 0 even for unknown names."
+  },
+  "load_checkpoint": {
+    "target": "load_checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L153-L159",
+    "note": "The C function accepts only a non-null file name and returns 0 after queuing it. The Python shortcut also accepts restart options and returns None."
+  },
+  "load_checkpoint_stls": {
+    "target": "load_checkpoint",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L165-L171",
+    "note": "Pass a non-null path and with_stls (zero disables STL restoration, nonzero enables it). Changes the default for subsequent reads too. Returns 0 without loading the file yet."
+  },
+  "load_checkpoint_job": {
+    "target": "load_checkpoint_job",
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L189-L195",
+    "note": "Processes the pending request immediately. A return of 0 does not confirm a successful restore."
+  },
+  "get_address": {
+    "summary": "Look up the current address of a Trick variable.",
+    "operation": "Pass the registered variable name, including any member names or array indices. Do not free the returned address. Look it up again after the allocation moves or a restart replaces it, and stop using it if the allocation is deleted.",
+    "returns": "A borrowed address, or NULL (None in Python) if the reference cannot be resolved.",
+    "example": "position = trick.get_address(\"motion.position\")\nif position is None:\n    raise LookupError(\"motion.position\")",
+    "related": ["load_checkpoint_job"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart_c_intf.cpp#L202-L217",
+    "topic": "Paths and resources"
+  },
+  "next_attr_name": {
+    "summary": "Strip a space-prefixed array suffix from a generated type name.",
+    "operation": "This C++ helper modifies the supplied string in place. It erases everything from the first literal space followed by an opening bracket. For example, \"double [3][2]\" becomes \"double\", while \"double[3]\" stays unchanged. It does not parse or validate the dimensions.",
+    "returns": "0 whether or not the string changed.",
+    "source": "trick_source/sim_services/CheckPointRestart/next_attr_name.cpp#L9-L19",
+    "topic": "Framework services",
+    "status": "internal"
+  }
+}

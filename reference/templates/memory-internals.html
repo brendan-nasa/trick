@@ -1,0 +1,31 @@
+<h2>Allocation and name indexes</h2>
+<p>In <code>namespace Trick</code>, <code>ALLOC_INFO_MAP</code> indexes
+<a href="#memory-allocation">ALLOC_INFO</a> records by base address and
+<code>VARIABLE_MAP</code> indexes named allocations by name. Their const iterator
+types are <code>ALLOC_INFO_MAP_ITER</code> and <code>VARIABLE_MAP_ITER</code>.</p>
+<h2>Type lookup</h2>
+<p><a href="#memory-add_shared_library_symbols">add_shared_library_symbols</a>
+opens the library with lazy symbol resolution and keeps the handle in
+<code>MemoryManager::dlhandles</code> for later symbol lookups.
+<code>ENUMERATION_MAP</code> maps enumeration type names to their
+<code>ENUM_ATTR</code> tables.</p>
+<h2>Saved address paths</h2>
+<p>Each node in <code>REF2::address_path</code> is an <code>ADDRESS_NODE</code>.
+Its <code>operator_</code> selects which member of the <code>ADDRESS_OPERAND</code>
+union, if any, <a href="#global-follow_address_path">follow_address_path</a> reads.</p>
+<table>
+  <thead><tr><th>Type</th><th>Members</th></tr></thead>
+  <tbody>
+    {% for name, fields in page.records.items() %}
+    <tr>
+      <td><code>{{ name }}</code></td>
+      <td>{% for field in fields %}<code>{{ field.signature }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p><code>AO_ADDRESS</code> sets the current address to <code>operand.address</code>.
+<code>AO_OFFSET</code> adds <code>operand.offset</code> bytes.
+<code>AO_DEREFERENCE</code> reads the pointer at the current address and ignores
+the operand. Evaluation stops if the address becomes <code>NULL</code>.</p>
+{% include "constants.html" %}

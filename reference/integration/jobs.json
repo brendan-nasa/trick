@@ -1,0 +1,57 @@
+{
+  "pre_integration": {
+    "summary": "Prepare inputs once before the integration loop advances the state.",
+    "operation": "Use this job to sample inputs that should stay fixed across passes. The Executive clock already shows the end of the interval, but the model state still represents the start. The loop ignores the job's return value and does not repeat the job when locating a dynamic event.",
+    "syntax": "(\"pre_integration\") pre_integration();",
+    "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L327-L369",
+    "sources": {
+      "Queue dispatch": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L24-L36",
+      "Example callback and registration": "trick_source/sim_services/Integrator/test/Integrator_unittest.cc#L32-L51"
+    }
+  },
+  "derivative": {
+    "summary": "Compute rates of change from the current trial state.",
+    "operation": "Store derivatives for the integration jobs to load. The loop calls the derivative queue before the first pass if any integrator requests first_step_deriv, then before every subsequent pass. Event searches can repeat these evaluations, so do not count completed steps here. If the loop or an integrator requests last_step_deriv, the queue runs once more after events and before post_integration. The loop ignores return values.",
+    "syntax": "(\"derivative\") cannon_deriv(&cannon);",
+    "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L441-L512",
+    "sources": {
+      "First and last derivative checks": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L375-L436",
+      "Final derivative call": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L347-L363",
+      "Queue dispatch": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L24-L36",
+      "Cannon S_define": "trick_sims/Cannon/SIM_cannon_numeric/S_define#L18-L32",
+      "Cannon derivatives": "trick_sims/Cannon/models/cannon/gravity/src/cannon_numeric.c#L8-L17"
+    }
+  },
+  "integration": {
+    "summary": "Advance the model state by one integrator pass.",
+    "operation": "Load the state and matching derivatives, call integrate(), unload the new state and pass the integer result back through trick_ret. Zero completes the interval. A nonzero result must match the current pass number (1, 2, ...) or the loop reports an error. Keep all jobs in sync: the last job's result controls repetition. The loop uses its default integrator unless the job supplies the address of an integrator pointer. A null integrator is an error.",
+    "syntax": "(\"integration\") trick_ret = cannon_integ(&cannon);",
+    "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L441-L512",
+    "sources": {
+      "Cannon S_define": "trick_sims/Cannon/SIM_cannon_numeric/S_define#L18-L32",
+      "Cannon integration pass": "trick_sims/Cannon/models/cannon/gravity/src/cannon_numeric.c#L19-L48"
+    }
+  },
+  "post_integration": {
+    "summary": "Process the final state once after a successful integration cycle.",
+    "operation": "Use this job for end-of-step checks such as ground contact. It runs after dynamic events and any final derivative evaluation, not after each pass or event correction. If integration or event processing returns an error, the loop skips this queue. It ignores the job's return value.",
+    "syntax": "(\"post_integration\") lander.check_ground_contact();",
+    "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L341-L369",
+    "sources": {
+      "Queue dispatch": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L24-L36",
+      "Lander S_define": "trick_sims/SIM_lander/S_define#L26"
+    }
+  },
+  "dynamic_event": {
+    "summary": "Locate a zero crossing after integration and apply the event before post_integration.",
+    "operation": "After integration and before post_integration, return a double time offset in seconds from get_integ_time(), not an absolute time. Only a negative initial offset starts a search. The loop integrates backward for negative offsets and forward for positive corrections, calling the same job until it returns exactly zero. At zero, apply the event and reset its estimator in the job itself. An initial zero or positive value, including BIG_TGO, causes no search. After a search the loop integrates the remaining interval and checks for events again.",
+    "syntax": "(\"dynamic_event\") cannon_impact(&cannon);",
+    "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L514-L564",
+    "sources": {
+      "Cycle order": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L341-L363",
+      "Double return dispatch": "libexec/trick/pm/parse_s_define.pm#L906-L918",
+      "Cannon S_define": "trick_sims/Cannon/SIM_cannon_numeric/S_define#L18-L32",
+      "Cannon impact": "trick_sims/Cannon/models/cannon/gravity/src/cannon_numeric.c#L50-L68"
+    }
+  }
+}

@@ -1,0 +1,218 @@
+{
+  "CheckPointRestart": {
+    "summary": "Create the checkpoint scheduler and install it for the global functions.",
+    "operation": "The constructor maps the checkpoint, post_checkpoint, preload_checkpoint and restart job classes to separate queues. Initialization, shutdown and safestore writes are off. The next safestore time is the maximum tic, writes run in process (CPU -1), and no load or output redirect is pending. Use the simulation's existing trick_cpr.cpr: constructing another instance replaces the global pointer without registering the new scheduler or finding its writer jobs.",
+    "related": ["find_write_checkpoint_jobs", "checkpoint", "load_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L25-L56",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "set_pre_init_checkpoint": {
+    "summary": "Request a snapshot before normal model initialization.",
+    "operation": "Set this flag in the input file for the phase 1 initialization job to write chkpnt_pre_init in the output directory. The flag starts false. Changing it does not write a file immediately or replay a job that has already run.",
+    "returns": "0.",
+    "example": "trick.checkpoint_pre_init(True)",
+    "related": ["set_post_init_checkpoint", "write_pre_init_checkpoint", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L58-L61",
+    "topic": "Schedule checkpoints"
+  },
+  "set_post_init_checkpoint": {
+    "summary": "Request a snapshot of initialized model state.",
+    "operation": "Set this flag in the input file for the phase 65535 initialization job to write chkpnt_post_init. The default is false. The flag has no effect if restart skips initialization jobs.",
+    "returns": "0.",
+    "example": "trick.checkpoint_post_init(True)",
+    "related": ["set_pre_init_checkpoint", "write_post_init_checkpoint", "set_end_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L63-L66",
+    "topic": "Schedule checkpoints"
+  },
+  "set_end_checkpoint": {
+    "summary": "Request a final snapshot at shutdown.",
+    "operation": "Enable the phase 0 shutdown job's write to chkpnt_end. The default is false. This sets a flag, not a stop time, and depends on the simulation reaching shutdown.",
+    "returns": "0.",
+    "example": "trick.checkpoint_end(True)",
+    "related": ["write_end_checkpoint", "set_post_init_checkpoint", "set_safestore_enabled"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L68-L71",
+    "topic": "Schedule checkpoints"
+  },
+  "set_safestore_enabled": {
+    "summary": "Turn recurring writes to chkpnt_safestore on or off.",
+    "operation": "Safestore starts disabled. Set a period separately before enabling it. This call only changes the flag: it neither schedules the first write nor moves the next due time when disabling or re-enabling. In Python, trick.checkpoint_safestore is the switch, not the period setter.",
+    "returns": "0.",
+    "example": "trick.checkpoint_safestore_period(10.0)\ntrick.checkpoint_safestore(True)",
+    "related": ["set_safestore_time", "safestore_checkpoint", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L73-L76",
+    "topic": "Schedule checkpoints"
+  },
+  "set_safestore_time": {
+    "summary": "Set the safestore interval and first due time in simulation seconds.",
+    "operation": "At startup, set a positive whole multiple of the software frame before enabling safestore. Trick truncates seconds to tics. Do not rely on it to round an off-frame interval. The first write is due at that absolute simulation time, not one interval after the call. For example, a 2 s period schedules writes at 2 s, 4 s and so on.",
+    "returns": "0 without checking for a positive period or a future first write.",
+    "meanings": {"in_time": "Recurring interval in seconds. Use an exact multiple of the configured software frame."},
+    "example": "trick.exec_set_software_frame(0.25)\ntrick.checkpoint_safestore_period(2.0)\ntrick.checkpoint_safestore(True)",
+    "related": ["set_safestore_enabled", "safestore_checkpoint", "find_write_checkpoint_jobs"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L136-L153",
+    "topic": "Schedule checkpoints"
+  },
+  "checkpoint": {
+    "summary": "Write a checkpoint now or schedule one at an absolute simulation time.",
+    "caution": "A selective checkpoint is not a state patch. Reduced output still contains clear_all_vars(), and a selection may omit the job state needed for a full restart.",
+    "operation": "With no arguments or a file name, write now. Trick prefixes the output directory even for a supplied name. The default name is chkpnt_ followed by the current simulation time with six decimal places. Reusing a name replaces the file. The default includes all managed allocations; a comma-separated list selects named allocations and their dependencies for this write only. Unknown names can leave an incomplete file. Trick runs checkpoint jobs before the write and post_checkpoint jobs afterward, without waiting for a forked writer to finish. With a number instead of a string, queue a full checkpoint at that time, truncated to tics. The current tic is allowed and equal times share one write. In a standard simulation trick.checkpoint is a shortcut to both member overloads, not the single-argument C function.",
+    "returns": "0 even for a rejected past time or a failed write. Neither the return nor the optional status message confirms success. After an immediate write, TMM_get_checkpoint_write_state waits for any forked writer and reports the latest write result.",
+    "example": "trick.checkpoint(\"motion_only\", False, \"motion\")\nif not trick.TMM_get_checkpoint_write_state():\n    raise RuntimeError(\"Could not save motion\")\ntrick.checkpoint(5.0)",
+    "related": ["get_output_file", "set_cpu_num", "write_checkpoint", "load_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L155-L252",
+    "sources": {
+      "Timed overload": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L115-L134",
+      "Write result": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L163-L183",
+      "Allocation lookup": "trick_source/sim_services/MemoryManager/MemoryManager_alloc_depends.cpp#L80-L101"
+    },
+    "topic": "Write checkpoints"
+  },
+  "get_output_file": {
+    "summary": "Read the output path of the latest attempted checkpoint.",
+    "operation": "The writer sets the path before calling checkpoint jobs. It combines the current output directory, a slash and the chosen file name. Scheduling a future checkpoint does not update this path. A nonempty path does not mean the write succeeded or even finished.",
+    "returns": "The path, initially an empty string. Native callers should copy the borrowed string before another write.",
+    "example": "trick.checkpoint(\"baseline\")\nif trick.TMM_get_checkpoint_write_state():\n    print(trick.checkpoint_get_output_file())",
+    "related": ["checkpoint", "get_load_file", "set_cpu_num"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L88-L90",
+    "topic": "Paths and resources"
+  },
+  "get_load_file": {
+    "summary": "Read the path waiting for the next checkpoint load.",
+    "operation": "The path is exactly what load_checkpoint received, without an output directory prefix. The load job clears it after processing the request, including when the file cannot be found. It is not a history of successful restores.",
+    "returns": "The requested path or an empty string when idle. Native callers should copy the borrowed string before the request changes.",
+    "example": "trick.load_checkpoint(\"RUN_previous/baseline\")\nprint(trick.checkpoint_get_load_file())",
+    "related": ["load_checkpoint", "load_checkpoint_job", "get_output_file"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L92-L94",
+    "topic": "Paths and resources"
+  },
+  "set_cpu_num": {
+    "summary": "Choose between in-process writes and a forked checkpoint writer.",
+    "operation": "A positive number makes Trick fork for subsequent writes. The child attempts CPU affinity on Linux only; the parent continues with post_checkpoint jobs. CPU 0 and negative values both select synchronous writes in the simulation process, the default. A failed fork reports an error and marks the write failed without retrying in process.",
+    "returns": "0. Trick does not validate CPU availability or check whether affinity succeeded.",
+    "example": "trick.checkpoint_cpu(1)\ntrick.checkpoint(\"baseline\")\nwritten = trick.TMM_get_checkpoint_write_state()\ntrick.checkpoint_cpu(-1)",
+    "related": ["checkpoint", "get_output_file"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L78-L85",
+    "sources": {"Writer selection": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L191-L231"},
+    "topic": "Paths and resources"
+  },
+  "load_checkpoint": {
+    "summary": "Queue a checkpoint restore, optionally redirecting output or changing STL restoration.",
+    "caution": "The default recording dispatcher removes log_* in the active output directory during restart. Redirect to an existing empty directory to preserve prior logs.",
+    "operation": "Supply a path alone, a path and a boolean, a path and an output directory, or all three with the boolean last. Trick stores one pending path; a later request replaces it and an empty path cancels it. It does not open the file yet. The boolean immediately changes the MemoryManager default for restoring STL containers (initially true). A directory requests a change to the simulation output directory before restart jobs run. Use an existing writable directory. Omitting either option does not undo a previous setting. In C++, pass a std::string as the second argument for a directory: a string literal can select the bool overload. The standard Python shortcut trick.load_checkpoint exposes all four member forms.",
+    "returns": "No value (None in Python). The default schedule processes the request at end of frame or during freeze. To restore during input processing, call load_checkpoint_job after queuing it.",
+    "meanings": {"file_name": "Checkpoint path as read from the working directory, or an absolute path. Trick does not prepend the output directory."},
+    "example": "trick.load_checkpoint(\"RUN_previous/baseline\", \"RUN_restart\", True)\ntrick.load_checkpoint_job()",
+    "related": ["load_checkpoint_job", "get_load_file", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L319-L343",
+    "sources": {"Default schedule": "share/trick/sim_objects/default_trick_sys.sm#L209-L224"},
+    "topic": "Load and restart"
+  },
+  "load_checkpoint_job": {
+    "summary": "Process the pending restore now and run restart jobs.",
+    "caution": "Use a complete, compatible checkpoint. Trick resets managed memory before reading the file. Read errors do not roll back changes or stop the restart sequence.",
+    "operation": "Call after load_checkpoint to restore during input processing and skip normal initialization jobs. Close files in preload_checkpoint while the old state is available. Reacquire pointers and reopen files in restart after the restore and any output redirect. With no pending path, this call does nothing. If the path check fails, Trick reports the missing file and drops the request without running either hook. Any requested output redirect remains pending for the next load.",
+    "returns": "0 even if no file was requested, the path check failed or a read failed. Check the simulation messages for errors.",
+    "example": "trick.load_checkpoint(\"RUN_previous/chkpnt_end\")\ntrick.load_checkpoint_job()",
+    "related": ["load_checkpoint", "get_load_file", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L346-L392",
+    "sources": {
+      "Memory reset and read": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L101-L124",
+      "Initialization": "trick_source/sim_services/Executive/Executive_init.cpp#L40-L46"
+    },
+    "topic": "Load and restart"
+  },
+  "find_write_checkpoint_jobs": {
+    "summary": "Locate both scheduled writers and park them until requested.",
+    "operation": "The default-data job looks up the .write_checkpoint and .safestore_checkpoint jobs under the supplied prefix and sets both next times to the maximum tic. Run this before scheduling timed writes. Repeating it resets both job times without clearing queued requests.",
+    "returns": "0 on success. A missing job requests simulation termination with code -1.",
+    "related": ["write_checkpoint", "safestore_checkpoint", "CheckPointRestart"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L96-L113",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "write_pre_init_checkpoint": {
+    "summary": "Run the phase 1 initialization checkpoint job.",
+    "operation": "If the pre-init flag is set, write a full checkpoint named chkpnt_pre_init. Otherwise do nothing. Calling this manually does not rewind the model to its pre-initialization state.",
+    "returns": "0 whether or not a file was written.",
+    "related": ["set_pre_init_checkpoint", "write_post_init_checkpoint", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L284-L289",
+    "topic": "Write checkpoints",
+    "status": "internal"
+  },
+  "write_post_init_checkpoint": {
+    "summary": "Run the phase 65535 initialization checkpoint job.",
+    "operation": "If the post-init flag is set, write a full checkpoint named chkpnt_post_init. Otherwise do nothing. The job itself does not initialize the model.",
+    "returns": "0 whether or not a file was written.",
+    "related": ["set_post_init_checkpoint", "write_pre_init_checkpoint", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L291-L296",
+    "topic": "Write checkpoints",
+    "status": "internal"
+  },
+  "write_end_checkpoint": {
+    "summary": "Run the phase 0 shutdown checkpoint job.",
+    "operation": "If the end flag is set, write a full checkpoint named chkpnt_end. Otherwise do nothing. Calling the job does not end the simulation.",
+    "returns": "0 whether or not a file was written.",
+    "related": ["set_end_checkpoint", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L298-L303",
+    "topic": "Write checkpoints",
+    "status": "internal"
+  },
+  "write_checkpoint": {
+    "summary": "Service one-shot checkpoint requests due at the current tic.",
+    "operation": "The scheduled job requires a nonempty time queue. Only an exact match with the earliest tic triggers a write. It removes all requests for that tic, schedules the next one or parks the job at the maximum tic, then writes one full chkpnt_<time> file with six fractional digits. Use checkpoint to request a write instead of calling this job directly.",
+    "returns": "0 even if the time does not match or the write fails.",
+    "related": ["checkpoint", "find_write_checkpoint_jobs", "safestore_checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L254-L282",
+    "topic": "Write checkpoints",
+    "status": "internal"
+  },
+  "safestore_checkpoint": {
+    "summary": "Refresh the rolling checkpoint and update the writer schedule.",
+    "operation": "When enabled, the job overwrites chkpnt_safestore with a full checkpoint, suppresses the normal dump message and adds one period to the previous due time. When disabled it neither writes nor advances. In either case it copies the resulting time back to the scheduled job if available.",
+    "returns": "0, without reporting write failures.",
+    "related": ["set_safestore_time", "set_safestore_enabled", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L305-L317",
+    "topic": "Write checkpoints",
+    "status": "internal"
+  },
+  "write_s_job_execution": {
+    "summary": "Append checkpoint service queues to the job execution report.",
+    "operation": "Write a CheckPointRestart heading followed by the checkpoint, post_checkpoint, preload_checkpoint and restart queues in that order. A null stream skips the entire section.",
+    "returns": "0, including for a null stream. Stream errors are not propagated.",
+    "related": ["CheckPointRestart", "find_write_checkpoint_jobs"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L394-L407",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_before": {
+    "summary": "Attach before-job instrumentation to three checkpoint service queues.",
+    "operation": "Attach to every current job in checkpoint, preload_checkpoint and restart, but not post_checkpoint. The write path calls the parent object directly for checkpoint jobs, bypassing JobData::call and its hooks. The load path uses JobData::call.",
+    "returns": "The sum of the queue return values, currently 0 even when hooks were attached.",
+    "related": ["instrument_job_after", "instrument_job_remove", "load_checkpoint_job"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L409-L425",
+    "sources": {"Queue insertion": "trick_source/sim_services/ScheduledJobQueue/ScheduledJobQueue.cpp#L475-L486"},
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_after": {
+    "summary": "Attach after-job instrumentation to three checkpoint service queues.",
+    "operation": "Attach to every current job in checkpoint, preload_checkpoint and restart, excluding post_checkpoint. After-job hooks run through JobData::call. The checkpoint write path bypasses that call, so use a post_checkpoint job for work after a dump.",
+    "returns": "The sum of the queue return values, currently 0 even when hooks were attached.",
+    "related": ["instrument_job_before", "instrument_job_remove", "checkpoint"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L427-L442",
+    "sources": {"Queue insertion": "trick_source/sim_services/ScheduledJobQueue/ScheduledJobQueue.cpp#L495-L507"},
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_remove": {
+    "summary": "Detach named instrumentation from checkpoint service jobs.",
+    "operation": "Remove matching entries from both the before and after lists of each job in checkpoint, preload_checkpoint and restart. The post_checkpoint queue is not visited. This does not remove the instrumented jobs themselves.",
+    "returns": "0 even if no hook matched.",
+    "related": ["instrument_job_before", "instrument_job_after"],
+    "source": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L444-L451",
+    "sources": {"Name matching": "trick_source/sim_services/SimObject/JobData.cpp#L154-L171"},
+    "topic": "Framework services",
+    "status": "internal"
+  }
+}

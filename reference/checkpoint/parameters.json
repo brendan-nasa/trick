@@ -1,0 +1,19 @@
+{
+  "data_record_directory": "New simulation output directory to use after reading the checkpoint and before running restart jobs. The setter does not create it.",
+  "file_name": "Name relative to the current output directory. The default empty string selects chkpnt_<time> with six fractional digits.",
+  "fp": "Open output stream for the job execution report, or NULL to skip this section.",
+  "in_cpu_num": "Positive CPU number to request a forked writer, or zero or less to write in process.",
+  "in_job": "Exact instrumentation job name to remove from both before and after lists.",
+  "in_period": "Safestore interval in simulation seconds, a positive whole multiple of the software frame.",
+  "in_time": "Absolute simulation time in seconds for a one-shot full checkpoint, not a delay.",
+  "instrument_job": "Live job descriptor for the instrumentation to attach, not the job being monitored.",
+  "name": "Mutable C++ type-name string, possibly followed by a space and array dimensions.",
+  "obj_list_str": "Comma-separated registered allocation names without surrounding spaces, for example motion. An empty string (the default) selects all.",
+  "objects": "Comma-separated registered allocation names without surrounding spaces, or an empty string for all.",
+  "print_status": "Whether to emit the informational dump message (default true). False does not suppress errors.",
+  "sim_object_name": "Qualified job name prefix, normally trick_cpr.cpr, without the final dot or job name.",
+  "stl_restore_on": "Whether to restore STL containers. Omit to keep the MemoryManager default, initially true.",
+  "var_name": "Trick variable reference, including any member names or array indices, such as motion.position.",
+  "with_stls": "Zero to disable STL restoration or nonzero to enable it for this and subsequent reads using the default.",
+  "yes_no": "True to enable this checkpoint or false to disable it. Integer wrappers treat any nonzero value as true."
+}

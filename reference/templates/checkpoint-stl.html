@@ -1,0 +1,70 @@
+<h2>Automatic checkpointing <small>Model header</small></h2>
+<p>Put the container in a class or struct that the <a href="#memory">memory manager</a>
+knows about, for example a model inside a sim object. With normal checkpoint I/O
+permissions, <code>trick-ICG</code> generates the callbacks. No extra jobs are needed.</p>
+<pre data-language="C++" data-example>#include &lt;vector&gt;
+
+struct Sensor {
+    std::vector&lt;double&gt; raw_data;
+};</pre>
+<p>Use a member by value, not a standalone STL allocation, a pointer to a container
+or a C array of containers. Use copy-assignable elements known to Trick. ICG can
+disable checkpoint I/O for const or inaccessible template arguments and for
+non-public or deleted copy assignment.</p>
+<h2>Supported types</h2>
+<p>Trick supports <code>std::array</code>, <code>vector</code>, <code>list</code>,
+<code>deque</code>, <code>set</code>, <code>multiset</code>, <code>map</code>,
+<code>multimap</code>, <code>pair</code>, <code>stack</code>, <code>queue</code>
+and <code>priority_queue</code>. Use <code>&lt;utility&gt;</code> for <code>std::pair</code>
+and <code>&lt;queue&gt;</code> for both queue types.
+Keep the same <code>std::array</code> extent when saving and restoring.</p>
+<p>The checkpoint helpers do not support <code>std::forward_list</code> or the
+unordered containers <code>std::unordered_map</code>, <code>std::unordered_multimap</code>,
+<code>std::unordered_set</code> and <code>std::unordered_multiset</code>.</p>
+<p>You can nest supported containers directly, for example a vector of vectors.
+A vector of model objects does not save STL members inside those objects.
+Use pointers to separately registered objects instead.</p>
+<h2>Restart</h2>
+<p>By default, Trick restores eligible members before <code>restart</code> jobs.
+Automatic restore can read legacy STL names. Direct calls to <code>restore_stl</code>
+do not retry with legacy names. Use the names from the saved checkpoint.</p>
+<p>Pass zero to <a href="#checkpoint-load_checkpoint">load_checkpoint_stls</a>
+to turn off automatic restore. Explicit jobs still run. The setting persists
+for subsequent loads. Pass a nonzero flag to re-enable automatic restore.</p>
+<h2>Manual jobs <small>trick/checkpoint_stl.hh</small></h2>
+<p>For custom handling, exclude the member from automatic checkpoint I/O.
+This example uses one recorder and a full <a href="#checkpoint">checkpoint</a>.
+Selecting just the recorder can omit the separately allocated array.
+Choose unique, stable names per instance. Direct calls use the two strings as
+given, so use simple identifiers rather than dotted paths.</p>
+<pre data-language="C++" data-example>#include "trick/checkpoint_stl.hh"
+#include &lt;list&gt;
+
+struct Recorder {
+    std::list&lt;double&gt; samples; // trick_chkpnt_io(**)
+
+    void save()    { checkpoint_stl(samples, "recorder", "samples"); }
+    void cleanup() { delete_stl(samples, "recorder", "samples"); }
+    void restore() {
+        samples.clear();
+        restore_stl(samples, "recorder", "samples");
+    }
+};</pre>
+<p>For a <code>Recorder recorder;</code> member, put these jobs in the sim object
+constructor in <code>S_define</code>:</p>
+<pre data-language="S_define">("checkpoint")      recorder.save();
+("post_checkpoint") recorder.cleanup();
+("restart")         recorder.restore();</pre>
+<p><code>checkpoint_stl</code> stages <code>recorder_samples</code> before the write.
+<code>delete_stl</code> removes the temporary allocation, not the live list.
+It does not recursively delete nested arrays. On load, <code>restore_stl</code>
+rebuilds the list and deletes the saved array. An empty list produces no array;
+a missing array leaves the destination unchanged, hence the explicit clear.
+A zero return does not prove that data was saved or found.</p>
+<h2>Template declarations <small>C++</small></h2>
+{% for name, signatures in page.templates.items() %}
+<details>
+  <summary><code>{{ name }}</code> <small>{{ signatures|length }} overloads</small></summary>
+  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+</details>
+{% endfor %}

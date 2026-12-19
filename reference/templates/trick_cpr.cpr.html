@@ -1,0 +1,23 @@
+<p>Use <code>trick_cpr.cpr</code> rather than creating another controller.
+Defining <code>TRICK_NO_CHECKPOINT_RESTART</code> omits it from the default system.</p>
+<h2>Save selected objects</h2>
+<dl class="syntax">
+  <dt>S_define</dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
+  <dt>C or C++</dt><dd><pre data-language="C/C++" data-example>#include "trick/CheckPointRestart_c_intf.hh"
+void save_motion(void) {
+    checkpoint_objects("motion_only", "motion");
+}</pre></dd>
+  <dt>Python</dt><dd><pre data-language="Python" data-example>trick_cpr.cpr.checkpoint("motion_only", True, "motion")</pre></dd>
+</dl>
+<h2>Choose a call</h2>
+<p>In Python, <a href="#checkpoint-checkpoint">trick.checkpoint</a> also accepts
+an absolute simulation time. <a href="#checkpoint-load_checkpoint">trick.load_checkpoint</a>
+accepts a new output directory, an STL restore flag or both. The corresponding C
+functions <code>checkpoint</code> and <code>load_checkpoint</code> take only a filename.</p>
+<p>Use the <a href="#checkpoint/2">scheduling methods</a> rather than assigning fields
+directly so the next write runs at the requested time.</p>
+<h2>Check paths <small>input.py</small></h2>
+<p><a href="#checkpoint-get_output_file">trick.checkpoint_get_output_file()</a>
+returns the path of the last attempted write.
+<a href="#checkpoint-get_load_file">trick.checkpoint_get_load_file()</a>
+returns the pending input path or an empty string. Neither confirms success.</p>

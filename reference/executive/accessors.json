@@ -1,0 +1,676 @@
+{
+  "get_sim_time": {
+    "summary": "Read the calling thread's simulation time in seconds.",
+    "operation": "Trick divides the thread's current tic count by the number of tics per second. A single-thread run uses the main thread's clock; if no thread matches in a multithreaded run, Trick uses the Executive clock.",
+    "returns": "Simulation seconds, including fractional seconds.",
+    "example": "remaining = 60.0 - trick_sys.sched.get_sim_time()",
+    "related": ["get_time_tics", "get_time_tic_value", "set_time"],
+    "source": "trick_source/sim_services/Executive/Executive_get_sim_time.cpp#L6-L27",
+    "topic": "Time and frames"
+  },
+  "get_time_tics": {
+    "summary": "Read simulation time as an integer count of tics.",
+    "operation": "Use this count for exact comparisons without converting through floating-point seconds. Trick reads the sole thread's clock or the matching caller's clock, falling back to the Executive clock if neither is available.",
+    "returns": "Current simulation time in tics.",
+    "example": "now = trick_sys.sched.get_time_tics()\nwhole_seconds, extra_tics = divmod(now, trick_sys.sched.get_time_tic_value())",
+    "related": ["get_sim_time", "get_time_tic_value", "set_time_tics"],
+    "source": "trick_source/sim_services/Executive/Executive_get_sim_time.cpp#L29-L50",
+    "topic": "Time and frames"
+  },
+  "set_time": {
+    "summary": "Set the simulation clock in seconds.",
+    "operation": "Trick converts the absolute time to whole tics, discarding any fractional tic, and updates the Executive and all thread clocks. It recalculates job start and next call times rather than running the intervening jobs.",
+    "returns": "0 after resetting job times.",
+    "example": "trick_sys.sched.set_time(120.0)",
+    "related": ["get_sim_time", "set_time_tics", "set_terminate_time"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L387-L394",
+    "topic": "Time and frames"
+  },
+  "set_time_tics": {
+    "summary": "Set the Executive clock directly in tics.",
+    "operation": "Trick replaces the absolute tic count and recalculates job call times. Unlike set_time, this does not update the thread clocks, so a thread can still report its previous time.",
+    "returns": "0 after resetting job times.",
+    "related": ["set_time", "get_time_tics", "get_time_tic_value"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L396-L400",
+    "topic": "Time and frames"
+  },
+  "get_time_tic_value": {
+    "summary": "Read the number of simulation tics per second.",
+    "operation": "Divide a tic count by this rate to convert it to seconds. The default rate is 1,000,000 tics per second, or one microsecond per tic.",
+    "returns": "The current integer rate in tics per second.",
+    "example": "seconds_per_tic = 1.0 / trick_sys.sched.get_time_tic_value()",
+    "related": ["set_time_tic_value", "get_old_time_tic_value", "get_time_tics"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L274-L276",
+    "topic": "Time and frames"
+  },
+  "get_old_time_tic_value": {
+    "summary": "Read the previous simulation clock rate.",
+    "operation": "Use this rate in an exec_time_tic_changed job to interpret counts saved before the most recent rate change. It starts at the default rate of 1,000,000 tics per second.",
+    "returns": "Tics per second before the last call to set_time_tic_value.",
+    "related": ["get_time_tic_value", "set_time_tic_value"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L202-L204",
+    "topic": "Time and frames"
+  },
+  "set_time_tic_value": {
+    "meanings": {"in_tics": "New number of tics per simulation second."},
+    "summary": "Set the number of simulation tics per second.",
+    "caution": "Changing the rate during run or freeze leaves the next frame boundaries at the old tic counts. Existing stop and freeze times lose fractional seconds, and queued checkpoint times are not rescaled.",
+    "operation": "Choose a positive integer rate in the input file. Trick rescales the clock, frame lengths and job timing, then runs exec_time_tic_changed jobs before updating thread cycles. A failed notification stops the update without undoing earlier changes.",
+    "returns": "0 on completion or the first nonzero return code from a time-change job.",
+    "example": "trick_sys.sched.set_time_tic_value(100000000)",
+    "related": ["get_time_tic_value", "get_old_time_tic_value", "check_all_job_cycle_times"],
+    "source": "trick_source/sim_services/Executive/Executive_set_time_tic_value.cpp#L10-L70",
+    "sources": {
+      "First software frame": "trick_source/sim_services/Executive/Executive_init.cpp#L50-L53",
+      "First freeze frame": "trick_source/sim_services/Executive/Executive_init_freeze_scheduled.cpp#L6-L9",
+      "Timed checkpoint queue": "trick_source/sim_services/CheckPointRestart/CheckPointRestart.cpp#L115-L134"
+    },
+    "topic": "Time and frames"
+  },
+  "set_software_frame": {
+    "topic": "Time and frames",
+    "summary": "Set the duration of a software frame in seconds.",
+    "operation": "The initial frame is 1.0 second. The Executive truncates in_frame × time_tic_value to an integer number of tics and resets the next boundary relative to the simulation start time. This sets the cadence of top_of_frame and end_of_frame jobs. It neither changes individual scheduled job cycles nor enables real-time execution.",
+    "returns": "The method returns 0.",
+    "example": "# 100 frames per second of simulation time\ntrick_sys.sched.set_software_frame(0.01)",
+    "related": ["get_software_frame", "get_software_frame_tics", "set_time_tic_value", "set_freeze_frame"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L370-L375",
+    "sources": {
+      "Default": "trick_source/sim_services/Executive/Executive.cpp#L51",
+      "Ball example": "trick_sims/Ball/SIM_ball_L2/Modified_data/realtime.py#L4"
+    }
+  },
+  "get_software_frame": {
+    "summary": "Read the configured software frame length in seconds.",
+    "operation": "This is the interval between successive software frame boundaries, not the time step of any one job. It defaults to one second and retains the requested value before conversion to tics.",
+    "returns": "Software frame duration in seconds.",
+    "example": "frames_per_second = 1.0 / trick_sys.sched.get_software_frame()",
+    "related": ["set_software_frame", "get_software_frame_tics", "get_frame_count"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L229-L231",
+    "topic": "Time and frames"
+  },
+  "get_software_frame_tics": {
+    "summary": "Read the software frame length used by the scheduler.",
+    "operation": "Trick multiplies the requested seconds by the clock rate and discards any fractional tic. Use this count to check the actual spacing of software frame boundaries.",
+    "returns": "Whole tics per software frame.",
+    "example": "frame_tics = trick_sys.sched.get_software_frame_tics()\nassert frame_tics > 0",
+    "related": ["get_software_frame", "set_software_frame", "get_time_tic_value"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L233-L235",
+    "topic": "Time and frames"
+  },
+  "get_frame_count": {
+    "summary": "Read the number of software frames started.",
+    "operation": "The counter starts at zero and advances after the top_of_frame jobs, before scheduled jobs run. Freeze frames have a separate counter.",
+    "returns": "The current software frame count.",
+    "example": "print('Frame', trick_sys.sched.get_frame_count(), 'at', trick_sys.sched.get_sim_time())",
+    "related": ["get_software_frame", "get_freeze_frame_count"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L237-L239",
+    "topic": "Time and frames"
+  },
+  "get_freeze_frame": {
+    "summary": "Read the configured freeze frame length in seconds.",
+    "operation": "This interval controls how far the freeze clock advances between passes through the freeze jobs. It defaults to one second and is independent of the run-mode software frame.",
+    "returns": "Requested seconds per freeze frame.",
+    "example": "print('Freeze frame (s):', trick_sys.sched.get_freeze_frame())",
+    "related": ["set_freeze_frame", "get_freeze_frame_tics", "get_software_frame"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L186-L188",
+    "topic": "Time and frames"
+  },
+  "set_freeze_frame": {
+    "summary": "Set the interval between freeze job passes in seconds.",
+    "operation": "Trick stores the requested duration and converts it to whole tics, discarding any fractional tic. Choose a duration of at least one tic so the freeze clock can advance while simulation time is held.",
+    "returns": "0; the duration is not validated.",
+    "example": "trick_sys.sched.set_freeze_frame(0.1)",
+    "related": ["get_freeze_frame", "get_freeze_frame_tics", "set_software_frame"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L359-L363",
+    "topic": "Time and frames"
+  },
+  "get_freeze_frame_tics": {
+    "summary": "Read the freeze frame length in whole tics.",
+    "operation": "The freeze loop advances each frame boundary by this count. A requested duration shorter than one tic converts to zero.",
+    "returns": "Tics per freeze frame at the current clock rate.",
+    "example": "assert trick_sys.sched.get_freeze_frame_tics() > 0",
+    "related": ["get_freeze_frame", "set_freeze_frame", "get_freeze_time_tics"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L190-L192",
+    "topic": "Time and frames"
+  },
+  "get_freeze_frame_count": {
+    "summary": "Read the number of freeze frame boundaries reached.",
+    "operation": "The default freeze initialization resets this count to zero on each entry into freeze. The freeze loop increments it after processing freeze_scheduled jobs and before calling freeze jobs.",
+    "returns": "Freeze frames counted since the last freeze initialization.",
+    "related": ["get_freeze_time_tics", "get_frame_count", "init_freeze_scheduled"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L241-L243",
+    "topic": "Time and frames"
+  },
+  "get_freeze_time_tics": {
+    "summary": "Read the freeze scheduler's clock in tics.",
+    "operation": "The default freeze initialization resets this clock to zero. It advances to scheduled freeze jobs and frame boundaries while the simulation clock stays fixed.",
+    "returns": "The freeze clock's current tic count, not elapsed wall time.",
+    "example": "freeze_seconds = trick_sys.sched.get_freeze_time_tics() / trick_sys.sched.get_time_tic_value()",
+    "related": ["get_freeze_frame_count", "get_freeze_frame_tics", "get_time_tics"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L278-L280",
+    "topic": "Time and frames"
+  },
+  "get_mode": {
+    "summary": "Read the Executive's current simulation mode.",
+    "operation": "Use the mode to tell what the simulation is doing now. A pending request to run, freeze or exit can differ from the active mode until the scheduler processes it.",
+    "returns": "The current SIM_MODE value, such as Initialization, Run, Freeze or ExitMode.",
+    "example": "print('Mode:', trick_sys.sched.get_mode(), 'command:', trick_sys.sched.get_exec_command())",
+    "related": ["get_exec_command", "run", "freeze"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L194-L196",
+    "topic": "Run control"
+  },
+  "get_exec_command": {
+    "summary": "Read the command waiting for the Executive.",
+    "operation": "Reading the command does not consume it or change the current mode. A future scheduled freeze is not a pending command until it comes due.",
+    "returns": "NoCmd, FreezeCmd, RunCmd or ExitCmd.",
+    "related": ["set_exec_command", "get_mode", "get_freeze_command"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L170-L172",
+    "topic": "Run control"
+  },
+  "set_exec_command": {
+    "summary": "Replace the Executive's pending command.",
+    "operation": "The scheduler checks this single command rather than a queue of requests. Setting it does not immediately switch modes; use run, freeze or stop for normal simulation control.",
+    "returns": "0 after storing the command.",
+    "related": ["get_exec_command", "run", "freeze", "stop"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L339-L342",
+    "topic": "Run control"
+  },
+  "get_enable_freeze": {
+    "summary": "Check whether Ctrl-C toggles run and freeze.",
+    "operation": "This flag controls the response to Ctrl-C, not whether the simulation can freeze on command. It defaults to false.",
+    "returns": "True for run/freeze control or false for shutdown.",
+    "example": "if not trick_sys.sched.get_enable_freeze():\n    print('Ctrl-C requests shutdown')",
+    "related": ["set_enable_freeze", "get_freeze_command", "get_mode"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L174-L176",
+    "topic": "Run control"
+  },
+  "set_enable_freeze": {
+    "summary": "Choose whether Ctrl-C toggles run and freeze.",
+    "operation": "When enabled, Ctrl-C requests a freeze while running and a run otherwise. When disabled, the first Ctrl-C requests an orderly shutdown and a second forces an immediate exit.",
+    "returns": "0 after storing the setting.",
+    "example": "trick_sys.sched.set_enable_freeze(True)",
+    "related": ["get_enable_freeze", "set_freeze_command", "freeze"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L344-L347",
+    "topic": "Run control"
+  },
+  "get_freeze_command": {
+    "summary": "Check whether the simulation is configured to start frozen.",
+    "operation": "The Executive checks this flag when it enters the scheduling loop. It does not track subsequent transitions into or out of freeze.",
+    "returns": "True if startup freeze was requested, false otherwise.",
+    "example": "if trick_sys.sched.get_freeze_command():\n    print('Waiting for a run command after initialization')",
+    "related": ["set_freeze_command", "get_mode", "get_exec_command"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L178-L180",
+    "topic": "Run control"
+  },
+  "set_freeze_command": {
+    "summary": "Choose whether to start the simulation in freeze.",
+    "operation": "Set this flag in the input file to request a freeze after initialization, before normal scheduling begins. To pause an already running simulation, use freeze instead.",
+    "returns": "0 after storing the startup flag.",
+    "example": "trick_sys.sched.set_enable_freeze(True)\ntrick_sys.sched.set_freeze_command(True)",
+    "related": ["get_freeze_command", "set_enable_freeze", "freeze", "run"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L349-L352",
+    "topic": "Run control"
+  },
+  "get_freeze_on_frame_boundary": {
+    "summary": "Check whether scheduled freezes wait for a frame boundary.",
+    "operation": "This policy applies to requests with a specified simulation time. It does not report whether a freeze is pending.",
+    "returns": "True to defer until the end of a software frame, false to process freezes when due.",
+    "related": ["set_freeze_on_frame_boundary", "freeze", "get_software_frame"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L182-L184",
+    "topic": "Run control"
+  },
+  "set_freeze_on_frame_boundary": {
+    "summary": "Choose when scheduled freezes take effect.",
+    "operation": "Enable this to defer a timed freeze until the first software frame boundary at or after the requested time. Disable it to allow the scheduler to freeze mid-frame.",
+    "returns": "0 after storing the policy.",
+    "example": "trick_sys.sched.set_software_frame(0.1)\ntrick_sys.sched.set_freeze_on_frame_boundary(True)\ntrick_sys.sched.freeze(1.05)",
+    "related": ["get_freeze_on_frame_boundary", "freeze", "set_software_frame"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L354-L357",
+    "topic": "Run control"
+  },
+  "get_terminate_time": {
+    "summary": "Read the scheduled stop time in whole simulation seconds.",
+    "operation": "The Executive divides two integers before returning a floating-point value, so a stop at 2.75 seconds reads back as 2.0. With no stop scheduled, the default is a very large time near the tic counter's limit.",
+    "returns": "Absolute stop time in seconds with the fractional part discarded.",
+    "example": "print('Stop time (whole seconds):', trick_sys.sched.get_terminate_time())",
+    "related": ["set_terminate_time", "get_sim_time", "stop"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L270-L272",
+    "topic": "Run control"
+  },
+  "set_terminate_time": {
+    "summary": "Schedule shutdown at an absolute simulation time.",
+    "operation": "Supply seconds from the simulation time origin, not a delay from now. Trick replaces the previous stop time and discards only fractional tics, even though get_terminate_time reports whole seconds.",
+    "returns": "0 after storing the stop time.",
+    "example": "trick_sys.sched.set_terminate_time(trick_sys.sched.get_sim_time() + 30.0)",
+    "related": ["get_terminate_time", "get_sim_time", "stop"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L382-L385",
+    "topic": "Run control"
+  },
+  "get_freeze_job": {
+    "summary": "Locate the scheduler job that handles timed freezes.",
+    "operation": "During default_data, Trick appends .sched_freeze_to_exec_command to the supplied scheduler name and saves the matching job. It sets the next call to the maximum tic count until a freeze is scheduled.",
+    "returns": "0 on success; a missing job terminates the simulation with code -1.",
+    "related": ["get_job", "sched_freeze_to_exec_command", "freeze"],
+    "source": "trick_source/sim_services/Executive/Executive_freeze.cpp#L11-L20",
+    "topic": "Run control",
+    "status": "internal"
+  },
+  "get_all_jobs_vector": {
+    "summary": "Collect pointers to all registered jobs.",
+    "operation": "Trick replaces the contents of the supplied vector with a copy of its job list. The pointers refer to the original job records, not independent copies.",
+    "returns": "0 after filling the vector.",
+    "related": ["get_job", "get_curr_job", "get_sim_objects"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L153-L156",
+    "topic": "Jobs and objects"
+  },
+  "get_job": {
+    "summary": "Find a job by its registered name and instance.",
+    "operation": "Use the full job name, including the simulation object. Instances count from one among jobs with that exact name; omitting the instance selects the first match.",
+    "returns": "A pointer to the matching job, or null if the name or instance is absent.",
+    "example": "job = trick_sys.sched.get_job('ball1.ball_control', 1)\nif job is not None:\n    print(job.cycle)",
+    "related": ["get_job_cycle", "set_job_cycle", "set_job_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_get_job.cpp#L6-L28",
+    "topic": "Jobs and objects"
+  },
+  "get_curr_job": {
+    "summary": "Identify the job running on the calling thread.",
+    "operation": "Trick uses the main scheduler's current job for thread zero or an unrecognized caller. A recognized child thread supplies its own current job.",
+    "returns": "The current job pointer, which can be null outside a job call.",
+    "example": "job = trick_sys.sched.get_curr_job()\nif job is not None:\n    print(job.name)",
+    "related": ["get_job", "get_job_cycle", "get_process_id"],
+    "source": "trick_source/sim_services/Executive/Executive_get_curr_job.cpp#L6-L16",
+    "topic": "Jobs and objects"
+  },
+  "get_job_cycle": {
+    "summary": "Read a job's configured cycle in seconds.",
+    "operation": "A name selects the first job with that exact name. Pass an empty string only from a running job to read its own cycle, since Trick assumes a current job exists.",
+    "returns": "The job cycle in seconds, or 0.0 if the named job is not found.",
+    "example": "cycle = trick_sys.sched.get_job_cycle('ball1.ball_control')\nif cycle > 0:\n    print('Control rate (Hz):', 1.0 / cycle)",
+    "related": ["set_job_cycle", "get_job", "get_curr_job"],
+    "source": "trick_source/sim_services/Executive/Executive_get_job_cycle.cpp#L6-L20",
+    "topic": "Jobs and objects"
+  },
+  "set_job_cycle": {
+    "summary": "Change the period of a job or group of tagged jobs.",
+    "operation": "Trick tries the named job and one-based instance first, then applies the change to every job with a matching tag if that lookup fails. Choose a positive period in seconds that spans at least one tic. Trick rounds the period to whole tics and realigns future calls to the next multiple of the new period.",
+    "returns": "0 on success, -1 for a negative period or -2 if neither a job nor a tag matches.",
+    "example": "trick_sys.sched.set_job_cycle('ball1.ball_control', 1, 0.02)",
+    "related": ["get_job_cycle", "set_job_onoff", "get_time_tic_value"],
+    "source": "trick_source/sim_services/Executive/Executive_set_job_cycle.cpp#L8-L42",
+    "topic": "Jobs and objects"
+  },
+  "set_job_onoff": {
+    "summary": "Enable or disable a job or group of tagged jobs.",
+    "operation": "A nonzero value enables the named job instance and zero disables it. If the name and one-based instance do not identify a job, Trick changes every job with that tag instead.",
+    "returns": "0 on success or -1 with a warning if neither a job nor a tag matches.",
+    "example": "trick_sys.sched.set_job_onoff('ball1.ball_control', 1, False)",
+    "related": ["get_job", "set_job_cycle", "set_sim_object_jobs_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_set_job_onoff.cpp#L8-L38",
+    "topic": "Jobs and objects"
+  },
+  "get_scheduled_start_index": {
+    "summary": "Read the first scheduled job class ID.",
+    "operation": "Trick assigns scheduled classes consecutive IDs starting at this value. Compare a job's class ID against this threshold, not its position in a job queue.",
+    "returns": "The scheduled class base ID, initialized to 1000.",
+    "related": ["add_scheduled_job_class", "get_job"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L210-L212",
+    "topic": "Jobs and objects"
+  },
+  "get_sim_objects": {
+    "summary": "Collect pointers to all registered simulation objects.",
+    "operation": "Trick replaces the supplied vector with its current list of object pointers. Changing the vector does not change the registry, but the pointers still refer to live objects.",
+    "returns": "0 after filling the vector.",
+    "related": ["get_sim_object_by_name", "get_all_jobs_vector"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L214-L217",
+    "topic": "Jobs and objects"
+  },
+  "get_sim_object_by_name": {
+    "summary": "Find a simulation object by its instance name.",
+    "operation": "Trick searches registered objects in order and stops at the first exact name match. Use the instance name from S_define, not the object's class name.",
+    "returns": "The matching object pointer, or null if no object matches.",
+    "example": "if trick_sys.sched.get_sim_object_by_name('ball1') is not None:\n    print('ball1 is registered')",
+    "related": ["get_sim_objects", "get_sim_object_onoff", "set_sim_object_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L219-L227",
+    "topic": "Jobs and objects"
+  },
+  "get_sim_object_onoff": {
+    "summary": "Check whether a named simulation object is enabled.",
+    "operation": "Trick checks the object's own disabled flag, not the state of its individual jobs. Test explicitly for 1 because a failed lookup also returns a nonzero value.",
+    "returns": "1 if enabled, 0 if disabled or -1 if the object is not registered.",
+    "example": "if trick_sys.sched.get_sim_object_onoff('ball1') == 1:\n    print('ball1 is enabled')",
+    "related": ["set_sim_object_onoff", "set_sim_object_jobs_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_set_simobject_onoff.cpp#L53-L61",
+    "topic": "Jobs and objects"
+  },
+  "set_sim_object_onoff": {
+    "summary": "Disable an object or restore its saved job states.",
+    "operation": "Passing zero marks the object disabled, saves each job's current state and disables all its jobs. A nonzero value marks the object enabled, restores saved states, enables jobs without a saved state and clears the saved list. Disabling twice overwrites the original states.",
+    "returns": "0 on success or -1 if the object is not registered.",
+    "example": "if trick_sys.sched.get_sim_object_onoff('ball1') == 1:\n    trick_sys.sched.set_sim_object_onoff('ball1', False)",
+    "related": ["get_sim_object_onoff", "set_sim_object_jobs_onoff", "set_job_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_set_simobject_onoff.cpp#L23-L51",
+    "topic": "Jobs and objects"
+  },
+  "set_sim_object_jobs_onoff": {
+    "summary": "Enable or disable every job on a simulation object.",
+    "operation": "Zero disables all jobs and a nonzero value enables all jobs, including ones disabled individually. This does not change the object's own enabled flag or save and restore job states.",
+    "returns": "0 on success or -1 if the object is not registered.",
+    "example": "trick_sys.sched.set_sim_object_jobs_onoff('ball1', True)",
+    "related": ["set_sim_object_onoff", "get_sim_object_onoff", "set_job_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_set_simobject_onoff.cpp#L6-L20",
+    "topic": "Jobs and objects"
+  },
+  "get_num_threads": {
+    "summary": "Count the Executive's configured threads.",
+    "operation": "The count includes the main thread at index zero and any disabled child threads. It is not a count of operating system threads currently running.",
+    "returns": "Number of thread entries, or zero if none have been registered.",
+    "example": "for child in range(1, trick_sys.sched.get_num_threads()):\n    print(child, trick_sys.sched.get_thread_amf_cycle_time(child))",
+    "related": ["get_thread", "get_process_id", "set_thread_enabled"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L198-L200",
+    "topic": "Threads"
+  },
+  "get_process_id": {
+    "summary": "Find the calling thread's Executive index.",
+    "operation": "In a multithreaded simulation, Trick compares the caller's POSIX thread ID with registered thread IDs. The result is a Trick thread index, not an operating system process ID.",
+    "returns": "The matching index, or 0 for the main thread, a single-thread run or an unrecognized caller.",
+    "example": "print('Trick thread:', trick_sys.sched.get_process_id())",
+    "related": ["get_pthread_id", "get_thread", "get_curr_job"],
+    "source": "trick_source/sim_services/Executive/Executive_get_process_id.cpp#L6-L22",
+    "topic": "Threads"
+  },
+  "get_pthread_id": {
+    "summary": "Look up the POSIX thread ID for a Trick thread.",
+    "operation": "Supply a zero-based Executive index, with zero identifying the main thread. A child may not have a POSIX ID yet during initialization.",
+    "returns": "The stored pthread ID, or 0 for an out-of-range index.",
+    "related": ["get_process_id", "get_thread", "create_threads"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L252-L257",
+    "topic": "Threads"
+  },
+  "get_thread": {
+    "summary": "Look up a scheduler thread by index.",
+    "operation": "Index zero selects the main thread and positive indices select children. The returned object is the live thread record, not a snapshot.",
+    "returns": "The thread pointer, or null if the index is out of range.",
+    "example": "child = trick_sys.sched.get_thread(1)\nif child is not None:\n    print(child.get_name())",
+    "related": ["get_num_threads", "get_process_id", "set_thread_enabled"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L245-L250",
+    "topic": "Threads"
+  },
+  "set_thread_enabled": {
+    "summary": "Enable or disable scheduling for a child thread.",
+    "operation": "The scheduler checks this flag each time it decides whether to dispatch work to the child. Disabling a child does not prevent creation of its OS thread, interrupt work already in progress or change individual job flags.",
+    "returns": "0 on success or -2 for the main thread or a missing child.",
+    "example": "if trick_sys.sched.get_num_threads() > 1:\n    trick_sys.sched.set_thread_enabled(1, False)",
+    "related": ["get_thread", "get_num_threads", "set_job_onoff"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_enabled.cpp#L13-L24",
+    "sources": {
+      "Child dispatch": "trick_source/sim_services/Executive/Executive_isThreadReadyToRun.cpp#L11-L37",
+      "Thread creation": "trick_source/sim_services/Executive/Executive_create_threads.cpp#L14-L22"
+    },
+    "topic": "Threads"
+  },
+  "set_thread_process_type": {
+    "summary": "Choose how a child thread synchronizes with the scheduler.",
+    "operation": "Scheduled children finish before simulation time advances, while asynchronous children may continue running. An asynchronous must-finish (AMF) child must finish by its next cycle boundary, so configure a positive cycle for it.",
+    "returns": "0 on success, -1 for an invalid process type or -2 for the main thread or a missing child.",
+    "example": "trick_sys.sched.set_thread_process_type(1, trick.PROCESS_TYPE_AMF_CHILD)\ntrick_sys.sched.set_thread_amf_cycle_time(1, 0.05)",
+    "related": ["set_thread_amf_cycle_time", "set_thread_async_wait", "set_thread_enabled"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_process_type.cpp#L7-L25",
+    "topic": "Threads"
+  },
+  "get_thread_amf_cycle_time": {
+    "summary": "Read a thread's configured asynchronous cycle in seconds.",
+    "operation": "Trick reads the stored interval regardless of the thread's process type. It starts at zero and retains the requested seconds before conversion to tics.",
+    "returns": "Cycle time in seconds, or -1.0 for an out-of-range index.",
+    "example": "print('Child 1 cycle (s):', trick_sys.sched.get_thread_amf_cycle_time(1))",
+    "related": ["set_thread_amf_cycle_time", "set_thread_process_type"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L263-L268",
+    "topic": "Threads"
+  },
+  "set_thread_amf_cycle_time": {
+    "summary": "Set an asynchronous child thread's cycle in seconds.",
+    "operation": "Trick converts the interval to tics by truncation without changing the thread's process type. An asynchronous must-finish child needs at least one tic per cycle. For an ordinary asynchronous child, zero allows another start as soon as the previous work finishes and the scheduler checks again.",
+    "returns": "0 after storing the interval or -2 for the main thread or a missing child.",
+    "example": "trick_sys.sched.set_thread_process_type(1, trick.PROCESS_TYPE_ASYNC_CHILD)\ntrick_sys.sched.set_thread_amf_cycle_time(1, 0.1)",
+    "related": ["get_thread_amf_cycle_time", "set_thread_process_type", "get_time_tic_value"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_amf_cycle_time.cpp#L7-L25",
+    "topic": "Threads"
+  },
+  "set_thread_async_wait": {
+    "summary": "Choose whether shutdown waits for a child thread to finish.",
+    "operation": "Enable this for an asynchronous or asynchronous must-finish child whose work must finish before shutdown jobs run. The default is false; this flag does not change synchronization during normal execution.",
+    "returns": "0 on success or -2 for the main thread or a missing child.",
+    "example": "trick_sys.sched.set_thread_async_wait(1, True)",
+    "related": ["set_thread_process_type", "shutdown"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_async_wait.cpp#L7-L25",
+    "sources": {
+      "Shutdown wait": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L54-L65"
+    },
+    "topic": "Threads"
+  },
+  "set_thread_rt_semaphores": {
+    "summary": "Replace the obsolete semaphore setting with a thread trigger.",
+    "operation": "This call only issues a deprecation warning and ignores both arguments. Select the trigger through the thread's trigger_container using setThreadTrigger instead.",
+    "returns": "Always -1; no setting changes.",
+    "related": ["get_thread"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_rt_semaphore.cpp#L5-L11",
+    "topic": "Threads",
+    "status": "deprecated"
+  },
+  "set_thread_priority": {
+    "summary": "Request a real-time scheduling priority for a thread.",
+    "operation": "Configure the request before thread startup, using thread zero for the main thread. Priority 1 is highest, larger numbers request lower priorities and zero skips the real-time request. The operating system may deny the request when Trick applies it.",
+    "returns": "0 if the request was stored or -2 for an unknown thread.",
+    "example": "trick_sys.sched.set_thread_priority(0, 1)",
+    "related": ["set_thread_cpu_affinity", "get_num_threads", "create_threads"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_priority.cpp#L4-L19",
+    "topic": "Threads"
+  },
+  "set_thread_cpu_affinity": {
+    "summary": "Add a CPU to a thread's requested affinity mask.",
+    "operation": "On Linux, specify a zero-based CPU number before thread startup; repeated calls add CPUs rather than replacing the mask. Thread zero is the main thread. An out-of-range CPU on Linux or any assignment on macOS produces a warning.",
+    "returns": "-2 for an unknown thread, otherwise 0 even if the CPU request was rejected.",
+    "example": "trick_sys.sched.set_thread_cpu_affinity(0, 0)",
+    "related": ["set_thread_priority", "get_num_threads", "create_threads"],
+    "source": "trick_source/sim_services/Executive/Executive_set_thread_cpu_affinity.cpp#L4-L18",
+    "topic": "Threads"
+  },
+  "get_rt_nap": {
+    "summary": "Check whether the Executive yields while waiting for threads.",
+    "operation": "This flag controls waits for child completion and job dependencies. It defaults to true and does not indicate whether the simulation is running in real time.",
+    "returns": "True for yielding waits, false for busy waits.",
+    "related": ["set_rt_nap", "set_thread_priority"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L206-L208",
+    "topic": "Threads"
+  },
+  "set_rt_nap": {
+    "summary": "Choose whether the Executive yields during synchronization waits.",
+    "operation": "Enable this to give other threads a chance to run while the Executive waits for completion. Disabling it makes the Executive spin instead. Existing child threads keep the setting they copied at creation.",
+    "returns": "0 after updating the Executive flag.",
+    "example": "trick_sys.sched.set_rt_nap(True)",
+    "related": ["get_rt_nap", "set_thread_priority"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L365-L368",
+    "topic": "Threads"
+  },
+  "get_attach_debugger": {
+    "summary": "Check whether Trick requests an interactive debugger on a fault.",
+    "operation": "The flag selects debugger attachment over automatic stack traces for trapped fatal signals. It does not check whether a debugger is installed or already attached.",
+    "returns": "True if debugger attachment is requested; false by default.",
+    "related": ["set_attach_debugger", "get_debugger_command", "get_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L158-L160",
+    "topic": "Diagnostics"
+  },
+  "set_attach_debugger": {
+    "summary": "Choose interactive debugging for trapped faults.",
+    "operation": "When enabled, Trick tries the configured debugger instead of printing an automatic stack trace. On Linux it requests attachment to the simulation; on macOS a trapped crash may require attaching from a separate terminal.",
+    "returns": "0 after storing the setting, without starting a debugger.",
+    "example": "trick_sys.sched.set_attach_debugger(True)",
+    "related": ["get_attach_debugger", "set_debugger_command", "set_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L329-L332",
+    "topic": "Diagnostics"
+  },
+  "get_debugger_command": {
+    "summary": "Read the debugger command configured for fault handling.",
+    "operation": "At construction, Trick checks for /usr/bin/gdb first and then /usr/bin/lldb. The command stays empty if neither is found and no command is supplied.",
+    "returns": "The configured command string, which may be empty.",
+    "example": "print('Debugger:', trick_sys.sched.get_debugger_command() or 'not configured')",
+    "related": ["set_debugger_command", "get_attach_debugger", "get_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L166-L168",
+    "topic": "Diagnostics"
+  },
+  "set_debugger_command": {
+    "summary": "Select the debugger command for trapped faults.",
+    "operation": "Trick stores the command without checking that it exists or enabling interactive debugging. On Linux, the signal handler appends GDB-style arguments for attachment or batch stack traces.",
+    "returns": "0 after storing the command.",
+    "example": "trick_sys.sched.set_debugger_command('/usr/bin/gdb')\ntrick_sys.sched.set_attach_debugger(True)",
+    "related": ["get_debugger_command", "set_attach_debugger", "set_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L334-L337",
+    "topic": "Diagnostics"
+  },
+  "get_stack_trace": {
+    "summary": "Check whether automatic stack traces are requested.",
+    "operation": "This flag defaults to true. Interactive debugger attachment takes precedence, so a true value does not guarantee a trace.",
+    "returns": "True if automatic stack traces are enabled, false otherwise.",
+    "related": ["set_stack_trace", "get_attach_debugger", "get_debugger_command"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L259-L261",
+    "topic": "Diagnostics"
+  },
+  "set_stack_trace": {
+    "summary": "Enable or disable automatic stack traces on trapped faults.",
+    "operation": "For trapped bus errors, segmentation faults and aborts, Trick needs a configured debugger command and gives interactive attachment priority. Disabling traces does not disable signal handling.",
+    "returns": "0 after storing the setting.",
+    "example": "trick_sys.sched.set_attach_debugger(False)\ntrick_sys.sched.set_stack_trace(True)",
+    "related": ["get_stack_trace", "set_attach_debugger", "set_debugger_command"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L377-L380",
+    "topic": "Diagnostics"
+  },
+  "get_trap_sigbus": {
+    "summary": "Check whether Trick handles bus errors.",
+    "operation": "This reports the last successful SIGBUS handler setting, not whether a bus error has occurred. Trick requests handling by default.",
+    "returns": "True for Trick's SIGBUS handler, false for default handling.",
+    "related": ["set_trap_sigbus", "get_trap_sigsegv"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L282-L284",
+    "topic": "Diagnostics"
+  },
+  "set_trap_sigbus": {
+    "summary": "Choose how the simulation handles bus errors.",
+    "operation": "Enable Trick's fatal signal handler for SIGBUS to report the error and attempt the configured diagnostics before exiting. Disable it to restore the operating system's default action.",
+    "returns": "Always 0; a failed handler change prints an error and leaves the recorded flag unchanged.",
+    "example": "trick_sys.sched.set_trap_sigbus(False)",
+    "related": ["get_trap_sigbus", "set_trap_sigsegv", "set_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L25-L42",
+    "topic": "Diagnostics"
+  },
+  "get_trap_sigfpe": {
+    "summary": "Check whether Trick handles floating-point exceptions.",
+    "operation": "This reports the recorded SIGFPE handler setting, which defaults to false. It does not inspect the processor's floating-point exception mask.",
+    "returns": "True if Trick's SIGFPE handler is enabled, false otherwise.",
+    "related": ["set_trap_sigfpe", "get_attach_debugger"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L286-L288",
+    "topic": "Diagnostics"
+  },
+  "set_trap_sigfpe": {
+    "summary": "Enable or disable floating-point exception trapping.",
+    "operation": "Trick installs its SIGFPE handler when enabled and restores default handling when disabled. On Linux and Apple silicon it also toggles traps for division by zero, invalid operations, overflow and underflow. On macOS it also changes the SIGILL handler.",
+    "returns": "Always 0; signal registration errors are printed and the recorded flag changes only if the SIGFPE registration succeeds.",
+    "example": "trick_sys.sched.set_trap_sigfpe(True)\nassert trick_sys.sched.get_trap_sigfpe()",
+    "related": ["get_trap_sigfpe", "set_attach_debugger", "set_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L52-L96",
+    "topic": "Diagnostics"
+  },
+  "get_trap_sigsegv": {
+    "summary": "Check whether Trick handles segmentation faults.",
+    "operation": "The flag records the last successful SIGSEGV handler setting. Trick requests handling by default.",
+    "returns": "True for Trick's SIGSEGV handler, false for default handling.",
+    "related": ["set_trap_sigsegv", "get_trap_sigbus"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L290-L292",
+    "topic": "Diagnostics"
+  },
+  "set_trap_sigsegv": {
+    "summary": "Choose how the simulation handles segmentation faults.",
+    "operation": "Enable Trick's SIGSEGV handler to report a segmentation fault and attempt the configured diagnostics before exiting. Disable it to restore the operating system's default action.",
+    "returns": "Always 0; a failed handler change prints an error and leaves the recorded flag unchanged.",
+    "example": "trick_sys.sched.set_trap_sigsegv(False)",
+    "related": ["get_trap_sigsegv", "set_trap_sigbus", "set_attach_debugger"],
+    "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L105-L121",
+    "topic": "Diagnostics"
+  },
+  "get_trap_sigabrt": {
+    "summary": "Check whether Trick handles process aborts.",
+    "operation": "The flag records the last successful SIGABRT handler setting. Trick requests handling by default, including for aborts caused by failed assertions.",
+    "returns": "True for Trick's SIGABRT handler, false for default handling.",
+    "related": ["set_trap_sigabrt", "get_stack_trace"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L294-L296",
+    "topic": "Diagnostics"
+  },
+  "set_trap_sigabrt": {
+    "summary": "Choose how the simulation handles process aborts.",
+    "operation": "Enable Trick's SIGABRT handler to report an abort and attempt the configured diagnostics before exiting. Disable it to restore the operating system's default action.",
+    "returns": "Always 0; a failed handler change leaves the flag unchanged and prints an error mislabeled SIGSEGV.",
+    "example": "trick_sys.sched.set_trap_sigabrt(False)",
+    "related": ["get_trap_sigabrt", "set_stack_trace", "set_attach_debugger"],
+    "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L130-L146",
+    "topic": "Diagnostics"
+  },
+  "get_trap_sigchld": {
+    "summary": "Check whether Trick handles child process notifications.",
+    "operation": "The flag reports Trick's SIGCHLD setting, which defaults to false. It concerns operating system child processes, not scheduler threads.",
+    "returns": "True if Trick's child process handler is enabled, false otherwise.",
+    "related": ["set_trap_sigchld"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L298-L300",
+    "topic": "Diagnostics"
+  },
+  "set_trap_sigchld": {
+    "summary": "Choose whether Trick reaps exited child processes.",
+    "operation": "Enabling this installs a SIGCHLD handler that calls wait to collect a child's exit status. Leave it disabled if another part of the simulation needs to collect that status itself.",
+    "returns": "Always 0; a failed handler change prints an error and leaves the recorded flag unchanged.",
+    "example": "trick_sys.sched.set_trap_sigchld(True)",
+    "related": ["get_trap_sigchld"],
+    "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L156-L172",
+    "topic": "Diagnostics"
+  },
+  "get_except_return": {
+    "summary": "Read the return code saved from an Executive exception.",
+    "operation": "The Executive saves the exception's return code when it catches one during initialization, execution or shutdown. Reading it does not clear it.",
+    "returns": "The saved code, initially 0; normal termination can also use 0.",
+    "related": ["init", "loop", "shutdown"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L417-L419",
+    "topic": "Lifecycle"
+  },
+  "get_current_version": {
+    "summary": "Read the Trick version recorded for this simulation build.",
+    "operation": "Generated startup code supplies the version used in S_run_summary. This does not query the Trick installation currently on the search path.",
+    "returns": "The stored version string, or unknown before the build information is supplied.",
+    "example": "print('Built with Trick', trick_sys.sched.get_current_version())",
+    "related": ["set_current_version", "write_s_run_summary"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L162-L164",
+    "topic": "Lifecycle"
+  },
+  "set_current_version": {
+    "summary": "Record the Trick version used to build the simulation.",
+    "operation": "Generated startup code supplies this string for version reporting and S_run_summary. Changing the string does not change the runtime libraries.",
+    "returns": "0 after storing the version.",
+    "related": ["get_current_version", "set_build_date", "set_version_date_tag"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L412-L415",
+    "topic": "Lifecycle",
+    "status": "internal"
+  },
+  "set_build_date": {
+    "summary": "Record the simulation executable's build date.",
+    "operation": "Generated startup code supplies the text shown as the S_main build time in S_run_summary. Trick stores it verbatim without parsing it or changing simulation time.",
+    "returns": "0 after storing the date.",
+    "related": ["set_current_version", "set_version_date_tag", "write_s_run_summary"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L407-L410",
+    "topic": "Lifecycle",
+    "status": "internal"
+  },
+  "set_version_date_tag": {
+    "summary": "Store the combined Trick version and build date tag.",
+    "operation": "Generated startup code supplies a single identification string containing both values. This does not update the separate version and build date fields used by the run summary.",
+    "returns": "0 after storing the tag.",
+    "related": ["set_current_version", "set_build_date"],
+    "source": "trick_source/sim_services/Executive/Executive.cpp#L402-L405",
+    "topic": "Lifecycle",
+    "status": "internal"
+  }
+}

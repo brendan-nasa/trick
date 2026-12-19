@@ -1,0 +1,435 @@
+{
+  "exec_get_attach_debugger": {
+    "target": "get_attach_debugger",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L34-L39",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_current_version": {
+    "target": "get_current_version",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L733-L738",
+    "note": "C borrows the version string; copy it before changing the version. Without an Executive the result is NULL (None in Python)."
+  },
+  "exec_get_debugger_command": {
+    "target": "get_debugger_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L46-L51",
+    "note": "C borrows the command string; copy it before changing the command. Without an Executive the result is NULL (None in Python)."
+  },
+  "exec_get_enable_freeze": {
+    "target": "get_enable_freeze",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L58-L63",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_exec_command": {
+    "target": "get_exec_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L70-L75",
+    "note": "Without an Executive, returns NoCmd just as it does when no command is pending."
+  },
+  "exec_get_frame_count": {
+    "target": "get_frame_count",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L272-L277",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_freeze_frame": {
+    "target": "get_freeze_frame",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L82-L87",
+    "note": "Without an Executive, returns 0.0 rather than the -1 used by the tic getter."
+  },
+  "exec_get_freeze_frame_count": {
+    "target": "get_freeze_frame_count",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L130-L135",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_freeze_command": {
+    "target": "get_freeze_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L94-L99",
+    "note": "Returns 1 for true, 0 for false, or -1 if there is no Executive."
+  },
+  "exec_get_freeze_on_frame_boundary": {
+    "target": "get_freeze_on_frame_boundary",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L106-L111",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_freeze_frame_tics": {
+    "target": "get_freeze_frame_tics",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L118-L123",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_freeze_time_tics": {
+    "target": "get_freeze_time_tics",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L338-L343",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_job_cycle": {
+    "target": "get_job_cycle",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L142-L157",
+    "note": "A NULL or empty name requires an active job and reads its cycle. Returns 0.0 for an unknown name or -1.0 without an Executive."
+  },
+  "exec_get_mode": {
+    "target": "get_mode",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L164-L169",
+    "note": "Without an Executive, returns Initialization rather than a distinct error code."
+  },
+  "exec_get_num_threads": {
+    "target": "get_num_threads",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L176-L181",
+    "note": "Without an Executive, -1 converts to UINT_MAX. Check for this value before using the count."
+  },
+  "exec_get_old_time_tic_value": {
+    "target": "get_old_time_tic_value",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L188-L193",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_process_id": {
+    "target": "get_process_id",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L200-L205",
+    "note": "Without an Executive, -1 converts to UINT_MAX. This differs from the 0 returned for an unrecognized thread."
+  },
+  "exec_get_rt_nap": {
+    "target": "get_rt_nap",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L212-L217",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_scheduled_start_index": {
+    "target": "get_scheduled_start_index",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L224-L229",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_sim_time": {
+    "target": "get_sim_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L236-L241",
+    "note": "Returns -1.0 if there is no Executive."
+  },
+  "exec_get_software_frame": {
+    "target": "get_software_frame",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L248-L253",
+    "note": "Returns -1.0 if there is no Executive."
+  },
+  "exec_get_software_frame_tics": {
+    "target": "get_software_frame_tics",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L260-L265",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_stack_trace": {
+    "target": "get_stack_trace",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L284-L289",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_terminate_time": {
+    "target": "get_terminate_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L296-L301",
+    "note": "Returns -1.0 if there is no Executive."
+  },
+  "exec_get_thread_amf_cycle_time": {
+    "target": "get_thread_amf_cycle_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L303-L308",
+    "note": "Returns -1.0 both for an unknown thread and for a missing Executive."
+  },
+  "exec_get_time_tic_value": {
+    "target": "get_time_tic_value",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L314-L319",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_time_tics": {
+    "target": "get_time_tics",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L326-L331",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_get_trap_sigbus": {
+    "target": "get_trap_sigbus",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L350-L355",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_trap_sigfpe": {
+    "target": "get_trap_sigfpe",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L362-L367",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_trap_sigsegv": {
+    "target": "get_trap_sigsegv",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L374-L379",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_trap_sigabrt": {
+    "target": "get_trap_sigabrt",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L386-L391",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_get_trap_sigchld": {
+    "target": "get_trap_sigchld",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L398-L403",
+    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+  },
+  "exec_set_attach_debugger": {
+    "target": "set_attach_debugger",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L416-L421",
+    "note": "Any nonzero on_off enables debugger attachment. Returns -1 if there is no Executive."
+  },
+  "exec_set_debugger_command": {
+    "target": "set_debugger_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L432-L437",
+    "note": "Pass a non-NULL command string; the Executive copies it. Returns -1 if there is no Executive."
+  },
+  "exec_set_exec_command": {
+    "target": "set_exec_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L457-L462",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_set_freeze_command": {
+    "target": "set_freeze_command",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L469-L474",
+    "note": "Any nonzero on_off sets the flag. Returns -1 if there is no Executive."
+  },
+  "exec_set_freeze_on_frame_boundary": {
+    "target": "set_freeze_on_frame_boundary",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L481-L486",
+    "note": "Any nonzero on_off enables frame-boundary freezing. Returns -1 if there is no Executive."
+  },
+  "exec_set_freeze_frame": {
+    "target": "set_freeze_frame",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L493-L498",
+    "note": "The unnamed argument is the freeze frame duration in seconds. Returns -1 if there is no Executive."
+  },
+  "exec_set_enable_freeze": {
+    "target": "set_enable_freeze",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L444-L449",
+    "note": "Any nonzero on_off enables freezing. Returns -1 if there is no Executive."
+  },
+  "exec_set_job_cycle": {
+    "target": "set_job_cycle",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L946-L960",
+    "note": "A NULL name becomes an empty lookup key, not a request for the current job. Returns -1 for a missing Executive or negative cycle, and -2 if no job or tag matches."
+  },
+  "exec_set_job_onoff": {
+    "target": "set_job_onoff",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L649-L654",
+    "note": "Pass a non-NULL job or tag name. Returns -1 if there is no match or no Executive."
+  },
+  "exec_set_rt_nap": {
+    "target": "set_rt_nap",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L505-L510",
+    "note": "Any nonzero on_off enables napping. Returns -1 if there is no Executive."
+  },
+  "exec_set_sim_object_onoff": {
+    "target": "set_sim_object_onoff",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L661-L666",
+    "note": "Pass a non-NULL object name. Returns -1 if the object or Executive is missing."
+  },
+  "exec_set_software_frame": {
+    "target": "set_software_frame",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L517-L522",
+    "note": "The unnamed argument is the software frame duration in seconds. Returns -1 if there is no Executive."
+  },
+  "exec_set_stack_trace": {
+    "target": "set_stack_trace",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L529-L534",
+    "note": "Any nonzero on_off enables stack traces. Returns -1 if there is no Executive."
+  },
+  "exec_set_terminate_time": {
+    "target": "set_terminate_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L541-L546",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_set_thread_enabled": {
+    "target": "set_thread_enabled",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L853-L858",
+    "note": "Any nonzero yes_no enables the child. Returns -1 without an Executive or -2 for the main thread or an unknown thread."
+  },
+  "exec_set_thread_amf_cycle_time": {
+    "target": "set_thread_amf_cycle_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L865-L867",
+    "note": "Forwards to exec_set_thread_async_cycle_time. Returns -1 without an Executive or -2 for the main thread or an unknown thread."
+  },
+  "exec_set_thread_async_cycle_time": {
+    "target": "set_thread_amf_cycle_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L874-L879",
+    "note": "The async and AMF names set the same cycle. Returns -1 without an Executive or -2 for the main thread or an unknown thread."
+  },
+  "exec_set_thread_async_wait": {
+    "target": "set_thread_async_wait",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L886-L891",
+    "note": "Any nonzero yes_no enables waiting. Returns -1 without an Executive or -2 for the main thread or an unknown thread."
+  },
+  "exec_set_thread_rt_semaphores": {
+    "target": "set_thread_rt_semaphores",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L898-L903",
+    "status": "deprecated",
+    "note": "Always returns -1. With an Executive it also warns to use set_trigger_type on the thread returned by exec_get_thread."
+  },
+  "exec_set_thread_cpu_affinity": {
+    "target": "set_thread_cpu_affinity",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L910-L915",
+    "note": "Returns -1 without an Executive or -2 for an unknown thread."
+  },
+  "exec_set_thread_priority": {
+    "target": "set_thread_priority",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L922-L927",
+    "note": "Returns -1 without an Executive or -2 for an unknown thread."
+  },
+  "exec_set_thread_process_type": {
+    "target": "set_thread_process_type",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L934-L939",
+    "note": "Returns -1 for a missing Executive or invalid process type, and -2 for the main thread or an unknown thread."
+  },
+  "exec_set_time": {
+    "target": "set_time",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L553-L558",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_set_time_tics": {
+    "target": "set_time_tics",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L565-L570",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_set_time_tic_value": {
+    "target": "set_time_tic_value",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L577-L582",
+    "note": "Returns -1 without an Executive; otherwise passes through any error from a time-tic change job."
+  },
+  "exec_set_trap_sigbus": {
+    "target": "set_trap_sigbus",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L589-L594",
+    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+  },
+  "exec_set_trap_sigfpe": {
+    "target": "set_trap_sigfpe",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L601-L606",
+    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+  },
+  "exec_set_trap_sigsegv": {
+    "target": "set_trap_sigsegv",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L613-L618",
+    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+  },
+  "exec_set_trap_sigabrt": {
+    "target": "set_trap_sigabrt",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L625-L630",
+    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+  },
+  "exec_set_trap_sigchld": {
+    "target": "set_trap_sigchld",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L637-L642",
+    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+  },
+  "exec_set_version_date_tag": {
+    "target": "set_version_date_tag",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L697-L702",
+    "note": "Pass a non-NULL tag string; the Executive copies it. Returns -1 if there is no Executive."
+  },
+  "exec_set_build_date": {
+    "target": "set_build_date",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L709-L714",
+    "note": "Pass a non-NULL date string; the Executive copies it. Returns -1 if there is no Executive."
+  },
+  "exec_set_current_version": {
+    "target": "set_current_version",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L721-L726",
+    "note": "Pass a non-NULL version string. This can invalidate a pointer from exec_get_current_version. Returns -1 if there is no Executive."
+  },
+  "exec_freeze": {
+    "target": "freeze",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L785-L790",
+    "note": "Only requests an asynchronous freeze. To specify a time in Python, use trick.freeze instead. Returns -1 without an Executive."
+  },
+  "exec_run": {
+    "target": "run",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L797-L802",
+    "note": "Returns -1 if there is no Executive."
+  },
+  "exec_signal_terminate": {
+    "status": "internal",
+    "summary": "Signal the main simulation thread to exit immediately.",
+    "operation": "Sends SIGUSR1 to thread 0. Trick's signal handler exits the process without running normal shutdown jobs.",
+    "topic": "Run control",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L745-L750",
+    "note": "Does nothing without an Executive and ignores signal delivery errors. Use exec_terminate for normal shutdown."
+  },
+  "exec_terminate": {
+    "summary": "Request shutdown with a diagnostic and return code 0.",
+    "operation": "Pass the file name and message in that order. The function throws Trick::ExecutiveException with line number 0, even without an Executive.",
+    "topic": "Run control",
+    "returns": "Does not return normally. The Python binding does not translate the C++ exception into a Python exception.",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L759-L763",
+    "note": "Unlike Executive::exec_terminate, the free function does not set ExitCmd and uses code 0 instead of -1."
+  },
+  "exec_terminate_with_return": {
+    "summary": "Request shutdown with a chosen return code and source location.",
+    "operation": "Pass the return code, file name, line number and diagnostic message in that order. The function throws Trick::ExecutiveException carrying those details.",
+    "topic": "Run control",
+    "returns": "Does not return normally. When init or loop catches the exception, it saves the code for shutdown.",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L774-L778",
+    "note": "Throws even without an Executive. The Python binding does not translate this C++ exception into a Python exception."
+  },
+  "exec_instrument_before": {
+    "target": "instrument_job_before",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L812-L817",
+    "note": "Pass a non-NULL name; only instance 1 is used. Returns 0 for an unknown job or -1 without an Executive."
+  },
+  "exec_instrument_after": {
+    "target": "instrument_job_after",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L827-L832",
+    "note": "Pass a non-NULL name; only instance 1 is used. Returns 0 for an unknown job or -1 without an Executive."
+  },
+  "exec_instrument_remove": {
+    "target": "instrument_job_remove",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L841-L846",
+    "note": "Pass a non-NULL name. Returns -1 without an Executive or 0 even if nothing was removed."
+  },
+  "exec_add_scheduled_job_class": {
+    "target": "add_scheduled_job_class",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L967-L972",
+    "note": "Pass a non-NULL name. Returns -1 for an empty name or a missing Executive."
+  },
+  "exec_add_depends_on_job": {
+    "target": "add_depends_on_job",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L979-L984",
+    "note": "Both names must be non-NULL. A missing Executive and an unknown target job both return -1."
+  },
+  "exec_get_exec_cpp": {
+    "summary": "Access the simulation's global Executive.",
+    "operation": "Reads the global pointer directly without constructing an Executive or transferring ownership.",
+    "topic": "Lifecycle",
+    "returns": "A borrowed Executive pointer, or NULL if none is registered.",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L19-L21",
+    "note": "Python receives an Executive proxy or None. In a default simulation, trick_sys.sched also exposes the Executive."
+  },
+  "exec_add_sim_object": {
+    "target": "add_sim_object",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L994-L999",
+    "note": "Pass the object first. Omitting the name or passing NULL (None in Python) keeps the object's name. Returns -1 without an Executive."
+  },
+  "exec_remove_sim_object": {
+    "target": "delete_sim_object",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1006-L1011",
+    "note": "Pass the object itself, not its name. Returns -1 if there is no Executive."
+  },
+  "exec_get_sim_objects": {
+    "target": "get_sim_objects",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1018-L1023",
+    "note": "Without an Executive, returns -1 and leaves the output vector unchanged. Python requires a wrapped C++ vector, not a list."
+  },
+  "exec_get_job": {
+    "target": "get_job",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1044-L1049",
+    "note": "Pass a non-NULL name; the instance defaults to 1. A missing job or Executive yields NULL (None in Python)."
+  },
+  "exec_get_curr_job": {
+    "target": "get_curr_job",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1056-L1061",
+    "note": "Returns NULL (None in Python) if there is no Executive or no current job."
+  },
+  "exec_get_thread": {
+    "target": "get_thread",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1068-L1073",
+    "note": "Returns NULL (None in Python) for an unknown thread or a missing Executive."
+  },
+  "exec_get_all_jobs_vector": {
+    "target": "get_all_jobs_vector",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1080-L1085",
+    "note": "Without an Executive, still returns 0 but leaves the output vector unchanged. Python requires a wrapped C++ vector, not a list."
+  },
+  "exec_register_scheduler": {
+    "target": "register_scheduler",
+    "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L1092-L1097",
+    "note": "Returns -1 if there is no Executive."
+  }
+}

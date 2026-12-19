@@ -1,0 +1,5 @@
+target-version = "py311"
+preview = true
+
+[lint]
+extend-select = ["I", "B", "C4", "SIM", "UP"]

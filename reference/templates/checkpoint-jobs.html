@@ -1,0 +1,28 @@
+<h2>Register model hooks <small>S_define</small></h2>
+<pre data-language="S_define">("checkpoint")         model.prepare_save();
+("post_checkpoint")    model.finish_save();
+("preload_checkpoint") model.before_load();
+("restart")            model.after_load();</pre>
+<p>Put these noncyclic jobs in the sim object constructor. Substitute your own model methods.</p>
+<h2>Save</h2>
+<p>In <code>checkpoint</code>, prepare the values you want to save. Do not call
+<a href="#checkpoint-checkpoint">checkpoint()</a> here: it would run the same job again.
+For a scheduled save, the default job order puts the recording sample before
+<a href="#job-system_checkpoint">system_checkpoint</a>.</p>
+<p>In <code>post_checkpoint</code>, release temporary storage. A
+<a href="#checkpoint-set_cpu_num">forked writer</a> can still be writing its copy.
+Before using the file, <a href="#memory-get_checkpoint_write_state">check the write result</a>.</p>
+<h2>Restart</h2>
+<p>In <code>preload_checkpoint</code>, close files and release external resources
+while the old state is still available. If the <a href="#checkpoint-load_checkpoint_job">load job</a>
+cannot find the checkpoint, neither load hook runs.</p>
+<p>In <code>restart</code>, reacquire pointers and reopen resources. This hook runs
+after the restore (including <a href="#checkpoint-stl">STL members</a> by default)
+and any output redirect. Use the restored simulation time. A restart during input
+processing skips normal initialization jobs, so put any setup you still need in
+the restart job.</p>
+<p>Use a separate output directory to preserve old logs. The default dispatcher
+clears <code>log_*</code> before recording groups reopen their files.</p>
+<h2>Job order</h2>
+<p>Within each hook, lower phases precede higher ones. Ties use simulation object ID
+then job ID. Check <code>S_job_execution</code> for the actual order in your simulation.</p>

@@ -1,0 +1,237 @@
+{
+  "DataRecordDispatcher": {
+    "summary": "Set up the simulation's data recording dispatcher.",
+    "operation": "Construction connects the writer to the group list and synchronization objects and makes this instance the global dispatcher used by the free functions. Verification starts enabled at level 0 (silent). Use the simulation's existing dispatcher; constructing another replaces the global pointer without registering a new scheduler.",
+    "related": ["init", "add_sim_object", "~DataRecordDispatcher"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L73-L79",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "~DataRecordDispatcher": {
+    "summary": "Destroy the dispatcher after recording has stopped.",
+    "operation": "The destructor body is empty. It does not stop the writer, shut down or delete the groups, or clear the global dispatcher pointer. Do not call the free functions after the dispatcher is destroyed.",
+    "related": ["DataRecordDispatcher", "shutdown", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L81-L82",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "remove_files": {
+    "summary": "Delete all log_* entries in the current output directory.",
+    "caution": "Save logs before starting or restarting. The default dispatcher deletes every log_* entry in the current output directory, even logs from unregistered groups. It also deletes matching directories and their contents.",
+    "operation": "Cleanup runs during initialization, Monte Carlo slave initialization and restart. Use an output path without spaces or shell metacharacters. Calling remove_files does not close open logs.",
+    "returns": "0 even if deletion fails.",
+    "related": ["restart", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L84-L90",
+    "sources": {
+      "Default schedule": "share/trick/sim_objects/default_trick_sys.sm#L538-L551",
+      "Restart": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L273-L281"
+    },
+    "topic": "Buffering and output"
+  },
+  "init": {
+    "summary": "Start the background writer and check the logging configuration.",
+    "operation": "The dispatcher waits for the writer's readiness signal, then checks for duplicate logged names if verification is enabled. It does not initialize individual groups. Leave startup to the framework: if thread creation fails or the writer has already started, the wait can block indefinitely.",
+    "returns": "0 on completion. Duplicate names can terminate the simulation at warning level 2 or higher.",
+    "related": ["set_verif_onoff", "set_warning_level", "signal_thread", "shutdown"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L98-L111",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "init_groups": {
+    "summary": "Initialize all registered groups when restoring a checkpoint during initialization.",
+    "operation": "Call this only if the restore requires manual group initialization. It calls each group's init directly, resetting counters, allocating recording buffers and opening output files. Unlike the scheduled group initialization job, it does not skip groups that are already initialized. It does not start the writer.",
+    "returns": "0, without reporting individual group initialization failures.",
+    "example": "trick_data_record.drd.init_groups()",
+    "related": ["init", "preload_checkpoint", "restart"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L353-L360",
+    "topic": "Checkpoint and restart"
+  },
+  "add_group": {
+    "summary": "Register a recording group and its jobs with the Executive.",
+    "operation": "Configure and register the group before initialization. Keep it alive while registered. If you create a Trick-managed group in Python, set group.thisown = False so Python will not delete it. Omit the buffering argument to keep the group's current mode.",
+    "returns": "-1 for a duplicate name, without changing the buffering mode. Otherwise 0, which does not confirm that the Executive scheduled the group.",
+    "example": "group = trick.DRAscii(\"flight\")\ngroup.thisown = False\ntrick.add_data_record_group(group, trick.DR_Buffer)",
+    "related": ["get_group", "remove_group", "add_sim_object", "signal_thread"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L146-L162",
+    "sources": {
+      "Python ownership": "docs/documentation/simulation_capabilities/Data-Record.md#L176-L195"
+    },
+    "topic": "Group registration"
+  },
+  "remove_group": {
+    "summary": "Unregister a recording group and shut down its output.",
+    "operation": "Pass the registered group object, not its name. Removal takes its jobs off the schedule, attempts a final write even for a disabled group, closes the output and clears the recording variables. The group object and its log files remain.",
+    "returns": "0 even if the group is absent. The dispatcher ignores removal and shutdown return codes.",
+    "example": "trick.remove_data_record_group(group)",
+    "related": ["add_group", "disable", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L170-L197",
+    "topic": "Group registration"
+  },
+  "remove_all_groups": {
+    "summary": "Unregister and shut down every recording group.",
+    "operation": "The dispatcher repeatedly removes the first group until the list is empty. Each removal takes the group's jobs off the schedule and shuts down its output. The group objects and log files remain, and the writer thread is not stopped.",
+    "example": "trick.remove_all_data_record_groups()",
+    "related": ["remove_group", "disable", "remove_files", "shutdown"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L199-L203",
+    "topic": "Group registration"
+  },
+  "get_group": {
+    "summary": "Find a recording group by name or zero-based index.",
+    "operation": "The string overload returns the first exact, case-sensitive group name match. The integer overload uses the current list position, not the Executive's simulation object ID. Removing groups can shift later positions. Look up the group again after a checkpoint reload.",
+    "returns": "A borrowed group pointer, or NULL (None in Python) for an unknown name, negative index or index outside the list.",
+    "example": "group = trick_data_record.drd.get_group(\"flight\")\nif trick_data_record.drd.get_groups_size():\n    group = trick_data_record.drd.get_group(0)",
+    "related": ["get_groups_size", "add_group", "remove_group"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L209-L227",
+    "topic": "Group registration"
+  },
+  "get_groups_size": {
+    "summary": "Count the groups currently registered with the dispatcher.",
+    "operation": "The count includes disabled groups. Use it as the exclusive upper bound for index lookups while the group list stays unchanged.",
+    "returns": "The number of groups, or 0 for an empty list.",
+    "example": "for idx in range(trick.get_num_data_record_groups()):\n    group = trick.get_data_record_group_by_idx(idx)",
+    "related": ["get_group", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L233-L235",
+    "topic": "Group registration"
+  },
+  "signal_thread": {
+    "summary": "Ask the background writer to drain buffered groups.",
+    "operation": "At the end of a frame the dispatcher tries to acquire the writer lock without waiting. If the lock is busy, it skips the signal rather than queuing another write. A woken writer calls write_data(true) only for groups using DR_Buffer. This call does not wait for output to finish.",
+    "returns": "0 whether or not the writer was signaled.",
+    "related": ["init", "add_group", "shutdown"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L242-L250",
+    "topic": "Buffering and output",
+    "status": "internal"
+  },
+  "preload_checkpoint": {
+    "summary": "Close current group outputs before loading a checkpoint.",
+    "operation": "The dispatcher calls shutdown on every group and clears its list of pointers so the reload can repopulate it. Unlike remove_all_groups, this hook does not ask the Executive to remove simulation objects. It neither deletes the groups nor stops the writer.",
+    "returns": "0, ignoring group shutdown results.",
+    "related": ["restart", "init_groups", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L258-L266",
+    "topic": "Checkpoint and restart",
+    "status": "internal"
+  },
+  "restart": {
+    "summary": "Ensure the writer has started and remove old logs on restart.",
+    "operation": "If the writer thread ID is zero, the dispatcher calls init, including any enabled verification. It then calls remove_files even when the writer was already running. This deletes all log_* entries in the output directory rather than appending to them. Each group's own restart job rebuilds its variables and opens its output.",
+    "returns": "0 on completion, even if file removal fails.",
+    "related": ["preload_checkpoint", "init", "remove_files", "init_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L273-L281",
+    "topic": "Checkpoint and restart",
+    "status": "internal"
+  },
+  "shutdown": {
+    "summary": "Request that the background writer exit.",
+    "operation": "If the writer has a nonzero thread ID, the dispatcher waits for the writer lock, sets the cancellation flag and signals the writer. It does not join the thread or flush the groups. Each group's shutdown job handles its final write and closes its output.",
+    "returns": "0, including when the writer never started.",
+    "related": ["init", "signal_thread", "remove_all_groups"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L289-L300",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "enable": {
+    "summary": "Resume recording for one group or all current groups.",
+    "operation": "Omit the name or pass NULL to enable every registered group. Otherwise the dispatcher sets the recording flag only for exact name matches. Enabling allows sampling and writing again but does not take a sample or change the recording schedule.",
+    "returns": "0 even if no group matches.",
+    "example": "trick.dr_enable_group(\"flight\")",
+    "related": ["disable", "record_now_group", "get_group"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L302-L309",
+    "topic": "Recording controls"
+  },
+  "disable": {
+    "summary": "Pause recording for one group or all current groups.",
+    "operation": "Omit the name or pass NULL to disable every registered group. Otherwise only exact name matches are affected. The group stops sampling and writing but keeps its jobs, open output and pending samples. Those samples can still be written after re-enabling or at group shutdown.",
+    "returns": "0 even if no group matches.",
+    "example": "trick_data_record.drd.disable(\"flight\")",
+    "related": ["enable", "remove_group", "record_now_group"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L311-L318",
+    "topic": "Recording controls"
+  },
+  "record_now_group": {
+    "summary": "Request a sample of a named group at the current simulation time.",
+    "operation": "Use this only after group initialization. The dispatcher calls data_record with the Executive's simulation time. Disabled groups do not sample, and change-based groups can skip unchanged values after the first sample. The call recalculates the next logging time; it does not guarantee a write to disk. Unlike enable and disable, a NULL name does nothing.",
+    "returns": "0 even for a NULL or unknown name or when no sample is taken.",
+    "example": "trick.dr_record_now_group(\"flight\")",
+    "related": ["enable", "disable", "signal_thread"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L320-L329",
+    "topic": "Recording controls"
+  },
+  "set_group_max_file_size": {
+    "summary": "Set the output byte limit for a named group.",
+    "operation": "An exact name selects one group; NULL selects all current groups. Zero sets the limit to UINT64_MAX. ASCII and binary groups check the accumulated byte count before a batch, so a batch can exceed the limit. Once over the limit, further writes stop unless the limit is raised. The HDF5 writer reports zero bytes, so this setting does not cap HDF5 output.",
+    "returns": "0 even if no group matches.",
+    "example": "trick.set_max_size_record_group(\"flight\", 64 * 1024 * 1024)",
+    "related": ["set_max_file_size", "get_group"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L331-L338",
+    "topic": "Buffering and output"
+  },
+  "set_max_file_size": {
+    "summary": "Set the same output byte limit on every current group.",
+    "operation": "Each group gets its own limit, not a share of a combined budget. Groups registered later are unaffected. Zero removes the practical limit. ASCII and binary output can exceed the limit by a batch before further writes stop; HDF5 does not count the bytes it writes.",
+    "returns": "0 even if there are no groups.",
+    "example": "trick.dr_set_max_file_size(0)",
+    "related": ["set_group_max_file_size", "add_group"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L340-L346",
+    "topic": "Buffering and output"
+  },
+  "add_sim_object": {
+    "summary": "Track recording groups discovered by the Executive.",
+    "operation": "When the Executive adds a simulation object, the dispatcher appends its pointer if it is a DataRecordGroup and ignores other objects. This scheduler callback neither checks duplicate names nor schedules jobs. Use add_group for explicit registration.",
+    "returns": "0, including for a NULL pointer or an unrelated object.",
+    "related": ["add_group", "get_groups_size"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L119-L125",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "set_verif_onoff": {
+    "summary": "Choose whether dispatcher initialization checks for duplicate logged names.",
+    "operation": "Verification is enabled by default. Set this flag before init; changing it does not run a check immediately. The check compares aliases when present and variable names otherwise, both within a group and across groups, regardless of logging rate. It skips the first column within a group and skips sys.exec.out.time as a search key across groups. Set a positive warning level to see diagnostics.",
+    "example": "trick_data_record.drd.set_verif_onoff(True)\ntrick_data_record.drd.set_warning_level(1)",
+    "related": ["set_warning_level", "init"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L128-L131",
+    "topic": "Recording controls"
+  },
+  "set_warning_level": {
+    "summary": "Choose how the dispatcher responds to duplicate logged names.",
+    "operation": "The dispatcher stores the level without validating it. With verification enabled, level 0 (the default) and negative levels are silent. Level 1 publishes MSG_ERROR diagnostics but continues. Level 2 or higher also terminates the simulation with return code -1 if duplicates are found. Changing the level does not enable verification or rerun it.",
+    "example": "trick.dr_set_warning_level(1)",
+    "related": ["set_verif_onoff", "init"],
+    "source": "trick_source/sim_services/DataRecord/DataRecordDispatcher.cpp#L134-L137",
+    "topic": "Recording controls"
+  },
+  "write_s_job_execution": {
+    "summary": "Leave the job execution report unchanged.",
+    "operation": "The dispatcher has no job classes of its own to report. This scheduler hook ignores the stream and neither writes to it nor closes it.",
+    "returns": "0.",
+    "source": "include/trick/DataRecordDispatcher.hh#L124",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_before": {
+    "summary": "Ignore requests to insert instrumentation before dispatcher jobs.",
+    "operation": "This scheduler hook does not retain the supplied job or install instrumentation. The dispatcher has no job queues of its own.",
+    "returns": "0 without inserting a job.",
+    "related": ["instrument_job_after", "instrument_job_remove"],
+    "source": "include/trick/DataRecordDispatcher.hh#L125",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_after": {
+    "summary": "Ignore requests to insert instrumentation after dispatcher jobs.",
+    "operation": "This scheduler hook does not retain the supplied job or install instrumentation. The dispatcher has no job queues of its own.",
+    "returns": "0 without inserting a job.",
+    "related": ["instrument_job_before", "instrument_job_remove"],
+    "source": "include/trick/DataRecordDispatcher.hh#L126",
+    "topic": "Framework services",
+    "status": "internal"
+  },
+  "instrument_job_remove": {
+    "summary": "Ignore requests to remove dispatcher instrumentation.",
+    "operation": "The dispatcher installs no instrumentation. This scheduler hook ignores the job name and does not search or modify any queues.",
+    "returns": "0 without removing a job.",
+    "related": ["instrument_job_before", "instrument_job_after"],
+    "source": "include/trick/DataRecordDispatcher.hh#L127",
+    "topic": "Framework services",
+    "status": "internal"
+  }
+}

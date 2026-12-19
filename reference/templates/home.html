@@ -1,0 +1,68 @@
+{% set shortcuts = {
+  'executive': [('trick_sys.sched', ''), ('executive/jobs', 'Job classes'), ('sim-mode', 'Modes and commands'), ('end_of_frame', '')],
+  'memory': [('trick_mm.mm', ''), ('memory-types', 'Type codes'), ('memory-macros', 'Allocation macros'), ('memory-reference', '')],
+  'integration': [('integration-loop', ''), ('integration-algorithms', 'Compare algorithms'), ('integration-events', 'Zero crossings')],
+  'recording': [('trick_data_record.drd', ''), ('recording-modes', 'Sampling and buffering'), ('DRAscii', 'CSV'), ('DRBinary', 'TRK'), ('DRHDF5', 'HDF5')],
+  'checkpoint': [('trick_cpr.cpr', ''), ('checkpoint-file', 'File syntax'), ('checkpoint-jobs', 'Restart jobs'), ('checkpoint-stl', 'STL containers')],
+  'Python': [('input-names', 'Names in input.py')],
+  'S_define': [('sim-object', ''), ('include', ''), ('job-class-order', '')]
+} %}
+{% macro quick_links(key) %}
+  {% if key in shortcuts %}
+  <div class="quick-links">
+    {% for slug, label in shortcuts[key] %}
+    <a href="#{{ slug }}">{% if label %}{{ label }}{% else %}<code>{{ pages[slug].name }}</code>{% endif %}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+<section id="home">
+  <h1>Simulation services</h1>
+  <ul class="directory" aria-label="Simulation services">
+    {% for key in services %}
+    <li>
+      <a class="directory-entry" href="#{{ key }}">
+        <strong>{{ pages[key].category }}</strong>
+        <span>{{ pages[key].summary }}</span>
+        <small data-operations="{{ key }}">{{ count(public_operations[key], coverage[key ~ '_operations']) }} operations</small>
+      </a>
+      {{ quick_links(key) }}
+    </li>
+    {% endfor %}
+  </ul>
+
+  <div class="inventory-heading">
+    <h2>Interface inventory</h2>
+    <a href="#inventory">Browse all <span id="total">{{ count(public_results, coverage.results) }}</span> results →</a>
+  </div>
+  {% set descriptions = {
+    'Python': 'Functions, classes, constants and shortcuts for input scripts.',
+    'S_define': 'Simulation objects, job classes, directives and switches.',
+    'C++': 'Classes, methods, templates and free functions.',
+    'C': 'C functions and wrappers for simulation services.',
+    'C/C++': 'Headers, types and macros shared by C and C++.',
+    'Model': 'Source annotations for units, I/O permissions and code generation.',
+    'Build': 'trick-CP options, environment variables and make settings.'
+  } %}
+  <ul class="directory" aria-label="Browse by interface">
+    {% for interface, description in descriptions.items() %}
+    <li>
+      <a class="directory-entry" href="#inventory/{{ interface|urlencode|replace('/', '%2F') }}">
+        <strong>{{ interface }}</strong>
+        <span>{{ description }}</span>
+        <small data-interface="{{ interface }}">{{ count(public_interfaces[interface], coverage.results_by_interface[interface]) }} results</small>
+      </a>
+      {{ quick_links(interface) }}
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="note">The inventory groups related names from <span id="source-count">{{ count(public_records, coverage.total) }}</span>
+  source records. A result can appear under more than one interface.
+  Availability depends on your simulation’s build.</p>
+  {% if coverage.clang_errors %}
+  <p class="notice">Some headers could not be read completely. The inventory
+  may be missing C and C++ declarations.</p>
+  {% endif %}
+  <noscript>Enable JavaScript to search and browse the inventory. The reference entries follow below.</noscript>
+</section>

@@ -1,0 +1,39 @@
+<p>Trick imports <code>trick</code> and exposes named simulation objects before it
+runs <code>input.py</code>. The input file runs after default data and before
+normal initialization jobs. An ordinary Python shell does not have these objects.</p>
+<h2>One scheduler, three ways to call it</h2>
+<pre data-language="Python" data-example># RUN_test/input.py
+trick_sys.sched.set_software_frame(0.01)
+print(trick.exec_get_software_frame())
+trick.stop(10.0)</pre>
+<table>
+  <thead><tr><th>Spelling</th><th>How to use it</th></tr></thead>
+  <tbody>
+    <tr><td><a href="#trick_sys.sched"><code>trick_sys.sched</code></a></td>
+      <td>The default <code>S_define</code> system creates <code>trick_sys</code>.
+      Use the object directly, not <code>trick.trick_sys</code>. Its <code>sched</code>
+      member is the running Executive.</td></tr>
+    <tr><td><a href="#executive-get_software_frame"><code>trick.exec_get_software_frame()</code></a></td>
+      <td>Read the software frame duration in seconds. Older examples may use
+      <code>trick.sim_services.exec_get_software_frame()</code>.</td></tr>
+    <tr><td><a href="#executive-stop"><code>trick.stop(10.0)</code></a></td>
+      <td>Stop at simulation time 10 seconds. When the simulation includes
+      <code>trick_sys</code>, this shortcut calls <code>trick_sys.sched.stop(10.0)</code>.</td></tr>
+  </tbody>
+</table>
+<p>Python and C calls with the same name can accept different arguments.
+<a href="#checkpoint-checkpoint">trick.checkpoint</a> accepts either a time
+or a filename, while the C function accepts only a filename.</p>
+<h2>Assigning a value with units</h2>
+<pre data-language="Python" data-example>angle = trick.attach_units("d", -90.0)</pre>
+<p><code>trick.attach_units(units, value)</code> takes the units string first.
+Assign the result to a compatible field so Trick can convert it to the declared units. By contrast,
+the second argument of <a href="#recording-add_variable">group.add_variable</a>
+names a log column; it does not change the units.</p>
+<h2>When a name is missing</h2>
+<p>Check the objects included by <a href="#include">default_trick_sys.sm</a>
+and any <code>TRICK_NO_*</code> switches. The default Python processor is
+<code>trick_ip.ip</code>; <code>TRICK_NO_INPUTPROCESSOR</code> omits it.
+Conditional shortcuts require their corresponding object. Use
+<code>hasattr(trick, "DRHDF5")</code> to check an optional binding and
+<code>"motion" in globals()</code> to check for a simulation object.</p>

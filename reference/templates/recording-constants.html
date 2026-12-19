@@ -1,0 +1,9 @@
+<h2>{{ enum }}</h2>
+<table>
+  <thead><tr><th>Constant</th><th class="numeric">Value</th><th>Behavior</th></tr></thead>
+  <tbody>
+    {% for name, value in page.constants[enum].items() %}
+    <tr><td><code>{{ name }}</code></td><td class="numeric">{{ value }}</td><td>{{ page.descriptions[name] }}</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
