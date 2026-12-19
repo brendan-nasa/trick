@@ -13,9 +13,15 @@ from tempfile import TemporaryDirectory
 
 SWIG = Path("trick_source/trick_swig")
 DEFAULTS = Path("share/trick/sim_objects/default_trick_sys.sm")
+# swig_make.pm imports these modules *after* `from sim_services import *`.
+# Each replaces any same-named proxy, including the wider swig_double class.
+SWIG_HELPERS = ("swig_double", "swig_int", "swig_ref")
+# Package initialization and installed hooks, not input-file commands.
+# exception.py also exports set_default_excepthook for callers to opt out.
+INTERNAL = {"new_cvar_list", "combine_cvars", "VarWriteStdio", "noswig_excepthook"}
 
 
-def _proxy(root):
+def _proxy(root, module):
     # Mirror trick_source/trick_swig/Makefile. Include the optional HDF5 type
     # (no HDF5 installation needed); use the native, not ER7, integrators.
     with TemporaryDirectory() as out:
@@ -32,15 +38,15 @@ def _proxy(root):
                 "-w201,362,389,451",
                 "-DHDF5",
                 "-o",
-                f"{out}/sim_services.cpp",
+                f"{out}/{module}.cpp",
                 "-outdir",
                 out,
-                "sim_services.i",
+                f"{module}.i",
             ],
             cwd=root / SWIG,
             check=True,
         )
-        return ast.parse(Path(out, "sim_services.py").read_bytes())
+        return ast.parse(Path(out, f"{module}.py").read_bytes())
 
 
 def _code(path):
@@ -53,17 +59,21 @@ def _code(path):
     )
 
 
-def _locations(root):
+def _locations(root, helper=None):
     """Best-effort source links only. Never enumerate API from this index."""
     headers = root / "include/trick"
     locations = {}
     # Prefer free-function prototypes in .h over similarly named C++ methods.
-    for directory, pattern in (
+    sources = (
         (headers, "*.h"),
         (headers, "*.hh"),
         (headers / "swig", "*.hh"),
         (root / SWIG, "*.i"),
-    ):
+    )
+    if helper:
+        # Helpers wrap declarations in their own .i, not the full C++ header.
+        sources = ((root / SWIG, f"{helper}.i"),)
+    for directory, pattern in sources:
         for path in sorted(directory.glob(pattern)):
             source = path.relative_to(root).as_posix()
             code = _code(path)
@@ -100,14 +110,25 @@ def _locations(root):
     return locations
 
 
-def _definitions(body, owner=None):
-    """Visit module/class scope, including guarded shortcuts, never locals."""
+def _scope(body):
+    """Include both branches of guarded definitions without entering a new scope."""
     for node in body:
         if isinstance(node, ast.If):
-            yield from _definitions(node.body, owner)
-        elif isinstance(node, ast.ClassDef):
+            yield from _scope(node.body)
+            yield from _scope(node.orelse)
+        else:
+            yield node
+
+
+def _definitions(body, owner=None):
+    """Visit module/class scope, including guarded shortcuts, never locals."""
+    for node in _scope(body):
+        if isinstance(node, ast.ClassDef):
+            if node.name.startswith("_"):
+                continue
             yield node, "class", node.name, owner
-            yield from _definitions(node.body, node.name)
+            nested = f"{owner}.{node.name}" if owner else node.name
+            yield from _definitions(node.body, nested)
         elif isinstance(node, ast.FunctionDef):
             kind = "method" if owner else "function"
             if any(ast.unparse(d) == "property" for d in node.decorator_list):
@@ -124,7 +145,7 @@ def _definitions(body, owner=None):
 
 def _instance_aliases(tree, instances):
     """Include inherited paths, e.g. trick_message.mcout.set_enabled."""
-    classes = {c.name: c for c in tree.body if isinstance(c, ast.ClassDef)}
+    classes = {c.name: c for c in _scope(tree.body) if isinstance(c, ast.ClassDef)}
     aliases = defaultdict(list)
     for cls, objects in instances.items():
         seen = set()
@@ -135,8 +156,8 @@ def _instance_aliases(tree, instances):
                 continue
             node = classes[owner]
             pending.extend(ast.unparse(base) for base in reversed(node.bases))
-            for _, _, name, _ in _definitions(node.body):
-                if name not in seen:
+            for _, _, name, nested in _definitions(node.body):
+                if not nested and name not in seen:
                     aliases[owner, name].extend(f"{obj}.{name}" for obj in objects)
                     seen.add(name)
     return aliases
@@ -144,7 +165,7 @@ def _instance_aliases(tree, instances):
 
 def _signature(node):
     if isinstance(node, ast.ClassDef):
-        for method in node.body:
+        for method in _scope(node.body):
             if isinstance(method, ast.FunctionDef) and method.name == "__init__":
                 return _signature(method)
     # SWIG emits raising __init__ stubs for non-constructible classes.
@@ -157,15 +178,20 @@ def _python(tree, module, source=None, locations=None, aliases=None):
     for node, kind, name, owner in _definitions(tree.body):
         if name.startswith("_") or name == "thisown":
             continue
+        outer = (owner or name).partition(".")[0]
+        if module == "trick" and outer in SWIG_HELPERS:
+            continue
         qualified = ".".join(filter(None, (module, owner, name)))
         row = {"interface": "Python", "kind": kind, "name": qualified}
+        if module == "trick" and outer in INTERNAL:
+            row["status"] = "internal"
         if locations is not None:
             if owner:
-                anchor = locations.get(("class", owner))
+                anchor = locations.get(("class", outer))
                 if not anchor:
                     continue  # SWIG library types, e.g. std::string
                 here = locations.get((anchor[0], kind, name), anchor)
-                if (owner, name) in aliases:
+                if aliases and (owner, name) in aliases:
                     row["aliases"] = aliases[owner, name]
             else:
                 if kind == "constant" and not isinstance(node.value, ast.Attribute):
@@ -208,9 +234,24 @@ def _defaults(root, instances):
     current = None
     public = False
     switches = set()
+    guards = []
     for line, text in enumerate(_code(root / DEFAULTS).splitlines(), 1):
-        if match := re.match(r"#ifn?def (TRICK_\w+)", text):
-            switch = match[1]
+        if text.startswith("#endif"):
+            guards.pop()
+            continue
+        if text.startswith("#if"):
+            # Balance the include guard and disabled example as well as the
+            # service guards, which can nest around individual members.
+            if not (match := re.match(r"#(ifn?def) (TRICK_\w+)", text)):
+                guards.append(None)
+                continue
+            switch = match[2]
+            condition = switch
+            if match[1] == "ifndef":
+                condition = f"{switch} undefined"
+                if switch == "TRICK_NO_MONTE_CARLO":
+                    condition += " and TRICK_NO_EXECUTIVE undefined"
+            guards.append(condition)
             if switch not in switches:
                 switches.add(switch)
                 yield {
@@ -227,30 +268,50 @@ def _defaults(root, instances):
         elif text.strip() in ("public:", "private:", "protected:"):
             public = text.strip() == "public:"
         elif public and (match := re.match(r"\s+Trick::(\w+)\s+(\w+)\s*;", text)):
-            classes[current].append((match[1], match[2], line))
+            classes[current].append((match[1], match[2], line, tuple(guards)))
         elif match := re.match(r"(\w+SimObject)\s+(trick_\w+)\s*(?:\(.*\))?\s*;", text):
             obj = match[2]
-            base = {"interface": "S_define", "source": DEFAULTS.as_posix()}
-            if obj == "trick_jsonvs":
-                base["requires"] = "TRICK_JSON_VARIABLE_SERVER"
-            yield dict(base, kind="object", name=obj, line=line)
-            for cls, member, member_line in classes[match[1]]:
+            yield from _default_path("object", obj, match[1], line, guards)
+            for cls, member, member_line, member_guards in classes[match[1]]:
                 name = f"{obj}.{member}"
                 instances[cls].append(name)
-                yield dict(base, kind="member", name=name, line=member_line)
+                yield from _default_path(
+                    "member", name, cls, member_line, [*guards, *member_guards]
+                )
+
+
+def _default_path(kind, name, cls, line, guards):
+    row = {"source": DEFAULTS.as_posix(), "kind": kind, "name": name, "line": line}
+    if conditions := dict.fromkeys(filter(None, guards)):
+        row["requires"] = " and ".join(conditions)
+    yield dict(row, interface="S_define")
+    # IPPython installs the objects as globals, not attributes of trick.
+    yield dict(
+        row,
+        interface="Python",
+        summary=f"Use {name} in input.py to access the default {cls} instance.",
+        other_sources=[
+            "trick_source/sim_services/InputProcessor/IPPython.cpp#L113-L140"
+        ],
+    )
 
 
 def inventory(root: Path):
     """Yield source-backed bindings and default object paths, unsorted."""
     instances = defaultdict(list)
     yield from _defaults(root, instances)
-    tree = _proxy(root)
+    tree = _proxy(root, "sim_services")
     yield from _python(
         tree,
         "trick",
         locations=_locations(root),
         aliases=_instance_aliases(tree, instances),
     )
+    for helper in SWIG_HELPERS:
+        for row in _python(
+            _proxy(root, helper), f"trick.{helper}", locations=_locations(root, helper)
+        ):
+            yield dict(row, status="internal")
     # libexec/trick/pm/swig_make.pm re-exports shortcuts and exception, but
     # unit_test and the external variable server client are separate modules.
     for source, module in (

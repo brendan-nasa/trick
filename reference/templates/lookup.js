@@ -31,6 +31,57 @@ function foldedName(name) {
   return name.toLowerCase().replace(symbolicOperator, op => op.replace(/\s/g, ''));
 }
 
+// Match the full topic even when its display name differs from Trick's terminology.
+const topicQueries = new Map([
+  ['distributed simulation', 'master slave'],
+  ['status messages', 'messages'],
+]);
+
+// Starting points for topic searches, not alternate API spellings. Only show
+// a suggestion if the catalog actually contains the named record.
+const inputEvents = ['trick.new_event', 'trick.add_event', 'Trick::IPPythonEvent',
+  'Trick::EventManager', 'trick.add_read'];
+const integrationEvents = ['dynamic_event', 'REGULA_FALSI'];
+const topics = new Map([
+  ['variable server', ['Trick::VariableServer', 'var_allow_connections',
+    'trick.variable_server.VariableServer', 'trick_vs.vs', 'var_server_set_enabled',
+    'var_server_get_port', 'var_add']],
+  ['monte carlo', ['Trick::MonteCarlo', 'MonteCarloMaster', 'trick_mc.mc',
+    'mc_set_enabled', 'mc_set_num_runs', 'MonteCarloVariable']],
+  ['event', ['trick.new_event', 'trick.add_event', ...integrationEvents,
+    'Trick::IPPythonEvent', 'Trick::EventManager']],
+  ['input event', inputEvents],
+  ['integration event', integrationEvents],
+  ['message', ['message_publish', 'message_subscribe', 'open_custom_message_file',
+    'send_hs', 'Trick::MessageHSFile', 'Trick::MessageSubscriber']],
+  ['send hs', ['send_hs', 'Trick::MessageHSFile', 'message_publish']],
+  ['real time', ['real_time_enable', 'real_time_disable', 'Trick::RealtimeSync',
+    'trick_real_time.rt_sync', 'is_real_time']],
+  ['master slave', ['trick_master_slave', 'trick_master_slave.master',
+    'trick_master_slave.slave', 'Trick::Master', 'Trick::Slave']],
+  ['units', ['trick_units', 'trick.attach_units', 'convert_units', 'Trick::UnitsMap']],
+  ['unit conversion', ['convert_units', 'conv_fn_s', 'conv_fn_u', 'trick.attach_units']],
+]);
+
+function topicName(phrase) {
+  return phrase.replace(/^var server\b/, 'variable server')
+    .replace(/^(?:montecarlo|mc)\b/, 'monte carlo')
+    .replace(/^realtime(?: ?sync)?\b/, 'real time')
+    .replace(/^(?:python|ip python) event/, 'input event')
+    .replace(/^dynamic event/, 'integration event')
+    .replace(/\bevents$/, 'event')
+    .replace(/^(?:status )?messages?$/, 'message')
+    .replace(/^units conversion$/, 'unit conversion');
+}
+
+// Use the declaring header's whole stem, never path components, extensions,
+// or fragments such as "read" in "Thread". Keep it out of #include lookup.
+function sourceTopic(source) {
+  const header = source?.match(/^include\/trick\/(?:.*\/)?([^/]+)\.(?:hh?|hpp)$/);
+  if (!header) return;
+  return topicName(words(header[1].replace(/_(?:proto|c_intf)$/, '')).join(' '));
+}
+
 function searchEntry(group, page, prose = page?.prose) {
   const name = page?.name || group[0].operation || group[0].name;
   const spellings = new Set([name, ...(page?.aliases || [])]);
@@ -38,6 +89,7 @@ function searchEntry(group, page, prose = page?.prose) {
   if (group[0].kind === 'syntax' && /^<\w+>$/.test(name)) spellings.add(name.slice(1, -1));
   const descriptions = [page?.summary, prose];
   const signatures = [];
+  const sources = new Set();
   // Only header records and explicit header aliases belong in include lookup.
   // A field like _LQUEUE::list also has the short name "list".
   const headers = [];
@@ -56,6 +108,10 @@ function searchEntry(group, page, prose = page?.prose) {
     for (const v of record.overloads || [record]) {
       descriptions.push(v.summary);
       if (v.signature) signatures.push(v.signature);
+      if (record.status === 'unreviewed' && record.kind !== 'header') {
+        const topic = sourceTopic(v.source || record.source);
+        if (topic) sources.add(topic);
+      }
     }
   }
   const forms = [...spellings];
@@ -67,7 +123,7 @@ function searchEntry(group, page, prose = page?.prose) {
   const primary = words(shortName(name));
   const description = descriptions.join(' ');
   return {
-    group, name, slug: group[0].page, spellings, short, headers,
+    group, name, slug: group[0].page, spellings, short, headers, sources: [...sources],
     names: [...forms, ...short].map(foldedName),
     primaryPhrase: ` ${primary.join(' ')} `,
     primaryLength: primary.length,
@@ -85,6 +141,9 @@ function searchEntry(group, page, prose = page?.prose) {
 
 function buildIndex(groups, pages) {
   return groups.map(group => {
+    for (const record of group) {
+      if (record.sameSummary) record.summary = group[0].summary;
+    }
     const slug = group[0].page;
     return searchEntry(group, slug && Object.hasOwn(pages, slug) ? pages[slug] : undefined);
   }).sort((a, b) => a.name.localeCompare(b.name));
@@ -140,6 +199,7 @@ function parseInclude(input) {
 }
 
 function lookup(index, input, filters, showInternal) {
+  input = topicQueries.get(input.toLowerCase()) ?? input;
   // Only strip a call suffix from a name, not a literal syntax query like ICG: (No).
   const call = input.match(/^([@\w.:~]*\w)\s*\((.*)\)\s*;?$/s);
   const include = parseInclude(input);
@@ -157,6 +217,10 @@ function lookup(index, input, filters, showInternal) {
   const member = qualified && ` ${words(qualified[2]).join(' ')} `;
   const argument = call?.[2].split(',')[0].trim();
   const compact = /\D\s+\d+$/.test(text) && terms.join('');
+  // Don't turn a pasted call, qualified name, header, or option into a topic.
+  const topic = !call && /^[a-z][\w -]*$/i.test(input) && topicName(phrase);
+  const suggestions = topics.get(topic);
+  const featured = suggestions?.map(() => []);
   // Don't reduce syntax such as C<#> to a search for the letter C.
   const literalOnly = /^[#*@-]/.test(text) || (phrase.length === 1 && text !== phrase);
   // Require standalone tokens in prose: -8 isn't UTF-8, and -O2 isn't -O20.
@@ -203,6 +267,9 @@ function lookup(index, input, filters, showInternal) {
     if (entry.phrases.some(s => s.includes(whole))) return 6;
     if (entry.names.some(s => s.startsWith(text)) ||
         (!qualified && entry.signatures.some(s => s.startsWith(phrase + ' ')))) return 7;
+    if (topic && entry.sources.some(source => topic === source ||
+        (!identifier && topic.startsWith(source + ' ') &&
+          topic.slice(source.length + 1).split(' ').every(t => entry.tokens.includes(t))))) return 8;
     if (identifier) {
       if (entry.phrases.some(s => s.includes(` ${phrase}`))) return 8;
       // Accept omitted class names or verb prefixes, but require both
@@ -222,14 +289,20 @@ function lookup(index, input, filters, showInternal) {
   const active = language ? [...filters, {id: 'interface', value: language[1].toUpperCase()}] : filters;
   for (const entry of index) {
     if (active.length && !entry.group.some(record => matchesFilters(record, active))) continue;
-    const score = rank(entry);
+    let score = rank(entry);
+    // Keep exact names first, but put the topic's entry points ahead of
+    // incidental short names (for example, fields called "units").
+    const position = suggestions && !entry.internal && (score < 0 || score > 1) ?
+      suggestions.findIndex(name => entry.group.some(r => r.name === name)) : -1;
+    if (position >= 0 && score < 0) score = 4;
     if (score < 0) continue;
     if (!showInternal && entry.internal) {
       hidden++;
       bestHidden = Math.min(bestHidden, score);
     } else {
       bestPublic = Math.min(bestPublic, score);
-      ranks[score].push(entry);
+      if (position >= 0) featured[position].push(entry);
+      else ranks[score].push(entry);
     }
   }
   // Stable sort preserves alphabetical order within a rank.
@@ -243,6 +316,7 @@ function lookup(index, input, filters, showInternal) {
     }
     for (const rank of ranks) rank.sort((a, b) => Number(!!b.slug) - Number(!!a.slug));
   }
+  if (featured) ranks.splice(2, 0, ...featured);
   const matches = ranks.flat();
   if (active.length && (!input || language)) {
     // Browse in the order readers see, not by a different binding's name.

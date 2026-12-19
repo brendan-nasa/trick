@@ -88,6 +88,10 @@ changes.thisown = False
 
 observed = {
     "python": sys.version.split()[0],
+    # A path with no dot has an empty owner in verify.compare_service.
+    "": sorted(name for name in globals() if name.startswith("trick_")),
+    "trick_data_record": public_names(globals()["trick_data_record"]),
+    "trick_cpr": public_names(globals()["trick_cpr"]),
     "trick": public_names(trick),
     "trick.Executive": public_names(trick.Executive),
     "trick_sys.sched": public_names(scheduler),

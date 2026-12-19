@@ -2,8 +2,9 @@
 <a href="#integration-loop"><code>getIntegrator</code></a> method.
 For example, one position and one velocity require two slots.
 The native pass counts exclude extra passes for event corrections.</p>
-<table>
-  <thead><tr><th class="numeric">ID</th><th>Technique</th><th>Native stepping</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Integration techniques and native stepping">
+  <thead><tr><th scope="col" class="numeric">ID</th><th scope="col">Technique</th><th scope="col">Native stepping</th></tr></thead>
   <tbody>
   {% for key in page.techniques %}
     {% set item = pages[key] %}
@@ -11,6 +12,7 @@ The native pass counts exclude extra passes for event corrections.</p>
   {% endfor %}
   </tbody>
 </table>
+</div>
 <h2>Build selection</h2>
 <p><code>USE_ER7_UTILS_INTEGRATORS</code> selects the ER7 adapters at build time.
 Both builds use the same selector names, but stage timing, history, and available fields can differ.

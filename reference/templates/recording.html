@@ -40,15 +40,17 @@ in the output directory.</p>
 <h2>Expected samples <small>RK4 · 0.125 s</small></h2>
 <p>In the <a href="#integration">integration example</a>, the model starts
 at rest at 0 m and accelerates at 2 m/s². Compare your log with these values:</p>
-<table class="samples">
-  <thead><tr><th><code>sys.exec.out.time</code> (s)</th><th><code>motion.position</code> (m)</th><th><code>motion.velocity</code> (m/s)</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table class="samples" aria-label="Expected trajectory samples at 0.125 s intervals">
+  <thead><tr><th scope="col"><code>sys.exec.out.time</code> (s)</th><th scope="col"><code>motion.position</code> (m)</th><th scope="col"><code>motion.velocity</code> (m/s)</th></tr></thead>
   <tbody>{% for row in motion_samples %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
 </table>
+</div>
 <details>
   <summary><code>DataRecordGroup</code> fields</summary>
   <p>Use the methods below to configure the group. If you assign fields directly,
   the schedule and buffer sizes may no longer match the settings.</p>
-  {% include "fields.html" %}
+  {% with in_disclosure = true %}{% include "fields.html" %}{% endwith %}
 </details>
 <p class="note">In the index, <code>group</code> is one recording group and
 <code>drd</code> is <a href="#trick_data_record.drd"><code>trick_data_record.drd</code></a>.</p>

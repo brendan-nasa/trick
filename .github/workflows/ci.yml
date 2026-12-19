@@ -4,13 +4,22 @@ on:
   push:
     branches:
       - master
-    paths-ignore:
-      - "docs/**"
-      - "Formula/**"
+    paths: &ci-paths
+      - "**"
+      - "!Formula/**"
+      - "!docs/**"
+      # The reference extracts declarations from these manuals or cites
+      # specific lines in them. Check those changes even on docs-only PRs.
+      - docs/documentation/building_a_simulation/Environment-Variables.md
+      - docs/documentation/building_a_simulation/Model-Source-Code.md
+      - docs/documentation/building_a_simulation/Simulation-Definition-File.md
+      - docs/documentation/running_a_simulation/Input-File.md
+      - docs/documentation/simulation_capabilities/Data-Record.md
+      - docs/documentation/simulation_capabilities/STL-capabilities.md
+      - docs/documentation/simulation_capabilities/memory_manager/MemoryManager-Declaration-String.md
+      - docs/howto_guides/Realtime-Best-Practices.md
   pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "Formula/**"
+    paths: *ci-paths
   workflow_dispatch:
 
 permissions:

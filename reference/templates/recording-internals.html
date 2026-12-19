@@ -31,4 +31,4 @@ At shutdown, the dispatcher sets <code>cancelled</code> and wakes the thread so 
 pair. The writer copies the count and skips rows that the group has overwritten.
 The group’s <code>buffer_mutex</code> serializes forced and background
 writes.</p>
-{% include "fields.html" %}
+{% with field_owner = 'Trick::DataRecordGroup internal' %}{% include "fields.html" %}{% endwith %}

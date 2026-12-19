@@ -20,14 +20,16 @@ Call <code>add_variable</code> separately to record the value. Trick misses chan
 that reverse between sampling calls.</p>
 <p>Here the group checks twice per <a href="#recording">integration cycle</a>.
 Velocity is unchanged at 0.0625 and 0.1875 s, so those checks produce no rows.</p>
-<table>
-  <thead><tr><th class="numeric">Time (s)</th><th>Row</th><th class="numeric"><code>x</code> (m)</th><th class="numeric"><code>v</code> (m/s)</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Previous and current samples when velocity changes">
+  <thead><tr><th scope="col" class="numeric">Time (s)</th><th scope="col">Row</th><th scope="col" class="numeric"><code>x</code> (m)</th><th scope="col" class="numeric"><code>v</code> (m/s)</th></tr></thead>
   <tbody>
     {% for t, x, v in motion_steps %}
     <tr><td class="numeric">{{ t }}</td><td>{{ loop.cycle('Previous', 'Current') }}</td><td class="numeric">{{ x }}</td><td class="numeric">{{ v }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% with enum = 'DR_Buffering' %}{% include "recording-constants.html" %}{% endwith %}
 <p>Size the buffer in <a href="#recording-set_max_buffer_size">rows</a>, not bytes.
 Each step pair uses two slots.

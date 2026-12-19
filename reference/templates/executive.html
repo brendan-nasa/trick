@@ -6,6 +6,7 @@ In C++, use <code>the_exec</code> to access the active Executive instead of cons
 now = trick_sys.sched.get_sim_time()
 trick.exec_set_software_frame(0.01)
 trick.stop(now + 10.0)</pre>
+<h2>Job classes</h2>
 <p>At startup, the Executive runs <code>default_data</code> jobs, processes input, and
 runs <code>initialization</code> jobs unless the input file restores a checkpoint.
 In Run mode, the Executive dispatches scheduled jobs between software frame boundaries.
@@ -14,7 +15,7 @@ See <a href="#sim-mode">modes and commands</a> and <a href="#end_of_frame"><code
 <p>To check your simulation’s configured job schedule, open
 <a href="#executive-write_s_job_execution"><code>S_job_execution</code></a> in the output directory.
 Use <a href="#job-class-order"><code>job_class_order</code></a> to change the order of scheduled classes.</p>
-<details id="executive-topic-jobs">
+<details id="executive/jobs">
   <summary>Job classes by phase and default scheduled order</summary>
   {% for phase, jobs in page.jobs.items() %}
     <h3>{{ phase }}</h3>

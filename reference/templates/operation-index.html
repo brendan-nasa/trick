@@ -3,7 +3,7 @@
   {% for topic in service.topics %}<a href="#{{ slug }}/{{ loop.index }}"{% if topic not in public_topics[slug] %} class="internal"{% endif %}>{{ topic }}</a>{% endfor %}
 </div>
 {% for topic in service.topics %}
-  <section id="{{ slug }}-topic-{{ loop.index }}"{% if topic not in public_topics[slug] %} class="internal"{% endif %}>
+  <section id="{{ slug }}/{{ loop.index }}"{% if topic not in public_topics[slug] %} class="internal"{% endif %}>
     <h2>{{ topic }}</h2>
     <div class="list">
       {% for key, item in pages|dictsort if item.service|default('') == slug and item.topic == topic %}

@@ -30,7 +30,7 @@ second of {{ 'freeze' if page.phase == 'Freeze' else 'simulation' }} time.</p>
 It runs only the jobs due on the current pass.</p>
 <div class="links">
   {% for key in pages.executive.jobs.Scheduled %}
-    {% if key == slug %}<strong><code>{{ page.name }}</code></strong>{% else %}<a href="#{{ key }}"><code>{{ pages[key].name }}</code></a>{% endif %}
+    {% if key == slug %}<strong aria-current="page"><code>{{ page.name }}</code></strong>{% else %}<a href="#{{ key }}"><code>{{ pages[key].name }}</code></a>{% endif %}
   {% endfor %}
 </div>
 <p>In <code>S_define</code>, <a href="#job-class-order"><code>job_class_order</code></a>

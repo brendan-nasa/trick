@@ -38,17 +38,20 @@ the new log contains the final sample once, without repeating the 0.125 s row.</
 <h2>Restart comparison <small>RK4</small></h2>
 <p>For the <a href="#integration">constant-acceleration example</a>, expect
 the same final values with or without a restart.</p>
-<table>
-  <thead><tr><th>State</th><th class="numeric">Time (s)</th><th class="numeric">Position (m)</th><th class="numeric">Velocity (m/s)</th><th class="numeric">Passes</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="RK4 results with and without a restart">
+  <thead><tr><th scope="col">State</th><th scope="col" class="numeric">Time (s)</th><th scope="col" class="numeric">Position (m)</th><th scope="col" class="numeric">Velocity (m/s)</th><th scope="col" class="numeric">Passes</th></tr></thead>
   <tbody>
     {% for label, cycle in [('Restored', 1), ('Resumed', 2), ('Uninterrupted', 2)] %}
     <tr><td>{{ label }}</td>{% for value in motion_samples[cycle] %}<td class="numeric">{{ value }}</td>{% endfor %}<td class="numeric">{{ 4 * cycle }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 <h2>When to save <small><code>input.py</code></small></h2>
-<table>
-  <thead><tr><th>When</th><th>Call</th><th>File in the output directory</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Checkpoint calls and output files by save time">
+  <thead><tr><th scope="col">When</th><th scope="col">Call</th><th scope="col">File in the output directory</th></tr></thead>
   <tbody>
     <tr><td>Now</td><td><a href="#checkpoint-checkpoint"><code>trick.checkpoint("baseline")</code></a></td><td><code>baseline</code></td></tr>
     <tr><td>At 5 s</td><td><a href="#checkpoint-checkpoint"><code>trick.checkpoint(5.0)</code></a></td><td><code>chkpnt_5.000000</code></td></tr>
@@ -59,6 +62,7 @@ the same final values with or without a restart.</p>
     <a href="#checkpoint-set_safestore_enabled"><code>trick.checkpoint_safestore(True)</code></a></td><td><code>chkpnt_safestore</code> (replaced)</td></tr>
   </tbody>
 </table>
+</div>
 <p class="notice">On the first call to
 <a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period</code></a>,
 an interval that spans a fractional number of software frames can cause integer overflow.

@@ -7,14 +7,12 @@ import subprocess
 import unittest
 from html import unescape
 from html.parser import HTMLParser
-from itertools import chain
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 from urllib.parse import unquote
 
-import bindings
 import integration
-import language
 import native
 import phases
 import recording
@@ -26,9 +24,8 @@ from generate import (
     HERE,
     ROOT,
     SERVICES,
-    _page_record,
     _prose,
-    add_pages,
+    build_catalog,
     catalog,
     coverage,
     git_version,
@@ -39,18 +36,55 @@ from test_examples import check_native_example
 
 
 class RenderedSite(HTMLParser):
+    """Collect the rendered links and the DOM fields used by articleText in Node."""
+
+    void = frozenset({
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    })
+
     def __init__(self):
         super().__init__()
         self.targets = set()
         self.links = set()
         self.examples = []
         self.language = None
+        self.bodies = {}
+        self.stack = []
+        self.tables = []
 
     def handle_starttag(self, tag, attrs):
+        attributes = dict(attrs)
         if tag == "article":
-            self.slug = dict(attrs)["id"]
+            self.slug = attributes["id"]
+        if tag == "table":
+            self.tables.append(attributes.get("aria-label"))
+        if self.stack or attributes.get("class") == "article-body":
+            node = {
+                "nodeType": 1,
+                "tagName": tag.upper(),
+                "className": attributes.get("class", ""),
+                "childNodes": [],
+            }
+            if self.stack:
+                self.stack[-1].append(node)
+            else:
+                self.bodies[self.slug] = node
+            if tag not in self.void:
+                self.stack.append(node["childNodes"])
         if tag == "pre":
-            attributes = dict(attrs)
             if "data-example" in attributes:
                 self.language = attributes["data-language"]
             self.code = []
@@ -60,17 +94,20 @@ class RenderedSite(HTMLParser):
             if name == "data-interface":
                 self.targets.add("inventory/" + value)
             if name == "href" and value.startswith("#"):
-                slug, _, scope = value[1:].partition("/")
+                slug, _, scope = value[1:].partition("?")[0].partition("/")
                 self.links.add(unquote(slug))
                 if scope:
-                    prefix = "inventory/" if slug == "inventory" else f"{slug}-topic-"
-                    self.links.add(prefix + unquote(scope))
+                    self.links.add(f"{slug}/{unquote(scope)}")
 
     def handle_data(self, data):
+        if self.stack:
+            self.stack[-1].append({"nodeType": 3, "data": data})
         if self.language:
             self.code.append(data)
 
     def handle_endtag(self, tag):
+        if self.stack and tag not in self.void:
+            self.stack.pop()
         if tag == "pre" and self.language:
             self.examples.append((self.slug, self.language, "".join(self.code)))
             self.language = None
@@ -79,23 +116,7 @@ class RenderedSite(HTMLParser):
 class ReferenceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.pages = json.loads((HERE / "pages.json").read_text("utf-8"))
-        cls.entries = catalog(
-            chain(
-                native.inventory(ROOT),
-                bindings.inventory(ROOT),
-                language.inventory(ROOT),
-            ),
-            cls.pages,
-            native.wrappers(ROOT),
-        )
-        add_pages(cls.entries, cls.pages)
-        cls.report = coverage(cls.entries)
-        cls.report["clang_errors"] = []
-        for service in SERVICES:
-            cls.report[f"{service.slug}_operations"] = sum(
-                p.get("service") == service.slug for p in cls.pages.values()
-            )
+        cls.entries, cls.pages, cls.report = build_catalog()
         cls.html = render({
             "revision": "abc",
             "version": "test",
@@ -105,6 +126,20 @@ class ReferenceTest(unittest.TestCase):
         })
         cls.site = RenderedSite()
         cls.site.feed(cls.html)
+
+    def test_header_scan(self):
+        self.assertEqual(self.report["clang_errors"], [])
+
+    def test_verification_rejects_partial_header_scan(self):
+        def incomplete(root, diagnostics):
+            diagnostics.append("UdUnits.hh: udunits2.h not found")
+            return iter(())
+
+        with (
+            patch.object(native, "inventory", incomplete),
+            self.assertRaisesRegex(SystemExit, "udunits2.h not found"),
+        ):
+            build_catalog(strict=True)
 
     def test_template_examples(self):
         checked = set()
@@ -129,7 +164,7 @@ class ReferenceTest(unittest.TestCase):
             '<a href="#inventory/C%2B%2B" data-interface="C++"></a>'
             '<section id="inventory"></section>'
         )
-        self.assertEqual(parser.links - parser.targets, {"recording-topic-99"})
+        self.assertEqual(parser.links - parser.targets, {"recording/99"})
 
     def test_home_directory_covers_services_and_interfaces(self):
         home = self.html.split('<section id="home">', 1)[1].split("</section>", 1)[0]
@@ -199,6 +234,37 @@ class ReferenceTest(unittest.TestCase):
                     self.assertEqual(row["status"] == "internal", internal, row["name"])
         self.assertEqual(indexed, self.pages.keys())
 
+    def test_table_names_and_scope(self):
+        self.assertTrue(self.site.tables)
+        self.assertTrue(all(self.site.tables))
+        self.assertNotRegex(self.html, r"<th\b(?![^>]*scope=)")
+
+    def test_search_uses_rendered_articles(self):
+        self.assertEqual(self.site.bodies.keys(), self.pages.keys())
+        payload = self.html.split("const pages = ", 1)[1]
+        pages, _ = json.JSONDecoder().raw_decode(payload)
+        self.assertFalse(any("prose" in p for p in pages.values()))
+
+    @unittest.skipUnless(shutil.which("node"), "article text tests require Node.js")
+    def article_text(self, body):
+        site = RenderedSite()
+        site.feed(
+            f'<article id="sample"><div class="article-body">{body}</div></article>'
+        )
+        script = (HERE / "templates/article-text.js").read_text()
+        result = subprocess.run(
+            [
+                "node",
+                "-e",
+                script + "\nconsole.log(articleText(JSON.parse(process.argv[1])))",
+                json.dumps(site.bodies["sample"]),
+            ],
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        return result.stdout.strip()
+
     def test_search_text_preserves_inline_syntax(self):
         body = (
             '<pre>sample(<wbr>"x", <span>2</span>)</pre>'
@@ -206,14 +272,8 @@ class ReferenceTest(unittest.TestCase):
             '<div class="internal"><pre>hidden(<wbr>1)</pre></div>'
             "<table><tr><td>name</td><td>value</td></tr></table>"
         )
-        text = _page_record(self.pages["recording"], body)["prose"]
+        text = self.article_text(body)
         self.assertEqual(text, 'sample("x", 2) trick.stop(1.0) Next name value')
-        payload = self.html.split("const pages = ", 1)[1]
-        pages, _ = json.JSONDecoder().raw_decode(payload)
-        self.assertIn(
-            "motion_loop.getIntegrator(trick.Runge_Kutta_4, 2)",
-            pages["checkpoint"]["prose"],
-        )
 
     def test_inline_identifiers_preserve_text_and_escape_html(self):
         text = (
@@ -225,20 +285,17 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("<code>log_&lt;group&gt;.csv</code>", html)
         self.assertIn("<code>std::string(&#34;&lt;x&gt;&#34;)</code>", html)
         self.assertIn("<code>SIGUSR2</code>, boolean, macOS, 1 GiB.", html)
-        self.assertEqual(_page_record(self.pages["recording"], html)["prose"], text)
+        self.assertEqual(self.article_text(html), text)
 
     def test_void_tags_preserve_excluded_blocks(self):
-        for tag in ("br", "wbr", "col", "img", "input", "hr", "source"):
-            for style in ("", "/"):
-                with self.subTest(tag=tag, style=style):
-                    body = (
-                        f'<div class="internal"><span><{tag}{style}></span>private</div>'
-                        f'<div class="links"><{tag}{style}>navigation</div>'
-                        f'<div class="list"><{tag}{style}>hidden</div><p>public</p>'
-                    )
-                    self.assertEqual(
-                        _page_record(self.pages["memory"], body)["prose"], "public"
-                    )
+        tags = ("br", "wbr", "col", "img", "input", "hr", "source")
+        body = "".join(
+            f'<div class="{cls}"><span><{tag}{style}></span>private</div>'
+            for cls in ("internal", "links", "list", "copy")
+            for tag in tags
+            for style in ("", "/")
+        )
+        self.assertEqual(self.article_text(body + "<p>public</p>"), "public")
 
     def test_index_preserves_declarations_and_requirements(self):
         payload = self.html.split("const groups = ", 1)[1]
@@ -286,15 +343,16 @@ class ReferenceTest(unittest.TestCase):
     @unittest.skipUnless(shutil.which("node"), "search ranking tests require Node.js")
     def test_search_ranking(self):
         lookup = (HERE / "templates/lookup.js").read_text()
+        article_text = (HERE / "templates/article-text.js").read_text()
         tests = (HERE / "test_lookup.js").read_text()
         # Exercise the exact payload shipped to browsers, including article
         # text, compact authored records, and escaped user input.
-        data = {}
+        data = {"bodies": self.site.bodies}
         for key in ("groups", "pages"):
             payload = self.html.split(f"const {key} = ", 1)[1]
             data[key], _ = json.JSONDecoder().raw_decode(payload)
         result = subprocess.run(
-            ["node", "-e", lookup + "\n" + tests],
+            ["node", "-e", article_text + "\n" + lookup + "\n" + tests],
             input=json.dumps(data),
             text=True,
             capture_output=True,
@@ -534,6 +592,8 @@ class ReferenceTest(unittest.TestCase):
             instance=recording.DISPATCHER.instance,
         )
         self.assertIn("trick.DRHDF5", report["missing"])
+        self.assertIn("trick_data_record", report["missing"])
+        self.assertIn("trick_data_record.drd", report["missing"])
         self.assertIn("trick_data_record.drd.add_group", report["missing"])
         self.assertNotIn("trick.Integrator", report["missing"])
 
@@ -785,7 +845,7 @@ class ReferenceTest(unittest.TestCase):
         ])
         html = self.html
         flag = (HERE / "templates/trick-flag.svg").read_text().strip()
-        brand = html.split('<a href="#home" class="brand">', 1)[1].split("</a>", 1)[0]
+        brand = html.split('<a href="#home" class="brand"', 1)[1].split("</a>", 1)[0]
         self.assertIn(flag, brand)
         self.assertIn("<h1><code>Trick::Executive::set_software_frame</code>", html)
         article = html.split('<article id="exec_set_software_frame">', 1)[1]

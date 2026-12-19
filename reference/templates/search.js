@@ -1,5 +1,8 @@
 const byId = id => document.getElementById(id);
 const query = byId('query');
+const filterToggle = byId('filter-toggle');
+const filterPanel = byId('filters');
+const clearFilters = byId('clear-filters');
 const filters = ['interface', 'kind', 'status'].map(byId);
 const kindFilter = byId('kind');
 const kindHelp = byId('kind-help');
@@ -11,6 +14,15 @@ const inventory = byId('inventory');
 const topicHint = byId('topic-hint');
 const statusFilter = byId('status');
 let index, matches, shown, topic, activeFilters;
+let announcement;
+
+// Keep the live region mounted. Only speech waits for a pause in typing.
+function announce(message, delay = 0) {
+  clearTimeout(announcement);
+  const status = byId('feedback');
+  status.textContent = '';
+  announcement = setTimeout(() => { status.textContent = message; }, delay);
+}
 
 // The browser can't restore a long list until its rows have been rebuilt.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
@@ -69,8 +81,9 @@ function formatCode(pre) {
 }
 
 function declaration(item, record) {
-  if (record.status || record.requires) {
-    const meta = element('p', [record.status, record.requires && `Requires ${record.requires}`]
+  const status = ['deprecated', 'internal'].includes(record.status) ? record.status : null;
+  if (status || record.requires) {
+    const meta = element('p', [status, record.requires && `Requires ${record.requires}`]
       .filter(Boolean).join(' · '));
     meta.className = 'note';
     item.append(meta);
@@ -92,10 +105,14 @@ function declaration(item, record) {
   const paths = [`${record.source}#L${record.line}`, ...(record.other_sources || [])];
   if (record.evidence) paths.push(record.evidence);
   for (const path of paths) {
-    const link = element('a', path);
+    const link = element('a', '');
+    link.append(element('code', path.replace(/#L(\d+)(?:-L(\d+))?$/, (_, start, end) =>
+      `:${start}${end ? '–' + end : ''}`)));
     link.href = sourceBase + path;
     const line = document.createElement('p');
+    line.className = 'source';
     line.append(link);
+    sourceLink(link);
     item.append(line);
   }
 }
@@ -134,8 +151,8 @@ function result(entry, expanded) {
   const item = document.createElement('details');
   const title = document.createElement('summary');
   const interfaces = [...new Set(records.map(r => r.interface))].join(' / ');
-  const label = allDeprecated ? 'deprecated' : deprecated ? 'includes deprecated' :
-    (representative || records[0]).kind;
+  const kinds = [...new Set(records.map(r => r.kind))].join(' / ');
+  const label = allDeprecated ? 'deprecated' : deprecated ? 'includes deprecated' : kinds;
   const heading = element('span', '');
   heading.className = 'result-title';
   heading.append(element('code', displayName), element('small', `${interfaces} · ${label}`));
@@ -156,7 +173,7 @@ function result(entry, expanded) {
 function expand(item, group) {
   if (item.childElementCount > 1) return;
   for (const record of group) {
-    if (group.length > 1) item.append(element('h3', `${record.interface} · ${record.kind} · ${record.name}`));
+    if (group.length > 1) item.append(element('h2', `${record.interface} · ${record.kind} · ${record.name}`));
     if (record.overloads) {
       const variants = document.createElement('details');
       variants.append(element('summary', `${record.overloads.length} declarations`));
@@ -189,14 +206,37 @@ function updateInternals() {
 }
 
 function show(id) {
+  clearTimeout(announcement);
+  byId('feedback').textContent = '';
   topicHint.hidden = true;
   for (const section of sections) section.hidden = section.id !== id;
-  if (id !== 'inventory') byId(id).querySelectorAll('pre').forEach(formatCode);
+  const section = byId(id);
+  if (section.tagName === 'ARTICLE') prepareArticle(section);
+  const parent = section.querySelector('.crumb a:not([href="#home"])')?.hash.split('/')[0];
+  for (const link of document.querySelectorAll('.primary a')) {
+    if (link.hash === `#${id}`) link.setAttribute('aria-current', 'page');
+    else if (link.hash === parent) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
   const title = pages[id]?.name || {home: 'Index', inventory: 'Inventory', licenses: 'Licenses'}[id];
   document.title = `${title} · Trick Reference`;
 }
 
-function describeKind() {
+function showFilters(open) {
+  filterPanel.hidden = !open;
+  filterToggle.setAttribute('aria-expanded', String(open));
+}
+
+function resetFilters() {
+  filters.forEach(f => f.value = '');
+  updateInternals();
+  query.focus();
+  changeSearch();
+}
+
+function describeFilters(selected) {
+  filterToggle.textContent = selected.length ? `Filters (${selected.length})` : 'Filters';
+  clearFilters.hidden = !selected.length;
   const kind = kindFilter.value;
   if (kindDescription.dataset.kind === kind) return;
   kindDescription.dataset.kind = kind;
@@ -209,10 +249,16 @@ function describeKind() {
 }
 
 function search(saved = {}) {
-  index ??= buildIndex(groups, pages);
+  if (!index) {
+    for (const [slug, page] of Object.entries(pages)) {
+      page.prose = articleText(byId(slug).querySelector('.article-body'));
+    }
+    index = buildIndex(groups, pages);
+  }
   show('inventory');
-  describeKind();
-  const found = lookup(index, query.value.trim(), filters.filter(f => f.value), internal.checked);
+  const selected = filters.filter(f => f.value);
+  describeFilters(selected);
+  const found = lookup(index, query.value.trim(), selected, internal.checked);
   matches = found.matches;
   activeFilters = found.filters;
   byId('count').textContent = `${formatCount(matches.length)} result${matches.length === 1 ? '' : 's'}`;
@@ -220,6 +266,7 @@ function search(saved = {}) {
   byId('hidden-count').textContent = found.hiddenExact
     ? 'An exact match is internal to Trick.'
     : `${formatCount(found.hidden)} matching internal ${found.hidden === 1 ? 'entry' : 'entries'} hidden.`;
+  announce(`${byId('count').textContent}.` + (found.hidden ? ` ${byId('hidden-count').textContent}` : ''), 200);
   results.replaceChildren();
   if (!matches.length && !found.hidden) results.append(element('p', 'No matches. Try a shorter name or clear the filters.'));
   shown = 0;
@@ -230,6 +277,7 @@ function rememberView(link) {
   const state = { ...history.state, y: scrollY };
   if (!inventory.hidden) {
     state.shown = shown;
+    state.filtersOpen = !filterPanel.hidden;
     state.internals = internal.checked;
     state.expanded = [];
     // Anchor focus to a row: lazy expansion above it can insert controls
@@ -312,11 +360,14 @@ function navigate(event) {
     (id !== 'inventory' || saved.internals === internal.checked);
   const page = id === 'licenses' || Object.hasOwn(pages, id) ? id : 'home';
   if (id === 'inventory') {
+    showFilters(saved.filtersOpen ?? (!query.value || filters.some(f => f.value)));
     search(restore ? saved : {});
   } else {
+    showFilters(false);
+    describeFilters([]);
     show(page);
   }
-  topic = scope && byId(`${id}-topic-${scope}`);
+  topic = scope && id !== 'inventory' && byId(`${page}/${scope}`);
   if (topic && (!restore || (topic.classList.contains('internal') && !internal.checked))) {
     showTopic();
   } else if (restore) {
@@ -328,7 +379,9 @@ function navigate(event) {
     window.scrollTo(0, saved.y);
   } else {
     window.scrollTo(0, 0);
-    if (event && id !== 'inventory') focusHeading(byId(page));
+    if (event && (id !== 'inventory' || document.activeElement !== query)) {
+      focusHeading(id === 'inventory' ? inventory : byId(page));
+    }
   }
 }
 
@@ -340,6 +393,8 @@ internal.addEventListener('change', () => {
   else if (topic?.classList.contains('internal')) topicHint.hidden = internal.checked;
 });
 query.addEventListener('input', changeSearch);
+filterToggle.addEventListener('click', () => showFilters(filterPanel.hidden));
+clearFilters.addEventListener('click', resetFilters);
 statusFilter.addEventListener('change', updateInternals);
 filters.forEach(f => f.addEventListener('change', changeSearch));
 more.addEventListener('click', () => {
@@ -361,6 +416,13 @@ document.addEventListener('click', event => {
   }
   const link = event.target.closest('a');
   if (!link) return;
+  if (link.matches('.skip, [href="#top"]')) {
+    event.preventDefault();
+    const target = byId(link.hash.slice(1));
+    target.focus({preventScroll: true});
+    target.scrollIntoView();
+    return;
+  }
   if (link.getAttribute('href')?.startsWith('#') && link.hash === (location.hash || '#home')) {
     event.preventDefault();
     navigate(event);
@@ -370,34 +432,33 @@ document.addEventListener('click', event => {
 });
 
 function resultControls(container = results) {
-  return [...container.querySelectorAll('summary, a')].filter(el => el.getClientRects().length);
+  return [...container.querySelectorAll('summary, a, button')].filter(el => el.getClientRects().length);
 }
 
 function escapeSearch(target) {
-  if (target !== query) {
+  const disclosure = target.closest('details[open]');
+  if (disclosure) {
+    disclosure.open = false;
+    disclosure.querySelector('summary').focus();
+  } else if (target !== query) {
     query.focus();
     query.select();
-  } else if (inventory.hidden) {
-    query.blur();
-  } else if (query.value && filters.some(f => f.value)) {
+  } else if (query.value) {
     query.value = '';
     changeSearch();
-  } else if (history.state?.fromArticle) {
+  } else if (filters.some(f => f.value)) {
+    resetFilters();
+  } else if (!inventory.hidden && history.state?.fromArticle) {
     history.back();
-  } else if (query.value || filters.some(f => f.value)) {
-    query.value = '';
-    filters.forEach(f => f.value = '');
-    updateInternals();
-    changeSearch();
   } else {
-    query.blur();
+    focusHeading(document.querySelector('main > :is(article, section):not([hidden])'));
   }
 }
 
 document.addEventListener('keydown', event => {
-  if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
   const target = event.target;
-  if (event.key === '/' && !target.matches('input, select, textarea') && !target.isContentEditable) {
+  if (event.key === '/' && appearance.shortcut && !target.matches('input, select, textarea') && !target.isContentEditable) {
     event.preventDefault();
     query.focus();
     query.select();
@@ -405,18 +466,12 @@ document.addEventListener('keydown', event => {
              (target === query || inventory.contains(target))) {
     event.preventDefault();
     escapeSearch(target);
-  } else if (!inventory.hidden && target === query && event.key === 'Enter') {
+  } else if (!inventory.hidden && target === query && ['Enter', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
     const first = results.querySelector('a, summary');
-    if (first) {
-      first.focus();
-      first.click();
-    } else if (!byId('hidden-matches').hidden) {
-      byId('hidden-matches').querySelector('button').focus();
-    }
-  } else if (!inventory.hidden && matches?.length &&
-             ((target === query && event.key === 'ArrowDown') ||
-              (results.contains(target) && ['ArrowUp', 'ArrowDown'].includes(event.key)))) {
+    if (first) first.focus();
+    else if (!byId('hidden-matches').hidden) byId('hidden-matches').querySelector('button').focus();
+  } else if (!inventory.hidden && results.contains(target) && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
     const controls = resultControls();
     const next = controls.indexOf(target) + (event.key === 'ArrowDown' ? 1 : -1);

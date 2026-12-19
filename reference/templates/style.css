@@ -55,7 +55,16 @@
   --serif: ui-serif, serif;
   --mono: var(--system-mono);
 }
-.loading main, .loading footer { display: none }
+.loading main > :not(#home), .loading footer { display: none }
+.sr-only, .skip:not(:focus) {
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip:focus {
+  position: fixed; z-index: 3; top: 8px; left: 8px;
+  padding: 8px 12px; background: var(--bg); text-decoration: underline;
+}
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
 * { box-sizing: border-box }
 body {
   max-width: 984px; margin: auto; padding: 0 28px;
@@ -65,18 +74,18 @@ body {
 }
 code, pre, th, td, .links, details a { overflow-wrap: anywhere }
 a { color: var(--link); text-decoration: none; text-underline-offset: 3px }
-a:hover, :is(p, li, td) a { text-decoration: underline }
-nav, .brand, .search, .filters, .links, .preferences, .switch { display: flex; align-items: center; gap: 14px }
+a:hover, :is(p, li, td, .crumb) a { text-decoration: underline }
+.primary, .brand, .search, .filters, .links, .preferences, .switch { display: flex; align-items: center; gap: 14px }
 header {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
   border-top: 4px solid var(--link); padding: 24px 0 20px;
 }
 .brand, h1, h2 { font: bold 1.625rem/1.2 var(--serif); color: var(--ink); letter-spacing: -.02em }
-.brand { font-size: 1.875rem; gap: 10px; min-width: 0; overflow-wrap: anywhere }
+.brand { font-size: 1.875rem; gap: 10px; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 28px }
 .brand svg { flex: none; width: 40px; height: 40px }
 :root[data-theme="dark"] .brand svg { filter: invert(1) }
 .version, kbd, footer, .crumb, .note, small { color: var(--muted); font-size: .875rem }
-.version, code, pre, kbd, .directory-entry small, details h3, h2 small {
+.version, code, pre, kbd, .directory-entry small, details h3, #results h2, h2 small {
   font-family: var(--mono);
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0, "zero" 1;
@@ -86,7 +95,11 @@ header {
   margin-top: 6px; font-size: .8125rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-nav { grid-column: 1 / -1; flex-wrap: wrap; font-size: .9375rem; gap: 10px 22px }
+.primary { grid-column: 1 / -1; flex-wrap: wrap; font-size: .9375rem; gap: 10px 22px }
+.primary [aria-current] { text-decoration: underline; text-decoration-thickness: 2px }
+.primary a, .links a, footer a, .crumb a, .quick-links a, details .source a {
+  display: inline-block; min-height: 24px; min-width: 24px; line-height: max(24px, 1.5em);
+}
 .preferences { grid-column: 3; gap: 12px }
 button, select, input { font: inherit; color: inherit; background: var(--bg) }
 button, select, kbd { border: 1px solid var(--line); padding: 5px 9px; border-radius: 4px; cursor: pointer }
@@ -116,6 +129,15 @@ button:hover { background: var(--block) }
 }
 .search { border: 1px solid var(--muted); padding: 10px 14px; border-radius: 5px; color: var(--muted) }
 .search:focus-within { outline: 2px solid var(--link); outline-offset: 2px }
+#filter-toggle, #clear-filters {
+  border: none; padding: 0 4px; min-height: 24px; font-size: .875rem; color: var(--link);
+}
+#filter-toggle { white-space: nowrap }
+#filter-toggle::after {
+  content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 9px;
+  border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
+}
+#filter-toggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0 }
 #query { color: var(--ink); outline: none; border: none; flex: 1; min-width: 0 }
 input::placeholder { color: var(--muted) }
 kbd { padding: 0 7px; cursor: default; background: var(--block) }
@@ -125,6 +147,10 @@ h2 { font-size: 1.4375rem }
 h1 code { font-size: 1.12em }
 h2 small { font-size: .875rem; font-weight: 400; margin-left: 8px }
 p { margin: 10px 0 16px }
+.site-notice {
+  margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--link);
+  background: var(--block); font-size: .875rem;
+}
 .list, .directory { border-top: 1px solid var(--line) }
 .inventory-heading {
   display: grid; grid-template-columns: 1fr auto; align-items: baseline;
@@ -146,10 +172,11 @@ p { margin: 10px 0 16px }
 .directory-entry span { grid-area: description; color: var(--ink); font-size: .9375rem; text-wrap: pretty }
 .directory-entry small { grid-area: count; text-align: right; font-size: .8125rem }
 .quick-links {
-  display: flex; flex-wrap: wrap; gap: 2px 18px;
-  padding: 0 0 10px calc(var(--label) + var(--gap));
+  display: flex; flex-wrap: wrap; gap: 6px 18px;
+  padding: 4px 0 10px;
   font-size: .875rem;
 }
+.directory .quick-links { padding-left: calc(var(--label) + var(--gap)) }
 .quick-links a { line-height: 1.75; text-decoration: none }
 .quick-links a:hover { text-decoration: underline }
 .directory a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
@@ -175,6 +202,17 @@ code, pre, .links { font-size: .93em }
 .note { margin-top: 16px }
 article h1 { margin: 18px 0 8px }
 .lead { font-size: 1.125rem }
+.call-names { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: .9375rem }
+.call-names code { color: var(--ink) }
+.sources { margin: 0; padding: 0; list-style: none }
+.sources li, .source { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+.sources li { border-bottom: 1px solid var(--line); padding-block: 7px }
+.sources a { min-width: 0; font-size: .9375rem; overflow-wrap: anywhere }
+.sources code { display: block; color: var(--ink); font-size: .875rem }
+.copy { flex: none; font-size: .8125rem; min-height: 28px; padding: 3px 8px; color: var(--link); white-space: normal }
+.code-block { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; background: var(--block) }
+.code-block > .copy { margin: 10px 10px 0 0 }
+.syntax .copy { margin: 0 0 0 8px }
 pre, .syntax { background: var(--block); border-left: 3px solid var(--link); margin: 0; padding: 14px; white-space: pre-wrap; overflow-wrap: anywhere }
 /* Indent soft wraps only. Each explicit newline starts a new declaration. */
 pre { text-indent: 4ch hanging each-line; tab-size: 4 }
@@ -200,8 +238,8 @@ th { background: var(--block); font-weight: 600 }
 .parameters th:first-child { width: 20% }
 .parameters th:nth-child(2) { width: 23% }
 .links, .filters { flex-wrap: wrap }
-pre + .links { margin-top: 16px }
-.filters { margin: 20px 0 12px; gap: 8px }
+pre + .links, .code-block + .links { margin-top: 16px }
+.filters { margin-top: 12px; gap: 8px }
 #kind-help { margin-bottom: 16px }
 #kind-help th[scope="row"] { width: 22%; background: inherit; font-weight: 500 }
 #kind-description { margin: 8px 0; color: var(--ink) }
@@ -209,12 +247,12 @@ pre + .links { margin-top: 16px }
 .deprecated-label { border-left: 3px solid var(--muted); padding-left: 10px; font-size: .875rem }
 .row .deprecated-label { display: block; margin-top: 4px; color: var(--muted) }
 #results :is(a, summary):focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
-.filters h1 { margin: 0 auto 0 0 }
+#count { margin: 12px 0; font-weight: 600 }
 select { max-width: 100%; font-size: .875rem }
 details { --inset: 22px; border-bottom: 1px solid var(--line) }
 details details { --inset: 0px; border: 0; margin-left: 22px }
 details h2, details h3 { margin: 16px 0 6px var(--inset) }
-details h3 { font-size: .875rem; overflow-wrap: anywhere }
+details h3, #results h2 { font-size: .875rem; overflow-wrap: anywhere }
 details p, details pre { margin: 0 0 10px var(--inset) }
 details table { margin: 0 0 12px var(--inset); width: calc(100% - var(--inset)) }
 summary { color: var(--link); cursor: pointer; padding: 9px 4px }
@@ -251,7 +289,7 @@ footer code { margin-left: auto }
   position: absolute; z-index: 1; right: 0; top: calc(100% + 8px);
   width: min(24rem, 100vw - 56px); max-height: 72vh; overflow: auto;
   container-type: inline-size;
-  padding: 16px; background: var(--bg); border: 1px solid var(--line);
+  padding: 16px; background: var(--bg); border: 1px solid var(--muted);
   border-radius: 8px; box-shadow: 0 6px 26px #0002;
 }
 .appearance-panel fieldset { padding: 0; margin: 0 0 14px; border: none; min-width: 0 }
@@ -306,28 +344,29 @@ footer code { margin-left: auto }
   border: solid var(--link); border-width: 0 2px 2px 0;
 }
 .choices input:focus-visible + .choice-preview { outline: 2px solid var(--focus); outline-offset: 2px }
-.syntax-option { display: flex; gap: 8px; align-items: center; cursor: pointer }
-.syntax-option input { margin: 0; width: 1rem; height: 1rem; accent-color: var(--link) }
+.menu-option { display: flex; gap: 8px; align-items: center; cursor: pointer; min-height: 32px }
+.menu-option input { margin: 0; width: 1rem; height: 1rem; flex: none; accent-color: var(--link) }
+.appearance-panel .note { margin: 0 0 0 calc(1rem + 8px); font-size: .8125rem }
 .type-sample {
-  display: block; padding: 9px; border-radius: 4px; margin-top: 12px;
+  display: block; padding: 9px; border-radius: 4px; margin: 4px 0 10px;
   background: var(--block); text-align: center; font-size: .9375rem;
 }
 @media (forced-colors: active) {
+  .choices input:checked + .choice-preview { border: 2px solid Highlight }
   .choices input:checked + .choice-preview::after { border-color: CanvasText }
   .choices input:focus-visible + .choice-preview { outline-color: Highlight }
 }
 @media (max-width: 56.25em) {
   .row { grid-template-columns: 6.25rem 1fr; row-gap: 2px }
   .row span { grid-column: 2 }
-  .filters h1 { width: 100% }
 }
 @media (max-width: 50em) {
-  nav { display: grid; grid-template-columns: repeat(3, auto); overflow-wrap: anywhere }
+  .primary { display: grid; grid-template-columns: repeat(3, auto); overflow-wrap: anywhere }
   .directory-entry {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "name count" "description description"; row-gap: 2px;
   }
-  .quick-links { padding-left: 0 }
+  .directory .quick-links { padding-left: 0 }
   .result-title { grid-template-columns: 1fr }
   .result-title small { margin-left: 0 }
 }
@@ -336,14 +375,14 @@ footer code { margin-left: auto }
   .version, .search kbd { display: none }
   .brand, h1, h2 { font-size: 1.25rem }
   .brand svg { width: 30px; height: 30px }
-  header, nav, .brand, .search { gap: 7px }
+  header, .primary, .brand, .search { gap: 7px }
   .appearance-panel { width: min(24rem, 100vw - 48px); padding: 12px }
   .search { padding: 9px 7px }
   .row { grid-template-columns: minmax(0, 1fr) fit-content(42%); padding: 10px 0 }
   .row small { grid-area: 1 / 2 }
   .row span { grid-column: 1 / -1 }
   .row.operation { grid-template-columns: 1fr }
-  nav { font-size: .875rem; justify-content: space-between }
+  .primary { font-size: .875rem; justify-content: space-between }
   .directory-entry small { max-width: 42vw }
   .quick-links { column-gap: 14px }
   .syntax { grid-template-columns: 1fr; row-gap: 6px }
@@ -352,6 +391,25 @@ footer code { margin-left: auto }
   summary small { float: none; display: block; margin-left: 18px }
 }
 @media (max-width: 31.25em) {
-  nav { grid-template-columns: 1fr 1fr }
+  .primary { grid-template-columns: 1fr 1fr }
   .inventory-heading { grid-template-columns: 1fr }
+  .code-block { grid-template-columns: minmax(0, 1fr) }
+  .code-block .copy { justify-self: end; margin: 0 8px 8px }
+  .syntax .copy { margin: 6px 0 0 }
+  .sources li, .source { flex-wrap: wrap; gap: 4px }
+  .sources a, .source a { width: 100% }
+}
+@media print {
+  :root { color-scheme: light }
+  body { padding: 0; max-width: none }
+  body, body * { background: white !important; color: black !important; border-color: #aaa !important }
+  .brand svg { filter: none !important }
+  .preferences, .primary, .search, .crumb, .copy, .show-internals, .skip, #more, footer,
+  #filters, #kind-help, #topic-hint { display: none !important }
+  .code-block { display: block }
+  .table-scroll { overflow: visible !important }
+  .table-scroll :is(th, td, code, a) { overflow-wrap: anywhere !important; white-space: normal !important }
+  .parameters th:last-child { min-width: 0 !important }
+  h1, h2, h3 { break-after: avoid }
+  pre, tr { break-inside: avoid }
 }

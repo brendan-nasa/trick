@@ -12,8 +12,9 @@ name is <code>probe_sensor_1_raw_data</code>.</p>
 <h2>Temporary arrays</h2>
 <p>The Memory Manager writes the arrays as dependencies of the enclosing object.
 After the write, the Memory Manager frees the temporary arrays in reverse order of allocation.</p>
-<table>
-  <thead><tr><th>Standard types</th><th>Storage and restore</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Temporary checkpoint arrays by STL type">
+  <thead><tr><th scope="col">Standard types</th><th scope="col">Storage and restore</th></tr></thead>
   <tbody>
     <tr><td><code>array</code>, <code>vector</code>, <code>list</code>, <code>deque</code>, <code>set</code>, <code>multiset</code></td><td>One array in iteration order. For <code>std::array</code>, <code>restore_stl</code> uses the saved length to assign elements by index.</td></tr>
     <tr><td><code>map</code>, <code>multimap</code></td><td>Parallel arrays ending in <code>_keys</code> and <code>_data</code>.</td></tr>
@@ -21,6 +22,7 @@ After the write, the Memory Manager frees the temporary arrays in reverse order 
     <tr><td><code>stack</code>, <code>queue</code>, <code>priority_queue</code></td><td>The writer pops elements from a copy of the container into an array. On restore, <code>restore_stl</code> pushes stack elements in reverse order and queue elements in saved order.</td></tr>
   </tbody>
 </table>
+</div>
 <p><code>is_stl_container&lt;T&gt;::value</code> selects the overloads for nested containers.
 For a vector of vectors, the outer array holds strings naming the inner arrays
 with suffixes such as <code>_0</code>. For string elements, <code>stl_type_name_convert</code>

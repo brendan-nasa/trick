@@ -24,6 +24,9 @@ async function run() {
   const query = $('#query');
   const results = $('#results');
   const history = win.history;
+  const key = (target, key) => target.dispatchEvent(new KeyboardEvent('keydown', {
+    key, bubbles: true, cancelable: true
+  }));
   async function navigate(action) {
     const changed = new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error('Expected hash navigation')), 5000);
@@ -37,8 +40,16 @@ async function run() {
   }
 
   const initial = history.length;
+  const notice = $('.site-notice');
+  check(doc.querySelectorAll('.site-notice').length === 1 && notice.getClientRects().length &&
+    notice.textContent.includes('Work in progress') && $('#home h1').textContent === 'Simulation services',
+    'Home shows one site-wide documentation notice');
   check(win.formatCount(9999) === '9999' && win.formatCount(10000) === '10,000',
     'Counts group digits only for five or more digits');
+  $('.skip[href="#query"]').click();
+  check(doc.activeElement === query, 'Skip to search focuses the search box');
+  $('.skip[href="#main"]').click();
+  check(doc.activeElement === $('main') && !win.location.hash, 'Skip to content preserves the route');
   $('.brand').click();
   check(!win.location.hash && history.length === initial, 'Home does not push a duplicate entry');
   await navigate(() => $('footer a[href="#licenses"]').click());
@@ -46,12 +57,12 @@ async function run() {
     doc.title === 'Licenses · Trick Reference' && doc.activeElement === $('#licenses h1'),
     'The footer opens Licenses under the reference header');
   await navigate(() => $('#licenses a[href="#licenses/ibm-plex-mono"]').click());
-  check(doc.activeElement === $('#licenses-topic-ibm-plex-mono h2'), 'License links focus their section');
+  check(doc.activeElement === $('[id="licenses/ibm-plex-mono"] h2'), 'License links focus their section');
   await navigate(() => $('.brand').click());
   const menu = $('#appearance');
   const toggle = $('#appearance summary');
-  const pick = (name, value) => $(`#appearance input[name="${name}"][value="${value}"]`).click();
   const preview = (name, value) => $(`#appearance input[name="${name}"][value="${value}"] + .choice-preview`);
+  const pick = (name, value) => preview(name, value).click();
   const settings = doc.documentElement.dataset;
   const palette = element => {
     const style = win.getComputedStyle(element);
@@ -62,8 +73,20 @@ async function run() {
     // Let the iframe's media-query listener run before measuring the switch.
     await new Promise(resolve => win.requestAnimationFrame(() => win.requestAnimationFrame(resolve)));
   };
-  check(toggle.textContent.trim() === 'Aa' && toggle.getAttribute('aria-label') === 'Appearance',
+  check(toggle.textContent.trim() === 'Aa' && toggle.getAttribute('aria-label') === 'Aa: Appearance',
     'The compact Aa button has an accessible name');
+  toggle.click();
+  // A pointer press on a label can focus a tabindex ancestor before the
+  // browser forwards the click to the radio. A synthetic click skips that step.
+  check(!menu.closest('[tabindex]'), 'Pressing a preview cannot focus an ancestor outside Appearance');
+  const shortcut = $('#appearance input[name="shortcut"]');
+  if (shortcut.checked) shortcut.click();
+  toggle.focus();
+  check(key(toggle, '/') && doc.activeElement === toggle && !query.hasAttribute('aria-keyshortcuts') &&
+    $('.search kbd').hidden, 'Disabling / removes its shortcut and hint');
+  shortcut.click();
+  check(!key(toggle, '/') && doc.activeElement === query && query.getAttribute('aria-keyshortcuts') === '/',
+    'Enabling / restores the keyboard shortcut');
   toggle.click();
   pick('theme', 'light');
   pick('contrast', 'standard');
@@ -145,18 +168,74 @@ async function run() {
   await resize(640);
   toggle.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
   check(!menu.open && doc.activeElement === toggle, 'Escape closes Appearance and returns focus');
+  const filterToggle = $('#filter-toggle');
+  const filters = $('#filters');
+  const choose = (id, value) => {
+    const select = doc.getElementById(id);
+    select.value = value;
+    select.dispatchEvent(new Event('change', {bubbles: true}));
+  };
+  const homeHash = win.location.hash;
+  const homeHistory = history.length;
+  filterToggle.click();
+  check(!filters.hidden && filterToggle.getAttribute('aria-expanded') === 'true' &&
+    filters.querySelectorAll('select').length === 3 && !$('#home').hidden &&
+    win.location.hash === homeHash && history.length === homeHistory,
+    'Filters opens below search without navigating from Home');
+  await resize(320);
+  check(filters.scrollWidth <= filters.clientWidth && root.scrollWidth === root.clientWidth,
+    'Search filters fit at 320px');
+  await resize(640);
+  filterToggle.click();
+  check(filters.hidden && filterToggle.getAttribute('aria-expanded') === 'false',
+    'Filters collapses without starting a search');
+  const topics = [...doc.querySelectorAll('#home [role="group"] a')];
+  check(topics.length && topics.every(link =>
+    new URLSearchParams(link.hash.split('?')[1]).get('q') === link.textContent),
+    'Inventory topic links search for their visible labels');
+  await navigate(() => $('#home a[href="#sim-object"]').click());
+  const parent = $('#sim-object .crumb a[href="#inventory/S_define"]');
+  check(parent?.querySelector('code')?.textContent === 'S_define' &&
+    win.getComputedStyle(parent).textDecorationLine.includes('underline') &&
+    $('.primary [aria-current="location"]')?.hash === '#inventory',
+    'The simulation object breadcrumb links to S_define and marks Inventory as its parent');
+  await navigate(() => parent.click());
+  check($('#interface').value === 'S_define' && !$('#inventory').hidden,
+    'The breadcrumb opens the matching interface filter');
+  await navigate(() => $('.brand').click());
   await navigate(() => $('#home a[href="#executive/jobs"]').click());
-  check($('#executive-topic-jobs').open, 'Home links directly to the job class list');
+  check(doc.getElementById('executive/jobs').open, 'Home links directly to the job class list');
   await navigate(() => $('.brand').click());
   const shared = $('#home [data-interface="C/C++"]');
   const expected = shared.innerText;
   await navigate(() => shared.closest('a').click());
+  check(notice.getClientRects().length && !/reviewed/i.test($('#status').textContent) &&
+    !/reviewed/i.test($('#inventory').innerText), 'Inventory describes coverage without review labels');
   check($('#interface').value === 'C/C++' && $('#count').innerText === expected,
     'The shared C/C++ row opens its advertised inventory results');
   await navigate(() => $('.brand').click());
   const example = $('#recording pre');
   const original = example.textContent;
   await navigate(() => win.location.hash = 'recording');
+  check(notice.getClientRects().length, 'The documentation notice stays visible on reference pages');
+  const source = $('#recording .sources a[href*="include/trick/DataRecordGroup.hh#"]');
+  const local = $('#appearance input[name="localSources"]');
+  if (local.checked) local.click();
+  check(source.href.includes('github.com/nasa/trick/blob/') && source.textContent.includes('include/trick/DataRecordGroup.hh:'),
+    'Source links expose repository paths and line numbers');
+  local.click();
+  check(source.getAttribute('href').startsWith('../../include/trick/DataRecordGroup.hh#L'),
+    'Local source mode uses paths relative to the built reference');
+  local.click();
+  let copied;
+  Object.defineProperty(win.navigator, 'clipboard', {configurable: true, value: {
+    writeText: async text => { copied = text; }
+  }});
+  example.nextElementSibling.click();
+  check(copied === original, 'Copy preserves highlighted code including newlines');
+  source.nextElementSibling.click();
+  check(copied === source.querySelector('code').textContent.split('–')[0], 'Copy path uses file:line');
+  delete win.navigator.clipboard;
   check(example.querySelector('.string').textContent === '"flight"' &&
     example.querySelector('.number').textContent === '0.125' &&
     example.querySelector('.keyword').textContent === 'False', 'Python syntax uses distinct tokens');
@@ -173,13 +252,21 @@ async function run() {
   check(win.getComputedStyle($('#recording p a')).textDecorationLine.includes('underline') &&
     win.getComputedStyle($('#recording td')).textAlign === 'right',
     'Inline links are underlined and sample values align right');
+  $('footer a[href="#top"]').click();
+  check(doc.activeElement === $('.brand') && win.scrollY === 0 && win.location.hash === '#recording',
+    'Back to top focuses the brand without changing the article');
   if (internal.checked) internal.click();
+  await navigate(() => win.location.hash = 'DRAscii');
+  check($('#DRAscii .notice').innerText.includes('before initialization') &&
+    $('#DRAscii .article-body').innerText.includes('25 × N'),
+    'The CSV page explains format timing and row capacity with Internals off');
   await navigate(() => win.location.hash = 'inventory?q=freeze_loop');
   check(!$('#hidden-matches').hidden && $('#hidden-count').textContent.includes('internal to Trick'),
     'Exact matches explain why an internal entry is hidden');
   await navigate(() => win.location.hash = 'executive-freeze_loop');
   check($('#executive-freeze_loop h1 + .lead + .internal-hint').getClientRects().length &&
-    !$('#executive-freeze_loop .syntax').getClientRects().length,
+    !$('#executive-freeze_loop .syntax').getClientRects().length &&
+    !$('#executive-freeze_loop .call-names')?.getClientRects().length,
     'An internal link shows the summary but hides usage until Internals is on');
   await navigate(() => win.location.hash = 'checkpoint-set_safestore_time');
   check($('#checkpoint-set_safestore_time .notice').innerText.includes('overflow'),
@@ -189,6 +276,52 @@ async function run() {
   check(warning.innerText.includes('log_*') && warning.innerText.includes('std::string') &&
     $('#checkpoint-load_checkpoint pre[data-language="C++"][data-example]').innerText.includes('std::string'),
     'The public restart warning and C++ example explain how to redirect logs');
+  check($('#checkpoint-load_checkpoint .call-names').innerText.includes('trick.load_checkpoint') &&
+    doc.querySelectorAll('#checkpoint-load_checkpoint .lead').length === 1,
+    'The Python shortcut appears with a single article summary');
+  const type = value => {
+    query.focus();
+    query.value = value;
+    query.dispatchEvent(new Event('input'));
+  };
+  filterToggle.click();
+  check(!filters.hidden && win.location.hash === '#checkpoint-load_checkpoint' &&
+    !$('#checkpoint-load_checkpoint').hidden, 'Opening filters leaves the current article in place');
+  choose('interface', 'Python');
+  type('stop');
+  choose('kind', 'function');
+  choose('status', 'reviewed');
+  check(query.value === 'stop' && win.location.hash === '#inventory?q=stop&interface=Python&kind=function&status=reviewed' &&
+    results.firstElementChild.querySelector('code').textContent === 'trick.stop' &&
+    !$('#kind-description').hidden, 'Filters narrow the live search before and after typing');
+  const filteredHash = win.location.hash;
+  filterToggle.click();
+  check(filters.hidden && filterToggle.textContent === 'Filters (3)' && win.location.hash === filteredHash,
+    'Collapsing filters keeps active selections visible on the button');
+  await navigate(() => results.firstElementChild.click());
+  await navigate(() => history.back());
+  check(filters.hidden && $('#interface').value === 'Python' && $('#kind').value === 'function' &&
+    $('#status').value === 'reviewed' && query.value === 'stop', 'Back restores collapsed search filters');
+  filterToggle.click();
+  $('#clear-filters').click();
+  check(query.value === 'stop' && doc.activeElement === query && win.location.hash === '#inventory?q=stop' &&
+    $('#clear-filters').hidden && $('#kind-description').hidden, 'Clear filters preserves the query');
+  key(query, 'Enter');
+  check(doc.activeElement === results.querySelector('a, summary') && !$('#inventory').hidden,
+    'Enter focuses a match without opening it');
+  key(doc.activeElement, 'Escape');
+  key(query, 'Escape');
+  check(!query.value && !$('#inventory').hidden && doc.activeElement === query, 'Escape clears search before exiting');
+  const help = $('#kind-help');
+  help.open = true;
+  key(help.querySelector('summary'), 'Escape');
+  check(!help.open && doc.activeElement === help.querySelector('summary'), 'Escape closes an open disclosure first');
+  type('~Executive');
+  key(query, 'ArrowDown');
+  check(doc.activeElement === $('#hidden-matches button'), 'ArrowDown reaches the hidden-result action');
+  await new Promise(resolve => win.setTimeout(resolve, 300));
+  check($('#feedback').textContent.includes('0 results') && $('#feedback').textContent.includes('internal') &&
+    $('#inventory h1').textContent === 'Interface inventory', 'A stable heading and a single status announce the final result');
   await navigate(() => win.location.hash = 'inventory?status=internal');
   check($('#status').value === 'internal' && !$('#hidden-matches').hidden &&
     !results.children.length, 'A shared internal filter prompts before showing results');
@@ -216,6 +349,9 @@ async function run() {
   const count = results.children.length;
   const details = results.querySelector('details');
   details.open = true;
+  await new Promise(resolve => details.addEventListener('toggle', resolve, {once: true}));
+  check(details.childElementCount > 1 && !/reviewed/i.test(details.innerText),
+    'Expanded declarations omit review labels');
   const link = [...results.querySelectorAll('a.row')].at(-1);
   // A mouse click on a link need not focus it first.
   query.focus();
@@ -243,23 +379,25 @@ async function run() {
 
   await navigate(() => win.location.hash = 'recording/7');
   $('#topic-hint button').click();
-  check($('#recording-topic-7').contains(doc.activeElement), 'Reveal focuses the requested topic');
+  check(doc.getElementById('recording/7').contains(doc.activeElement), 'Reveal focuses the requested topic');
   internal.focus();
   internal.click();
   check(doc.activeElement === internal && !$('#topic-hint').hidden, 'Hiding internals leaves switch focus intact');
   $('#recording details').open = true;
   for (const width of [320, 390, 430, 500, 501, 580, 581, 700]) {
-    frame.width = width;
-    const table = $('#recording details table').getBoundingClientRect();
+    await resize(width);
+    const box = $('#recording details .table-scroll');
+    const table = box.getBoundingClientRect();
     const paragraph = $('#recording details p').getBoundingClientRect();
-    check(table.left === paragraph.left && table.right <= paragraph.right + 1 &&
+    check((box.tabIndex === 0) === (box.scrollWidth > box.clientWidth) &&
+      table.left === paragraph.left && table.right <= paragraph.right + 1 &&
       $('#recording details').getBoundingClientRect().bottom > table.bottom + 1 &&
       doc.documentElement.scrollWidth === doc.documentElement.clientWidth,
       `Expanded fields align and fit at ${width}px`);
   }
 }
 
-const preferences = ['internals', 'theme', 'contrast', 'typeface', 'highlight']
+const preferences = ['internals', 'theme', 'contrast', 'typeface', 'highlight', 'shortcut', 'localSources']
   .map(name => 'trick-reference.' + name);
 const initial = preferences.map(key => localStorage.getItem(key));
 run().then(() => report.append('\nAll checks passed.')).catch(error => {

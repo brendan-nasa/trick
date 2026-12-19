@@ -15,7 +15,12 @@
 {% endfor %}
 {% endfor %}
 {% include "style.css" %}
+{% include "tables.css" %}
 </style>
+<noscript><style>
+  .js-only, .preferences, .internal-hint, .show-internals, a[href^="#inventory"], .external { display: none !important }
+  body .internal, body .internal-hint ~ * { display: revert !important }
+</style></noscript>
 <script>
 // Sandboxed previews and some file: browsers disallow persistent storage.
 function preference(name, value) {
@@ -38,8 +43,10 @@ root.classList.add('loading');
 {% macro count(public, total) -%}
 <b class="external">{{ format_count(public) }}</b><b class="internal">{{ format_count(total) }}</b>
 {%- endmacro %}
+<a class="skip js-only" href="#query">Skip to search</a>
+<a class="skip" href="#main">Skip to content</a>
 <header>
-  <a href="#home" class="brand">
+  <a href="#home" class="brand" id="top">
     {% include "trick-flag.svg" %}
     Trick Reference
   </a>
@@ -47,10 +54,10 @@ root.classList.add('loading');
   <div class="preferences">
     <label class="switch" title="Include internal Trick types and operations">
       Internals
-      <input id="internal" type="checkbox" role="switch" autocomplete="off" aria-label="Show Trick internals">
+      <input id="internal" type="checkbox" role="switch" autocomplete="off">
     </label>
     <details id="appearance">
-      <summary aria-label="Appearance" title="Appearance">Aa</summary>
+      <summary aria-label="Aa: Appearance" title="Appearance">Aa</summary>
       <div class="appearance-panel">
         {% for name, title, choices in [
           ('theme', 'Theme', ['System', 'Light', 'Dark']),
@@ -76,52 +83,80 @@ root.classList.add('loading');
           </div>
         </fieldset>
         {% endfor %}
-        <label class="syntax-option"><input type="checkbox" name="highlight" autocomplete="off"> Syntax highlighting</label>
+        <label class="menu-option"><input type="checkbox" name="highlight" autocomplete="off"> Syntax highlighting</label>
         <code class="type-sample" aria-hidden="true">trick.<span class="call">stop</span>(<span class="number">1.0</span>)</code>
+        <label class="menu-option"><input type="checkbox" name="shortcut" autocomplete="off"> Use / to focus search</label>
+        <label class="menu-option"><input type="checkbox" name="localSources" autocomplete="off"> Open sources in the local checkout</label>
+        <p class="note">Local links work from <code>reference/build/index.html</code> in the Trick checkout.</p>
       </div>
     </details>
   </div>
-  <nav>
+  <nav class="primary" aria-label="Primary">
     {% for key in services %}<a href="#{{ key }}">{{ pages[key].category }}</a>{% endfor %}
     <a href="#inventory">Inventory</a>
   </nav>
 </header>
+<div class="js-only" role="search">
+  <div class="search">
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <circle cx="8" cy="8" r="6"/><path d="M13 13l6 6"/>
+    </svg>
+    <input type="search" id="query" autocomplete="off" spellcheck="false" aria-label="Search the reference" aria-describedby="search-help" placeholder="Search symbols, calls, job classes, examples…">
+    <kbd aria-hidden="true">/</kbd>
+    <button type="button" id="filter-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+  </div>
+  <div id="filters" hidden>
+    <div class="filters">
+      {% set status_labels = {'reviewed': 'Reference page', 'unreviewed': 'Inventory only'} %}
+      {% for key, values in [('interface', coverage.by_interface), ('kind', coverage.by_kind), ('status', coverage.by_status)] %}
+      <select id="{{ key }}" autocomplete="off" aria-label="Filter by {{ key }}"{% if key == 'kind' %} aria-describedby="kind-description"{% endif %}>
+        <option value="">All {{ 'statuses' if key == 'status' else key ~ 's' }}</option>
+        {% for value in values|sort %}
+        <option value="{{ value }}">{{ status_labels.get(value, value|capitalize) if key == 'status' else value }}{% if key == 'kind' and value == 'constant' %} (Python){% endif %}</option>
+        {% endfor %}
+      </select>
+      {% endfor %}
+      <button type="button" id="clear-filters" hidden>Clear filters</button>
+    </div>
+    <p id="kind-description" hidden></p>
+  </div>
+</div>
+<p class="site-notice" role="note"><strong>Work in progress.</strong> Documentation is being added for more Trick interfaces.</p>
+<p id="search-help" class="sr-only">Press Down Arrow or Enter to focus the first match. Escape clears the query.</p>
+<p id="feedback" class="sr-only" role="status" aria-atomic="true"></p>
 <script>
 const internal = document.getElementById('internal');
 internal.checked = preference('internals') === 'true';
 setupAppearance(document.getElementById('appearance'), internal);
 </script>
-<div class="search">
-  <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-    <circle cx="8" cy="8" r="6"/><path d="M13 13l6 6"/>
-  </svg>
-  <input type="search" id="query" autocomplete="off" spellcheck="false" aria-label="Search the reference" placeholder="Search symbols, calls, job classes, examples…">
-  <kbd aria-hidden="true">/</kbd>
-</div>
-<main>
+<main id="main" tabindex="-1">
   <p id="topic-hint" hidden>This topic covers internal Trick operations.
     <button type="button" class="show-internals">Show internals</button></p>
   {% include "home.html" %}
   {% set source_base = "https://github.com/nasa/trick/blob/" ~ revision ~ "/" %}
-  {% set search_pages = {} %}
   {% for slug, page in pages.items() %}
+  {% set parent = service_links.get(page.category) %}
   <article id="{{ slug }}">
-    <div class="crumb"><a href="#home">Index</a> /
-      {% if page.topic is defined %}<a href="#{{ page.service }}">{{ page.category }}</a> / {{ page.topic }}
-      {% elif page.category == 'Integration' and slug != 'integration' %}<a href="#integration">Integration</a> / {{ page.kind }}
-      {% elif page.category == 'Memory Manager' and slug != 'memory' %}<a href="#memory">Memory Manager</a> / {{ page.kind }}
-      {% elif page.category == 'Data Recording' and slug != 'recording' %}<a href="#recording">Data Recording</a> / {{ page.kind }}
-      {% elif page.category == 'Checkpoint and Restart' and slug != 'checkpoint' %}<a href="#checkpoint">Checkpoint and Restart</a> / {{ page.kind }}
-      {% else %}{{ page.category }} / {{ page.kind }}{% endif %}
+    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Index</a> /
+      {% if parent and parent != slug %}
+      <a href="#{{ parent }}">{{ pages[parent].category }}</a> /
+      {% elif page.category in ['Python', 'S_define', 'Simulation Objects'] %}
+      {% set interface = 'Python' if page.category == 'Python' else 'S_define' %}
+      <span class="js-only"><a href="#inventory/{{ interface }}">{{ interface|prose }}</a> /</span>
+      {% else %}{{ page.category }} /{% endif %}
+      {{ page.topic|default(page.kind) }}
       {% if page.status is defined %} / {{ page.status|capitalize }}{% endif %}
-    </div>
+    </nav>
     <h1><code>{{ page.name }}</code></h1>
     <p class="lead">{{ page.summary|prose }}</p>
     {% if page.status|default('') == 'internal' %}
     <p class="internal-hint">Trick uses this entry internally. Most models and input files do not need it.
       <button type="button" class="show-internals">Show internals</button></p>
     {% endif %}
-    {% set body %}
+    {% if page.call_names is defined and page.call_names %}
+    <div class="call-names">{% for language, name in page.call_names.items() %}<span>{{ language }} <code>{{ name }}</code></span>{% endfor %}</div>
+    {% endif %}
+    <div class="article-body">
     {% if page.phase is defined %}
       {% include "job.html" %}
     {% elif page.topic is defined %}
@@ -138,9 +173,7 @@ setupAppearance(document.getElementById('appearance'), internal);
     {% else %}
       {% include slug ~ ".html" %}
     {% endif %}
-    {% endset %}
-    {{ body }}
-    {% set _ = search_pages.update({slug: page_record(page, body)}) %}
+    </div>
     {% if slug in services %}
       {% set service = services[slug] %}
       {% include "operation-index.html" %}
@@ -155,29 +188,25 @@ setupAppearance(document.getElementById('appearance'), internal);
       {% endfor %}
     </div>
     <h2>Source</h2>
-    <div class="links">{% for title, path in page.sources.items() %}<a href="{{ source_base }}{{ path }}">{{ title }} ↗</a>{% endfor %}</div>
+    <ul class="sources">{% for title, path in page.sources.items() %}
+      {% set file, _, lines = path.partition('#L') -%}
+      <li><a href="{{ source_base }}{{ path }}">{{ title }} <code>{{ file }}:{{ lines|replace('-L', '–') }}</code></a></li>
+    {% endfor %}</ul>
   </article>
   {% endfor %}
   <section id="inventory" hidden>
-    <div class="crumb"><a href="#home">Index</a> / Inventory</div>
-    <div class="filters">
-      <h1 id="count" aria-live="polite"></h1>
-      {% for key, values in [('interface', coverage.by_interface), ('kind', coverage.by_kind), ('status', coverage.by_status)] %}
-      <select id="{{ key }}" autocomplete="off" aria-label="Filter by {{ key }}"{% if key == 'kind' %} aria-describedby="kind-description"{% endif %}>
-        <option value="">All {{ 'statuses' if key == 'status' else key ~ 's' }}</option>
-        {% for value in values|sort %}<option value="{{ value }}">{{ value }}{% if key == 'kind' and value == 'constant' %} (Python){% endif %}</option>{% endfor %}
-      </select>
-      {% endfor %}
-    </div>
-    <p id="kind-description" aria-live="polite" hidden></p>
+    <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Index</a> / Inventory</nav>
+    <h1>Interface inventory</h1>
+    <p id="count"></p>
     <details id="kind-help">
       <summary>What do the kinds mean?</summary>
       <p>Kind describes a name in one interface. A single page can cover several kinds.
       For example, <a href="#recording-modes"><code>DR_Freq</code></a> is an enum,
       <code>Trick::DR_Always</code> is one of its enumerators, and Python exposes
       that value as the constant <code>trick.DR_Always</code>.</p>
-      <table>
-        <thead><tr><th>Kind</th><th>Meaning</th><th>Example</th></tr></thead>
+      <div class="table-scroll" tabindex="0">
+      <table aria-label="Inventory kinds and examples">
+        <thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th><th scope="col">Example</th></tr></thead>
         <tbody>
           {% for kind in coverage.by_kind|sort %}
           <tr data-kind="{{ kind }}">
@@ -188,12 +217,9 @@ setupAppearance(document.getElementById('appearance'), internal);
           {% endfor %}
         </tbody>
       </table>
+      </div>
     </details>
-    <p class="note"><strong>Reviewed</strong> entries link to reference pages.
-    Expand an <strong>unreviewed</strong> entry to inspect declarations and source links
-    from Trick headers, Python bindings, or build files.
-    Neither status guarantees support or availability in your build.</p>
-    <p id="hidden-matches" hidden><span id="hidden-count" aria-live="polite"></span>
+    <p id="hidden-matches" hidden><span id="hidden-count"></span>
       <button type="button" class="show-internals">Show internals</button></p>
     <div id="results" class="list"></div>
     <button type="button" id="more">Show more</button>
@@ -201,6 +227,7 @@ setupAppearance(document.getElementById('appearance'), internal);
   {% include "licenses.html" %}
 </main>
 <footer>
+  <a href="#top">Back to top</a>
   <a href="#home">Trick Reference</a>
   <a href="#licenses">Licenses</a>
   <code>{{ version }}</code>
@@ -211,6 +238,8 @@ const pages = {{ search_pages|tojson }};
 const sourceBase = {{ source_base|tojson }};
 {% include "lookup.js" %}
 {% include "highlight.js" %}
+{% include "article-text.js" %}
+{% include "article.js" %}
 {% include "search.js" %}
 </script>
 </body>

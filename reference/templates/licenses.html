@@ -1,5 +1,5 @@
 <section id="licenses">
-  <div class="crumb"><a href="#home">Index</a> / Licenses</div>
+  <nav class="crumb" aria-label="Breadcrumb"><a href="#home">Index</a> / Licenses</nav>
   <h1>Licenses</h1>
   <p class="lead">The Trick Reference uses API declarations, documentation, and
   the flag icon from the Trick Simulation Environment. The bundled fonts
@@ -11,7 +11,7 @@
     {% endfor %}
   </div>
 
-  <section id="licenses-topic-trick">
+  <section id="licenses/trick">
     <h2>Trick</h2>
     <p>Copyright 2013 United States Government as represented by the
     Administrator of the National Aeronautics and Space Administration.
@@ -22,7 +22,7 @@
     <p class="license-text">{{ trick_license }}</p>
   </section>
   {% for family, faces, notice in fonts %}
-  <section id="licenses-topic-{{ family|lower|replace(' ', '-') }}">
+  <section id="licenses/{{ family|lower|replace(' ', '-') }}">
     <h2>{{ family }}</h2>
     <p class="license-text">{{ notice }}</p>
   </section>

@@ -17,8 +17,9 @@ The directive declares the loop. The model calls
 1, 2, 3, and then 0 for each RK4 interval. The scheduler supplies the step duration.
 Do not set a cycle time on individual derivative or integration jobs.</p>
 <h2>Execution order</h2>
-<table>
-  <thead><tr><th>Job class</th><th>When it runs</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Job execution order in an integration loop">
+  <thead><tr><th scope="col">Job class</th><th scope="col">When it runs</th></tr></thead>
   <tbody>
     <tr><td><a href="#job-pre_integration"><code>pre_integration</code></a></td><td>Once before the loop advances the state.</td></tr>
     <tr><td><a href="#job-derivative"><code>derivative</code></a></td><td>Before each pass that needs fresh rates.</td></tr>
@@ -27,6 +28,7 @@ Do not set a cycle time on individual derivative or integration jobs.</p>
     <tr><td><a href="#job-post_integration"><code>post_integration</code></a></td><td>After events and an optional final derivative evaluation.</td></tr>
   </tbody>
 </table>
+</div>
 <p>The Executive dispatches the <a href="#job-integ_loop"><code>integ_loop</code></a> job at the target time.
 At the start of the first step, the Executive clock already reads 0.125 s,
 but the model state still represents 0 s.

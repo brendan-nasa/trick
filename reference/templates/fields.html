@@ -1,9 +1,11 @@
-<h2>Fields</h2>
-<table>
-  <thead><tr><th>Declaration</th><th>Meaning</th></tr></thead>
+{% if not in_disclosure|default(false) %}<h2>Fields</h2>{% endif %}
+<div class="table-scroll" tabindex="0">
+<table aria-label="{{ field_owner|default(page.name) }} fields">
+  <thead><tr><th scope="col">Declaration</th><th scope="col">Meaning</th></tr></thead>
   <tbody>
     {% for field in page.fields %}
     <tr><td><code>{{ field.signature }}</code></td><td>{{ field.summary|default('')|prose }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>

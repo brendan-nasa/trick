@@ -13,8 +13,9 @@ opens the library with lazy symbol resolution and keeps the handle in
 <p>Each node in <code>REF2::address_path</code> is an <code>ADDRESS_NODE</code>.
 Its <code>operator_</code> selects which member of the <code>ADDRESS_OPERAND</code>
 union, if any, <a href="#global-follow_address_path"><code>follow_address_path</code></a> reads.</p>
-<table>
-  <thead><tr><th>Type</th><th>Members</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Saved address path types and members">
+  <thead><tr><th scope="col">Type</th><th scope="col">Members</th></tr></thead>
   <tbody>
     {% for name, fields in page.records.items() %}
     <tr>
@@ -24,6 +25,7 @@ union, if any, <a href="#global-follow_address_path"><code>follow_address_path</
     {% endfor %}
   </tbody>
 </table>
+</div>
 <p><code>AO_ADDRESS</code> sets the current address to <code>operand.address</code>.
 <code>AO_OFFSET</code> adds <code>operand.offset</code> bytes.
 <code>AO_DEREFERENCE</code> reads the pointer at the current address and ignores

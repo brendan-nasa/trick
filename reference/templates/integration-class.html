@@ -18,7 +18,7 @@
 {% if page.name == 'ABM_Method' %}
 <p>Only native builds include <code>counter</code>, <code>primed</code>, and <code>stored_data</code>.</p>
 {% endif %}
-{% if page.example is defined %}<h2>Example <small>input.py</small></h2><pre data-language="Python">{{ page.example }}</pre>{% endif %}
+{% if page.example is defined %}<h2>Example <small>input.py</small></h2><pre class="example" data-language="Python">{{ page.example }}</pre>{% endif %}
 {% if page.declarations is defined %}
 <h2>Native interface</h2>
 {% if page.kind == 'Loop' %}

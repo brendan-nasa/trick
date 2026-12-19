@@ -6,8 +6,9 @@ normal initialization jobs. An ordinary Python shell does not have these objects
 trick_sys.sched.set_software_frame(0.01)
 print(trick.exec_get_software_frame())
 trick.stop(10.0)</pre>
-<table>
-  <thead><tr><th>Spelling</th><th>How to use it</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Scheduler names in input.py">
+  <thead><tr><th scope="col">Spelling</th><th scope="col">How to use it</th></tr></thead>
   <tbody>
     <tr><td><a href="#trick_sys.sched"><code>trick_sys.sched</code></a></td>
       <td>The default <code>S_define</code> system creates <code>trick_sys</code>.
@@ -21,6 +22,7 @@ trick.stop(10.0)</pre>
       <code>trick_sys</code>, this shortcut calls <code>trick_sys.sched.stop(10.0)</code>.</td></tr>
   </tbody>
 </table>
+</div>
 <p>Python and C calls with the same name can accept different arguments.
 <a href="#checkpoint-checkpoint"><code>trick.checkpoint</code></a> accepts either a time
 or a filename. The C function accepts only a filename.</p>

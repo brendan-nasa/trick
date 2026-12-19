@@ -2,14 +2,16 @@
 <pre>type [pointer stars] [name] [fixed dimensions]</pre>
 <p>Use a primitive type or the qualified name of a model type known to Trick.
 Omit the name to allocate anonymously. Do not include an initializer or semicolon.</p>
-<table>
-  <thead><tr><th>Declaration</th><th>Storage</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Storage allocated by declaration string">
+  <thead><tr><th scope="col">Declaration</th><th scope="col">Storage</th></tr></thead>
   <tbody>
     <tr><td><code>double samples[3]</code></td><td>Three named, contiguous doubles.</td></tr>
     <tr><td><code>int[2][4]</code></td><td>An anonymous array of eight integers.</td></tr>
     <tr><td><code>double *rows[3]</code></td><td>Three pointer slots. Allocate each target separately.</td></tr>
   </tbody>
 </table>
+</div>
 <p>Use positive fixed dimensions. Fixed dimensions and pointer levels share the
 <code>TRICK_MAX_INDEX</code> limit of eight. The explicit <a href="#memory-declare_var"><code>declare_var</code></a>
 overload accepts a type code, a class name, the pointer depth, a variable name, and the array dimensions.</p>

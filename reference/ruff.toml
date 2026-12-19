@@ -1,5 +1,9 @@
 target-version = "py311"
 preview = true
 
+[per-file-target-version]
+# Trick runs these scripts with its embedded Python, not the generator's venv.
+"probe/*.py" = "py37"
+
 [lint]
 extend-select = ["I", "B", "C4", "SIM", "UP"]

@@ -31,7 +31,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y clang-format cpanminus pipx maven
           sudo cpanm --notest Perl::Tidy
-          pipx install ruff
+          # Preview lint rules and formatting can change between releases.
+          pipx install ruff==0.17.8
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check clang-format on changed C/C++ lines
@@ -101,13 +102,7 @@ jobs:
           fi
           echo "All changed Perl files are correctly formatted."
 
-      - name: Lint and format-check Trick Reference
-        if: ${{ !cancelled() }}
-        run: |
-          ruff check reference
-          ruff format --check reference
-
-      - name: Check ruff formatting on changed Python files
+      - name: Check Python style and lint the Trick Reference
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -119,42 +114,37 @@ jobs:
             BASE=$(git merge-base origin/master HEAD)
           fi
 
-          # Collect changed Python files: by extension and by shebang
-          PYTHON_FILES=()
-          while IFS= read -r f; do
-            [ -z "$f" ] && continue
-            case "$f" in
-              *.py) PYTHON_FILES+=("$f") ;;
-              *) if head -1 "$f" 2>/dev/null | grep -q '^#!.*python'; then
-                   PYTHON_FILES+=("$f")
-                 fi ;;
-            esac
-          done < <(git diff --diff-filter=ACMR --name-only "$BASE")
-
-          if [ ${#PYTHON_FILES[@]} -eq 0 ]; then
-            echo "No changed Python files to check."
-            exit 0
-          fi
-
+          # Check the reference once with its own rules, including README examples.
           FAILED=0
-          for f in "${PYTHON_FILES[@]}"; do
-            if ! ruff format --preview --check --diff "$f"; then
-              echo "::error file=$f::$f is not ruff-formatted."
+          if [ "${{ github.event_name }}" != "pull_request" ] || ! git diff --quiet "$BASE" -- reference; then
+            if ! ruff check reference; then
+              echo "::error::Run ruff check --fix reference and address any remaining violations."
               FAILED=1
             fi
-            if ! ruff check --preview --select I --diff "$f"; then
-              echo "::error file=$f::$f has unsorted imports."
+            if ! ruff format --check --diff reference; then
+              echo "::error::To fix, run: ruff format reference"
               FAILED=1
             fi
-          done
-
-          if [ $FAILED -ne 0 ]; then
-            echo ""
-            echo "::error::Changed Python files have formatting or import issues."
-            echo "::error::To fix, run: ruff check --preview --select I --fix <file> && ruff format --preview <file>"
-            exit 1
           fi
-          echo "All changed Python files are correctly formatted."
+
+          # Check other changed Python files by extension or shebang.
+          while IFS= read -r -d '' f; do
+            case "$f" in
+              reference/*) continue ;;
+              *.py) ;;
+              *) grep -q '^#!.*python' < <(head -1 "$f" 2>/dev/null) || continue ;;
+            esac
+            if ! ruff format --preview --check --diff -- "$f"; then
+              echo "::error file=$f::To fix, run: ruff format --preview $f"
+              FAILED=1
+            fi
+            if ! ruff check --preview --select I --diff -- "$f"; then
+              echo "::error file=$f::To fix, run: ruff check --preview --select I --fix $f"
+              FAILED=1
+            fi
+          done < <(git diff --diff-filter=ACMR --name-only -z "$BASE")
+
+          exit "$FAILED"
 
       - name: Check spotless on changed Java files
         if: ${{ !cancelled() }}

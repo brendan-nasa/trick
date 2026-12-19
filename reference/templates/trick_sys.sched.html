@@ -9,14 +9,16 @@
 <p>In the input file, use <code>trick_sys</code> directly. The input processor
 exposes the object separately from the <code>trick</code> module.</p>
 <h2>Selected methods</h2>
-<table>
-  <thead><tr><th>Method</th><th>Purpose</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Selected trick_sys.sched methods">
+  <thead><tr><th scope="col">Method</th><th scope="col">Purpose</th></tr></thead>
   <tbody>
     <tr><td><a href="#executive-get_software_frame"><code>get_software_frame()</code></a></td><td>Read the frame duration in seconds.</td></tr>
     <tr><td><a href="#exec_set_software_frame"><code>set_software_frame(in_frame)</code></a></td><td>Set the frame duration in seconds.</td></tr>
     <tr><td><a href="#executive-set_freeze_command"><code>set_freeze_command(on_off)</code></a></td><td>Choose whether to start frozen after initialization.</td></tr>
   </tbody>
 </table>
+</div>
 <h2>Example <small><code>input.py</code></small></h2>
 <pre data-language="Python" data-example>trick_sys.sched.set_software_frame(0.01)
 trick_sys.sched.set_freeze_command(True)</pre>

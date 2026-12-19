@@ -21,14 +21,16 @@
 {% endif %}
 {% if page.parameters %}
 <h2>Parameters</h2>
-<table class="parameters">
-  <thead><tr><th>Name</th><th>Native type</th><th>Meaning</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table class="parameters" aria-label="Parameters for {{ page.name }}">
+  <thead><tr><th scope="col">Name</th><th scope="col">Native type</th><th scope="col">Meaning</th></tr></thead>
   <tbody>
     {% for name, type in page.parameters.items() %}
     <tr><td><code>{{ name }}</code></td><td><code>{{ type }}</code></td><td>{{ page.meanings[name]|prose }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
+</div>
 {% endif %}
 <h2>Operation</h2>
 {% for paragraph in page.operation.split('\n\n') %}
@@ -43,5 +45,5 @@
 {% endfor %}
 {% if page.example is defined %}
 <h2>Example <small>{{ page.example_context|default('input.py') }}</small></h2>
-<pre data-language="{{ page.example_context.split(' · ')[0] if page.example_context is defined else 'Python' }}">{{ page.example }}</pre>
+<pre class="example" data-language="{{ page.example_context.split(' · ')[0] if page.example_context is defined else 'Python' }}">{{ page.example }}</pre>
 {% endif %}

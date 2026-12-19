@@ -11,14 +11,16 @@ void resize_samples(void) {
         mm_free(samples);
     }
 }</pre>
-<table>
-  <thead><tr><th>Macro</th><th>Effect</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Memory allocation macros">
+  <thead><tr><th scope="col">Macro</th><th scope="col">Effect</th></tr></thead>
   <tbody>
     <tr><td><code>mm_alloc(typespec, num)</code></td><td>Converts the type to a string and calls <a href="#memory-declare_var"><code>TMM_declare_var_1d</code></a>. Pass an element count, not a byte count.</td></tr>
     <tr><td><code>mm_free</code></td><td>Alias for <a href="#memory-delete_var"><code>TMM_delete_var_a</code></a>. Pass the base address. Do not use the pointer after the call.</td></tr>
     <tr><td><code>mm_realloc</code></td><td>Expands to <code>TMM_reallocate</code>, which this interface does not declare. Use a <a href="#memory-resize_array"><code>TMM_resize_array_*</code></a> function instead.</td></tr>
   </tbody>
 </table>
+</div>
 <h2>Model classes <small><code>trick/mm_macros.hh</code></small></h2>
 <pre data-language="C++">TRICK_MM_FRIENDS(class_name_with_underscores)
 TRICK_MM_INTERFACE(class_name, class_name_with_underscores)</pre>

@@ -75,6 +75,10 @@
     "meaning": "Part of an S_define statement. Angle brackets mark a placeholder you replace, such as a job phase number.",
     "example": "P<#>"
   },
+  "tool": {
+    "meaning": "A command-line program that builds a simulation, generates code, or reports build settings.",
+    "example": "trick-CP"
+  },
   "typedef": {
     "meaning": "An alternative name for a C or C++ type, declared with typedef or using.",
     "example": "ALLOC_INFO"

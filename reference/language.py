@@ -28,7 +28,11 @@ def _entry(interface, kind, name, source, line, **details):
 def _jobs(root, manual, parser):
     # Table SD_1 documents a subset of the actual scheduler registrations.
     descriptions = dict(
-        re.findall(r"<tr><td [^>]*>(\w+)</td><td>(.*?)</td>", manual, re.DOTALL)
+        re.findall(
+            r"<tr\b[^>]*>\s*<td\b[^>]*>\s*(\w+)\s*</td>\s*<td\b[^>]*>(.*?)</td>",
+            manual,
+            re.DOTALL,
+        )
     )
     # SD_1 puts dynamic_event after post_integration. Use the reviewed loop
     # descriptions for the inventory as well as the integration job pages.
@@ -74,10 +78,17 @@ def _jobs(root, manual, parser):
 
 
 def _directives(manual, parser):
-    # The opening fenced block is the S_define grammar, not an example sim.
-    template = manual.split("```", 2)[1]
-    start = manual.count("\n", 0, manual.index("```")) + 1
-    for line, text in enumerate(template.splitlines(), start):
+    # Identify the grammar by its placeholders, not the order of examples.
+    blocks = re.finditer(
+        r"^```[^\n]*\n(.*?)^```[ \t]*$", manual, re.MULTILINE | re.DOTALL
+    )
+    for block in blocks:
+        if "<sim_object_instantiation>" in block[1] and "job_class_order" in block[1]:
+            break
+    else:
+        raise ValueError(f"Cannot find the S_define grammar in {S_DEFINE}")
+    start = manual.count("\n", 0, block.start(1)) + 1
+    for line, text in enumerate(block[1].splitlines(), start):
         signature = text.strip().strip("[]")
         match = re.match(
             r"(?:void )?(#{1,2}include|%\w*\{|class\b|job_class_order|"
@@ -93,6 +104,12 @@ def _directives(manual, parser):
                 signature += " <job_class_1>, ... };"
             if name == "LIBRARY DEPENDENCIES":
                 row["aliases"] = ["LIBRARY DEPENDENCY"]
+            if name == "collect":
+                row["summary"] = (
+                    "Build a list of pointers to the specified variables during "
+                    "initialization. Use NUM_COLLECT to read the number of entries."
+                )
+                row["other_sources"] = [f"{S_DEFINE}#L770-L817"]
             if not signature.endswith(":"):
                 row["signature"] = signature
             yield row
@@ -119,7 +136,19 @@ def _directives(manual, parser):
             row["signature"] = "%inline{ ... %}"
             yield row
         if text.split("#", 1)[0].strip() == "vcollect":
-            yield _entry("S_define", "directive", "vcollect", PARSER, line)
+            yield _entry(
+                "S_define",
+                "directive",
+                "vcollect",
+                PARSER,
+                line,
+                signature="vcollect <container> [<constructor>] { <item>, ... };",
+                summary=(
+                    "Append items to a C++ container with push_back during initialization. "
+                    "Trick sorts the item expressions as text before generating the calls."
+                ),
+                other_sources=["libexec/trick/pm/s_source.pm#L300-L320"],
+            )
 
 
 def _annotations(root):
@@ -268,6 +297,51 @@ def _make(root):
             )
 
 
+def _tools(root):
+    # Cite the checked-in help or version banner, not an installed executable.
+    def tool(source, signature, summary, **details):
+        name = signature.split()[0]
+        contents = (root / source).read_text("utf-8")
+        line = contents.count("\n", 0, contents.index(name)) + 1
+        return _entry(
+            "Build",
+            "tool",
+            name,
+            source,
+            line,
+            signature=signature,
+            summary=summary,
+            **details,
+        )
+
+    yield tool(
+        CP,
+        "trick-CP [OPTION]...",
+        "Build a simulation from S_define. The Trick Configuration Processor "
+        "generates simulation code and a makefile, then runs make.",
+    )
+    yield tool(
+        "share/man/man1/trick-gte.1",
+        "trick-gte [VARIABLE ...]",
+        "Print the effective values of Trick environment variables, including "
+        "defaults. Run trick-gte without arguments to list them all.",
+        other_sources=["bin/trick-gte#L8", "libexec/trick/pm/gte.pm#L190-L251"],
+    )
+    yield tool(
+        "bin/trick-config",
+        "trick-config <OPTION>",
+        "Print Trick build settings. Use --cxxflags for C++ compiler flags "
+        "or --libs for the libraries needed to link against Trick.",
+    )
+    yield tool(
+        "trick_source/codegen/Interface_Code_Gen/main.cpp",
+        "trick-ICG [OPTIONS] <header>",
+        "Generate C++ input and output code from model headers. Simulation "
+        "builds run the Trick Interface Code Generator on S_source.hh.",
+        other_sources=[f"{CP}#L266"],
+    )
+
+
 def _options(cp):
     # Use the CLI's own help rather than the separately maintained man page.
     documented = set()
@@ -312,4 +386,5 @@ def inventory(root: Path):
             if row["name"] in DERIVED_PATHS:
                 row["summary"] = DERIVED_PATHS[row["name"]]
             yield row
+    yield from _tools(root)
     yield from _options(cp)

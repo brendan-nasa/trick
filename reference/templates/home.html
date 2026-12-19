@@ -32,37 +32,51 @@
     {% endfor %}
   </ul>
 
-  <div class="inventory-heading">
-    <h2>Inventory</h2>
-    <a href="#inventory">Browse all <span id="total">{{ count(public_results, coverage.results) }}</span> results →</a>
+  <div class="js-only">
+    <div class="inventory-heading">
+      <h2>Inventory</h2>
+      <a href="#inventory">Browse all <span id="total">{{ count(public_results, coverage.results) }}</span> results →</a>
+    </div>
+    <div class="quick-links" role="group" aria-label="Search the inventory by topic">
+      {% for topic in ['Variable server', 'Monte Carlo', 'Input events', 'Status messages', 'Real time', 'Distributed simulation', 'Units'] %}
+      <a href="#inventory?q={{ topic|urlencode }}">{{ topic }}</a>
+      {% endfor %}
+    </div>
+    <p class="note">Variable server clients can run Python as the simulation user.
+    For trusted local clients, opt in with
+    <a href="#inventory?q=var_allow_connections"><code>trick.var_allow_connections()</code></a>
+    in <code>input.py</code> before initialization. Enabling the server alone does not allow connections.</p>
+    {% set descriptions = {
+      'Python': 'Functions, classes, constants, and shortcuts for input scripts.',
+      'S_define': 'Simulation objects, job classes, directives, and switches.',
+      'C++': 'Classes, methods, templates, and free functions.',
+      'C': 'C functions and wrappers for simulation services.',
+      'C/C++': 'Headers, types, and macros shared by C and C++.',
+      'Model': 'Source annotations for units, I/O permissions, and code generation.',
+      'Build': 'Command-line options, environment variables, and make settings.'
+    } %}
+    <ul class="directory" aria-label="Browse by interface">
+      {% for interface, description in descriptions.items() %}
+      <li>
+        <a class="directory-entry" href="#inventory/{{ interface|urlencode|replace('/', '%2F') }}">
+          <strong>{{ interface|prose }}</strong>
+          <span>{{ description|prose }}</span>
+          <small data-interface="{{ interface }}">{{ count(public_interfaces[interface], coverage.results_by_interface[interface]) }} results</small>
+        </a>
+        {{ quick_links(interface) }}
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="note">The inventory groups related names from <span id="source-count">{{ count(public_records, coverage.total) }}</span>
+    source records. A result can appear under more than one interface.
+    Availability depends on your simulation’s build.</p>
+    {% if coverage.clang_errors %}
+    <p class="notice">Some C and C++ declarations may be missing because Clang could not read all headers.</p>
+    {% endif %}
   </div>
-  {% set descriptions = {
-    'Python': 'Functions, classes, constants, and shortcuts for input scripts.',
-    'S_define': 'Simulation objects, job classes, directives, and switches.',
-    'C++': 'Classes, methods, templates, and free functions.',
-    'C': 'C functions and wrappers for simulation services.',
-    'C/C++': 'Headers, types, and macros shared by C and C++.',
-    'Model': 'Source annotations for units, I/O permissions, and code generation.',
-    'Build': 'trick-CP options, environment variables, and make settings.'
-  } %}
-  <ul class="directory" aria-label="Browse by interface">
-    {% for interface, description in descriptions.items() %}
-    <li>
-      <a class="directory-entry" href="#inventory/{{ interface|urlencode|replace('/', '%2F') }}">
-        <strong>{{ interface|prose }}</strong>
-        <span>{{ description|prose }}</span>
-        <small data-interface="{{ interface }}">{{ count(public_interfaces[interface], coverage.results_by_interface[interface]) }} results</small>
-      </a>
-      {{ quick_links(interface) }}
-    </li>
-    {% endfor %}
-  </ul>
-  <p class="note">The inventory groups related names from <span id="source-count">{{ count(public_records, coverage.total) }}</span>
-  source records. A result can appear under more than one interface.
-  Availability depends on your simulation’s build.
-  {% if coverage.clang_errors %}
-  <strong>Some C and C++ declarations may be missing because Clang could not read all headers.</strong>
-  {% endif %}
-  </p>
-  <noscript>Enable JavaScript to search and browse the inventory. The reference entries follow below.</noscript>
+  <noscript>
+    <p class="notice">Enable JavaScript to search and browse the inventory. All reference entries, including Trick internals, follow below.</p>
+    {{ quick_links('Python') }}
+    {{ quick_links('S_define') }}
+  </noscript>
 </section>

@@ -6,12 +6,8 @@ import json
 import re
 import subprocess
 from collections import Counter, defaultdict
-from html.parser import HTMLParser
 from itertools import chain
 from pathlib import Path
-
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
-from markupsafe import Markup
 
 import bindings
 import checkpoint
@@ -231,9 +227,25 @@ def catalog(records, pages, wrappers=None):
             prior["status"] = entry["status"]
     rows = [entries[key] for key in sorted(entries)]
     for i, j, location in _proxy_pairs(rows):
-        rows[i]["source"], rows[i]["line"] = location
-        if rows[j]["status"] == "deprecated":
-            rows[i]["status"] = "deprecated"
+        proxy, declaration = rows[i], rows[j]
+        proxy["source"], proxy["line"] = location
+        if declaration["status"] == "deprecated":
+            proxy["status"] = "deprecated"
+        # Don't replace Python documentation, infer shortcut behavior from
+        # a shadowed C wrapper, or pick just one overload's description.
+        if proxy.get("summary"):
+            continue
+        if proxy["kind"] == "function" and (
+            proxy.get("aliases")
+            or proxy.get("other_sources")
+            # This header describes getters as setters and documents C-only
+            # forms of the checkpoint shortcuts.
+            or proxy["source"] in checkpoint.SERVICE.prototypes
+        ):
+            continue
+        briefs = {v.get("summary") for v in declaration.get("overloads", [declaration])}
+        if len(briefs) == 1 and (brief := briefs.pop()):
+            proxy["summary"] = brief
     if wrappers:
         _link_wrappers(rows, wrappers)
     return rows
@@ -261,6 +273,19 @@ def _link_wrappers(rows, wrappers):
 def search_groups(entries):
     """Keep related bindings together, C++ before C within each language."""
     keys = [e.get("page") or e.get("operation") for e in entries]
+    for i, entry in enumerate(entries):
+        if keys[i]:
+            continue
+        if entry["interface"] == "Build" and entry["kind"] in {
+            "environment variable",
+            "make variable",
+        }:
+            keys[i] = ("variable", entry["name"])
+        elif entry.get("source") == bindings.DEFAULTS.as_posix() and entry["kind"] in {
+            "object",
+            "member",
+        }:
+            keys[i] = ("default", entry["name"], entry["kind"])
     for i, j, location in _proxy_pairs(entries):
         if not keys[i] and not keys[j] and _location(entries[i]) == location:
             keys[i] = keys[j] = ("pair", j)
@@ -369,55 +394,15 @@ def _search_record(entry):
     }
 
 
-class ArticleText(HTMLParser):
-    """Index the rendered body, excluding navigation and framework-only blocks."""
-
-    # Inline markup (especially <wbr> inside a call) doesn't insert spaces.
-    # Separate blocks and cells even when the template emits no whitespace.
-    inline = frozenset({"a", "b", "code", "em", "small", "span", "strong", "wbr"})
-    void = frozenset({
-        "area",
-        "base",
-        "br",
-        "col",
-        "embed",
-        "hr",
-        "img",
-        "input",
-        "link",
-        "meta",
-        "param",
-        "source",
-        "track",
-        "wbr",
-    })
-
-    def __init__(self):
-        super().__init__()
-        self.parts = []
-        self.skip = 0
-
-    def handle_starttag(self, tag, attrs):
-        if not self.skip and tag not in self.inline:
-            self.parts.append(" ")
-        if tag in self.void:
-            return
-        classes = dict(attrs).get("class", "").split()
-        if self.skip or {"internal", "links", "list"}.intersection(classes):
-            self.skip += 1
-
-    def handle_endtag(self, tag):
-        # HTMLParser also sends an end event for XHTML-style <br/> etc.
-        if tag in self.void:
-            return
-        if self.skip:
-            self.skip -= 1
-        elif tag not in self.inline:
-            self.parts.append(" ")
-
-    def handle_data(self, data):
-        if not self.skip:
-            self.parts.append(data)
+def _search_group(group):
+    records = [_search_record(row) for row in group]
+    # Unreviewed Python proxies often use the exact same brief as their
+    # native declaration. Store it once, even when filters split the group.
+    for record in records[1:]:
+        if record.get("summary") and record["summary"] == records[0].get("summary"):
+            del record["summary"]
+            record["sameSummary"] = True
+    return records
 
 
 # Keep the catalog and search index plain text. Mark up only recognizable
@@ -438,6 +423,8 @@ _CODE = re.compile(
 
 def _prose(text):
     """Escape the prose and the identifiers, including literal angle brackets."""
+    from markupsafe import Markup
+
     parts = []
     start = 0
     for match in _CODE.finditer(text):
@@ -450,17 +437,9 @@ def _prose(text):
     return Markup("").join(parts)
 
 
-def _page_record(page, body):
-    text = ArticleText()
-    text.feed(str(body))
-    text.close()
-    return {
-        **{key: page[key] for key in ("name", "kind", "aliases", "summary")},
-        "prose": " ".join("".join(text.parts).split()),
-    }
-
-
 def render(data):
+    from jinja2 import Environment, FileSystemLoader, StrictUndefined
+
     env = Environment(
         loader=FileSystemLoader(HERE / "templates"),
         autoescape=True,
@@ -483,8 +462,15 @@ def render(data):
         motion_samples=samples,
         motion_steps=steps,
         kinds=json.loads((HERE / "kinds.json").read_text("utf-8")),
-        page_record=_page_record,
-        groups=[[_search_record(row) for row in group] for group in groups],
+        search_pages={
+            slug: {k: page[k] for k in ("name", "kind", "aliases", "summary")}
+            for slug, page in data["pages"].items()
+        },
+        service_links={
+            **{data["pages"][s.slug]["category"]: s.slug for s in SERVICES},
+            "Scheduling": "executive",
+        },
+        groups=[_search_group(group) for group in groups],
         services={service.slug: service for service in SERVICES},
         public_topics=public_topics,
         public_operations=public_operations,
@@ -499,19 +485,19 @@ def render(data):
     )
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--verify",
-        action="store_true",
-        help="build and run a minimal sim to compare service bindings",
-    )
-    args = parser.parse_args()
+def build_catalog(*, strict=False):
+    """Collect source data before running a simulation or writing any output."""
     pages = json.loads((HERE / "pages.json").read_text(encoding="utf-8"))
     diagnostics = []
+    declarations = list(native.inventory(ROOT, diagnostics))
+    if strict and diagnostics:
+        raise SystemExit(
+            "Clang could not parse all Trick headers. Check CPATH and LLVM_HOME:\n"
+            + "\n".join(diagnostics)
+        )
     entries = catalog(
         chain(
-            native.inventory(ROOT, diagnostics),
+            declarations,
             bindings.inventory(ROOT),
             language.inventory(ROOT),
         ),
@@ -519,13 +505,32 @@ def main():
         native.wrappers(ROOT),
     )
     add_pages(entries, pages)
-    revision, version = git_version(ROOT)
     report = coverage(entries)
     report["clang_errors"] = diagnostics
     for service in SERVICES:
         report[f"{service.slug}_operations"] = sum(
             p.get("service") == service.slug for p in pages.values()
         )
+    return entries, pages, report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="require a clean header scan and compare bindings with a simulation",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=HERE / "build",
+        help="output directory (default: reference/build)",
+    )
+    args = parser.parse_args()
+    entries, pages, report = build_catalog(strict=args.verify)
+    revision, version = git_version(ROOT)
     if args.verify:
         observed = verify.observe(ROOT)
         report["runtime"] = verify.compare(entries, observed)
@@ -555,8 +560,8 @@ def main():
         "entries": entries,
     }
     html = render(data)
-    out = HERE / "build"
-    out.mkdir(exist_ok=True)
+    out = args.output.resolve()
+    out.mkdir(parents=True, exist_ok=True)
     for stem, value in [("catalog", data), ("coverage", report)]:
         text = json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False)
         (out / f"{stem}.json").write_text(text + "\n", encoding="utf-8")

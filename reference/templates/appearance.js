@@ -7,6 +7,8 @@ const appearance = {
   contrast: preference('contrast') || 'system',
   typeface: preference('typeface') || 'default',
   highlight: preference('highlight') !== 'false',
+  shortcut: preference('shortcut') !== 'false',
+  localSources: preference('localSources') === 'true',
 };
 
 function applyStyle(target, {theme, contrast, typeface}) {
@@ -18,6 +20,12 @@ function applyStyle(target, {theme, contrast, typeface}) {
 function applyAppearance() {
   applyStyle(root, appearance);
   root.dataset.highlight = String(appearance.highlight);
+  const search = document.getElementById('query');
+  if (search) {
+    if (appearance.shortcut) search.setAttribute('aria-keyshortcuts', '/');
+    else search.removeAttribute('aria-keyshortcuts');
+    document.querySelector('.search kbd').hidden = !appearance.shortcut;
+  }
   // Each button previews just its own change, including live System choices.
   for (const input of document.querySelectorAll('#appearance input[type="radio"]')) {
     applyStyle(input.nextElementSibling, {...appearance, [input.name]: input.value});
@@ -51,7 +59,7 @@ function setupAppearance(menu, internal) {
     if (compact.matches) panel.prepend(label);
     else menu.before(label);
     toggle.title = compact.matches ? 'Appearance and internals' : 'Appearance';
-    toggle.setAttribute('aria-label', toggle.title);
+    toggle.setAttribute('aria-label', `Aa: ${toggle.title}`);
     if (focused) {
       (compact.matches && !menu.open ? toggle : internal).focus({preventScroll: true});
     }
@@ -64,7 +72,7 @@ function setupAppearance(menu, internal) {
   }
   document.addEventListener('click', dismiss);
   document.addEventListener('focusin', dismiss);
-  menu.addEventListener('keydown', event => {
+  document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && menu.open) {
       event.preventDefault();
       menu.open = false;

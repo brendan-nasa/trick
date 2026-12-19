@@ -5,7 +5,7 @@ from pathlib import Path
 
 import executive
 import integration
-from language import inventory
+from language import S_DEFINE, _directives, inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -83,8 +83,22 @@ class LanguageInventory(unittest.TestCase):
             "create_connections",
         ):
             self.assertIn(name, directives)
+        self.assertIn("NUM_COLLECT", directives["collect"]["summary"])
+        self.assertIn("push_back", directives["vcollect"]["summary"])
+        self.assertIn("<container>", directives["vcollect"]["signature"])
         syntax = self.entries("S_define", "syntax")
         self.assertIn("{job_tag}", syntax["P<#>"]["signature"])
+
+    def test_grammar_after_an_example(self):
+        example = '```cpp\n#include "example.hh"\n```\n'
+        manual = (ROOT / S_DEFINE).read_text("utf-8")
+        rows = list(_directives(example + manual, ""))
+        includes = [row for row in rows if row["name"] == "#include"]
+        self.assertEqual(len(includes), 1)
+        line = (example + manual).splitlines()[includes[0]["line"] - 1]
+        self.assertIn("default_trick_sys.sm", line)
+        with self.assertRaisesRegex(ValueError, "S_define grammar"):
+            list(_directives(example, ""))
 
     def test_model_annotations(self):
         annotations = self.entries("Model", "annotation")
@@ -101,6 +115,18 @@ class LanguageInventory(unittest.TestCase):
         self.assertIn("Unitless", marker["summary"])
         text = (ROOT / marker["source"]).read_text("utf-8").splitlines()
         self.assertIn('units.compare("--")', text[marker["line"] - 1])
+
+    def test_build_tools(self):
+        tools = self.entries("Build", "tool")
+        for name, detail in {
+            "trick-CP": "S_define",
+            "trick-gte": "defaults",
+            "trick-config": "--cxxflags",
+            "trick-ICG": "S_source.hh",
+        }.items():
+            with self.subTest(name=name):
+                self.assertTrue(tools[name]["signature"].startswith(name + " "))
+                self.assertIn(detail, tools[name]["summary"])
 
     def test_build_variables_and_cli(self):
         env = self.entries("Build", "environment variable")

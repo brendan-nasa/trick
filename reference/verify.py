@@ -20,9 +20,7 @@ def observe(root: Path):
     env = dict(
         os.environ, TRICK_HOME=str(root), PATH=f"{root}/bin:{os.environ['PATH']}"
     )
-    build = root / "reference/build"
-    build.mkdir(exist_ok=True)
-    with TemporaryDirectory(dir=build, prefix="SIM_reference_") as directory:
+    with TemporaryDirectory(prefix="SIM_reference_") as directory:
         sim = Path(directory)
         shutil.copy(root / "reference/probe/S_define", sim)
         (sim / "RUN_probe").mkdir()

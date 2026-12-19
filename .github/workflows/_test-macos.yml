@@ -44,7 +44,7 @@ jobs:
           brew update || true
           brew upgrade || true
           brew install --cask xquartz
-          brew install bison udunits maven
+          brew install bison udunits maven hdf5
           brew install swig llvm
       # CMake migration: builds what the CMake build has so far, alongside
       # make, unoptimized like make so the next step can compare them.
@@ -52,7 +52,7 @@ jobs:
         run: cmake --workflow --preset parity
       - name: Build Trick
         run: |
-          ./configure
+          ./configure --with-hdf5="$(brew --prefix hdf5)"
           make
       - name: Save Maven repository
         uses: actions/cache/save@v4
@@ -64,6 +64,9 @@ jobs:
         run: |
           bash tools/build-parity.sh check-cmake "$(ls -d lib64 lib 2>/dev/null | head -n 1)" out/build/parity out/parity-check
           bash tools/build-parity.sh check-icg bin/trick-ICG out/build/parity out/icg-check
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 'lts/*'
       - name: Test reference and verify against the built Trick
         run: |
           python3 -m venv "$RUNNER_TEMP/reference-venv"
@@ -72,8 +75,27 @@ jobs:
           LLVM_HOME="$(brew --prefix llvm)"
           CPATH="$(brew --prefix udunits)/include${CPATH:+:$CPATH}"
           export LLVM_HOME CPATH
+          node --version
+          h5dump --version
           python3 -m unittest discover -s reference -v
-          python3 reference/generate.py --verify
+          python3 reference/generate.py --verify --output "$RUNNER_TEMP/reference"
+          # This runner uses the default ER7 integrators and has HDF5.
+          python3 - "$RUNNER_TEMP/reference/catalog.json" <<'PY'
+          import json
+          import sys
+
+          with open(sys.argv[1]) as stream:
+              catalog = json.load(stream)
+          report = catalog["coverage"]
+          for logs in (report["recording_runtime"]["logs"], report["checkpoint_runtime"]["restart"]["logs"]):
+              if "DRHDF5" not in logs["formats"]:
+                  sys.exit(logs["skipped"] or "Missing HDF5 readback")
+          optional = {"trick_sys.sched.add_range"}  # Conditional shortcut in shortcuts.py
+          optional.update(row["name"] for row in catalog["entries"] if row.get("requires") == "Native integrators")
+          for key, result in report.items():
+              if key.endswith("runtime") and (missing := set(result["missing"]) - optional):
+                  sys.exit(f"{key}: missing Python bindings: {sorted(missing)}")
+          PY
       - name: Test
         run: |
           python3 -m venv share/trick/trickops/.venv

@@ -80,17 +80,50 @@ def _python_forms(row, group, service):
     return [f"{name}({args})"]
 
 
-def _syntax(group, service):
+def _cpp_names(entries):
+    """Only names declared directly in Trick are candidates for a Trick:: prefix."""
+    return {
+        row["name"].removeprefix("Trick::"): row["name"]
+        for row in entries
+        if row["kind"] in {"class", "struct", "union", "enum", "enumerator", "typedef"}
+        and row["name"].startswith("Trick::")
+        and row["name"].count("::") == 1
+    }
+
+
+def _qualify(text, names):
+    # Consume explicit qualifiers (including ::Global and Other::Type) whole.
+    return re.sub(
+        r"(?:::|~)\s*\w+|\b\w+",
+        lambda match: names.get(match[0], match[0]),
+        text,
+    )
+
+
+def _signature(variant, names):
+    sig = variant["signature"].removeprefix("virtual ").removesuffix(" = 0")
+    name = variant["name"]
+    if variant["kind"] == "method" or name.startswith("Trick::"):
+        # Match the declarator, not a suffix or a call in a default argument.
+        head, _, args = sig.partition("(")
+        short = name.rsplit("::", 1)[-1]
+        head = re.sub(rf"(?<![\w:]){re.escape(short)}$", name, head.rstrip())
+        sig = f"{head}({args}"
+
+    # Leave quoted defaults alone, even if they contain type names or commas.
+    parts = re.split(r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')""", sig)
+    for i in range(0, len(parts), 2):
+        text = re.sub(r"\s*\(\s*", "(", parts[i])
+        text = re.sub(r"\s+\)", ")", text)
+        text = re.sub(r"\s*,\s*", ", ", text)
+        parts[i] = _qualify(text, names)
+    return "".join(parts) + ";"
+
+
+def _syntax(group, service, cpp_names):
     """Use native declarations for types and the proxy for Python defaults."""
     lines = defaultdict(list)
-    primary = group[0]
-    variants = primary.get("overloads", [primary])
-    parameters = {}
-    for v in variants:
-        for i, (name, kind) in enumerate(v["parameters"]):
-            if not name:
-                name = UNNAMED[v["name"]][i]
-            parameters[name] = kind
+    parameters = defaultdict(list)
     for row in group:
         block = lines[row["interface"]]
         if row["interface"] == "Python":
@@ -103,21 +136,22 @@ def _syntax(group, service):
             ):
                 block.append("#include <stdint.h>")
             block.append(header)
+        in_trick = row["interface"] == "C++" and row["name"].startswith("Trick::")
+        names = cpp_names if in_trick else {}
         for v in row.get("overloads", [row]):
-            sig = v["signature"].removeprefix("virtual ").removesuffix(" = 0")
-            sig = re.sub(r"\s*\(\s*", "(", sig)
-            sig = re.sub(r"\s+\)", ")", sig)
-            sig = re.sub(r"\s*,\s*", ", ", sig)
-            if v["kind"] == "method":
-                short = v["name"].split("::")[-1]
-                sig = sig.replace(short + "(", v["name"] + "(", 1)
-            elif v["name"].startswith("Trick::"):
-                short = v["name"].removeprefix("Trick::")
-                sig = sig.replace(short + "(", v["name"] + "(", 1)
-                if sig.startswith("Integrator*"):
-                    sig = "Trick::" + sig
-            block.append(sig + ";")
-    return {lang: "\n".join(code) for lang, code in lines.items()}, parameters
+            block.append(_signature(v, names))
+            if row is not group[0]:
+                continue
+            for i, (name, kind) in enumerate(v["parameters"]):
+                if not name:
+                    name = UNNAMED[v["name"]][i]
+                kind = _qualify(kind, names)
+                if kind not in parameters[name]:
+                    parameters[name].append(kind)
+    return (
+        {lang: "\n".join(code) for lang, code in lines.items()},
+        {name: " or ".join(types) for name, types in parameters.items()},
+    )
 
 
 def class_page(entries, name, slug, doc, kind, category, related):
@@ -240,6 +274,7 @@ def add_pages(service, entries, pages, *, extra_functions=None):
             row["page"] = "global-" + target.removeprefix("Trick::")
         groups[target].append(row)
 
+    cpp_names = _cpp_names(entries)
     for target, group in groups.items():
         doc = docs[target]
         # C++ method, C++ helper, C, Python method, shortcut, free function.
@@ -250,7 +285,7 @@ def add_pages(service, entries, pages, *, extra_functions=None):
                 not r["source"].endswith("/shortcuts.py"),
             )
         )
-        syntax, params = _syntax(group, service)
+        syntax, params = _syntax(group, service, cpp_names)
         labels = meanings | doc.get("meanings", {})
         sources = {"Implementation": doc["source"]}
         notes = {}
@@ -280,6 +315,17 @@ def add_pages(service, entries, pages, *, extra_functions=None):
                     if index_wrapper is None and name != index_name:
                         index_wrapper = name
         related = [service.method_slug(n) for n in doc.get("related", [])]
+        # Prefer the module shortcut over the longer instance path, but show
+        # the instance when it is the only supported Python spelling.
+        call_names = {}
+        if "Python" in syntax:
+            calls = syntax["Python"].splitlines()
+            primary = next((s for s in calls if s.startswith("trick.")), calls[0])
+            call_names["Python"] = primary.partition("(")[0]
+        for row in group:
+            if row["interface"] == "C" and row["name"] != target:
+                call_names["C"] = row["name"]
+                break
         pages[group[0]["page"]] = {
             **doc,
             "kind": "Function",
@@ -290,6 +336,7 @@ def add_pages(service, entries, pages, *, extra_functions=None):
             "service": service.slug,
             "aliases": [r["name"] for r in group if r["name"] != target],
             "syntax": syntax,
+            "call_names": call_names,
             "parameters": params,
             "meanings": {name: labels[name] for name in params},
             "notes": notes,

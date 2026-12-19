@@ -39,9 +39,8 @@ FIELDS = {
 }
 
 
-def add_pages(entries, pages):
-    operations.add_pages(SERVICE, entries, pages)
-    fields = []
+def _declarations(entries, pages):
+    fields = {}
     agents = defaultdict(list)
     templates = {}
     stl_helpers = defaultdict(list)
@@ -51,21 +50,26 @@ def add_pages(entries, pages):
         if row["kind"] == "job class" and name in HOOKS:
             # The checkpoint job is not the checkpoint() call.
             row["page"] = "checkpoint-jobs"
-        elif source == "include/trick/CheckPointRestart.hh" and row["kind"] == "member":
+        elif (
+            source == "include/trick/CheckPointRestart.hh"
+            and row["kind"] == "member"
+            and name.startswith((
+                "Trick::CheckPointRestart::",
+                "trick.CheckPointRestart.",
+            ))
+        ):
             row["page"] = "checkpoint-internals"
             if row["interface"] == "C++":
-                fields.append({
-                    "signature": row["signature"],
-                    "summary": FIELDS[name.split("::")[-1]],
-                    "line": row["line"],
-                })
+                fields[name.removeprefix("Trick::CheckPointRestart::")] = row
         elif source in {
             "include/trick/CheckPointAgent.hh",
             "include/trick/ClassicCheckPointAgent.hh",
         }:
             row["page"] = "checkpoint-agent"
             if row["interface"] == "C++" and row["kind"] in {"member", "method"}:
-                agents[name.rsplit("::", 1)[0]].append(row["signature"])
+                agents[name.rsplit("::", 1)[0]].extend(
+                    v["signature"] for v in row.get("overloads", [row])
+                )
         elif source.startswith("include/trick/checkpoint_"):
             public = name in STL_API
             row["page"] = "checkpoint-stl" if public else "checkpoint-stl-layout"
@@ -77,10 +81,24 @@ def add_pages(entries, pages):
             else:
                 stl_helpers[source.removeprefix("include/")].extend(signatures)
 
-    pages["checkpoint-internals"]["fields"] = sorted(fields, key=lambda f: f["line"])
+    if fields.keys() != FIELDS.keys():
+        raise ValueError(
+            "CheckPointRestart fields out of sync: "
+            f"undocumented: {sorted(fields.keys() - FIELDS.keys())}, "
+            f"no longer declared: {sorted(FIELDS.keys() - fields.keys())}"
+        )
+    pages["checkpoint-internals"]["fields"] = [
+        {"signature": row["signature"], "summary": FIELDS[name], "line": row["line"]}
+        for name, row in sorted(fields.items(), key=lambda item: item[1]["line"])
+    ]
     pages["checkpoint-agent"]["declarations"] = agents
     pages["checkpoint-stl"]["templates"] = templates
     pages["checkpoint-stl-layout"]["declarations"] = stl_helpers
+
+
+def add_pages(entries, pages):
+    operations.add_pages(SERVICE, entries, pages)
+    _declarations(entries, pages)
     for page in pages.values():
         if page.get("service") == SERVICE.slug:
             page["related"].append("checkpoint")

@@ -6,13 +6,15 @@ sets the interval between frame boundaries.</p>
 Put cleanup that must run during normal shutdown in a
 <a href="#job-shutdown"><code>shutdown</code></a> job.</p>
 <h2>Execution order</h2>
-<table>
-  <thead><tr><th>Stage</th><th>When jobs run</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Job execution order within a frame">
+  <thead><tr><th scope="col">Stage</th><th scope="col">When jobs run</th></tr></thead>
   <tbody>
     <tr><td><code>top_of_frame</code></td><td>At the start of the frame.</td></tr>
     <tr><td>Scheduled loop</td><td>As each job comes due on its own cycle.</td></tr>
     <tr><td><code>end_of_frame</code></td><td>When simulation time reaches the next frame boundary.</td></tr>
   </tbody>
 </table>
+</div>
 <p>A nonzero job status ends the run. To use the model function’s return value
 as the job status, assign it to <code>trick_ret</code> in <code>S_define</code>.</p>

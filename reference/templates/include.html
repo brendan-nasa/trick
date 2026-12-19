@@ -11,13 +11,15 @@ For a C++ header, use <code>.hh</code> or specify <code>LANGUAGE: (C++)</code>
 in the Trick comment header of a relative <code>.h</code> include. An absolute
 <code>.h</code> path bypasses that check and defaults to C linkage.</p>
 <h2>Which include?</h2>
-<table>
-  <thead><tr><th>Directive</th><th>Use for</th><th>Parsed as <code>S_define</code>?</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="S_define include directives">
+  <thead><tr><th scope="col">Directive</th><th scope="col">Use for</th><th scope="col">Parsed as <code>S_define</code>?</th></tr></thead>
   <tbody>
     <tr><td><code>#include</code></td><td>Simulation object definitions and instances</td><td>Yes</td></tr>
     <tr><td><code>##include</code></td><td>Model and system headers</td><td>No</td></tr>
   </tbody>
 </table>
+</div>
 <h2>Example <small>SIM_ball_L3/S_define</small></h2>
 <pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"
 

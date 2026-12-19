@@ -2,8 +2,9 @@
 Request a mode change with <a href="#executive-set_exec_command"><code>set_exec_command()</code></a>.
 The mode changes only when the Executive processes the command in its scheduling loop.</p>
 <h2>Values <small><code>trick/sim_mode.h</code></small></h2>
-<table>
-  <thead><tr><th>Type</th><th>C / C++</th><th>Python</th><th class="numeric">Value</th></tr></thead>
+<div class="table-scroll" tabindex="0">
+<table aria-label="Simulation mode and command constants">
+  <thead><tr><th scope="col">Type</th><th scope="col">C / C++</th><th scope="col">Python</th><th scope="col" class="numeric">Value</th></tr></thead>
   <tbody>
   {% for type, constants in page.constants.items() %}
     {% for name, value in constants.items() %}
@@ -12,6 +13,7 @@ The mode changes only when the Executive processes the command in its scheduling
   {% endfor %}
   </tbody>
 </table>
+</div>
 <h2>Example <small><code>input.py</code></small></h2>
 <pre data-language="Python" data-example>mode = trick_sys.sched.get_mode()
 pending = trick_sys.sched.get_exec_command()

@@ -1,7 +1,8 @@
+import ast
 import unittest
 from pathlib import Path
 
-from bindings import inventory
+from bindings import _instance_aliases, _python, inventory
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -39,6 +40,70 @@ class BindingsTest(unittest.TestCase):
         self.assertNotIn("trick.Executive.thisown", self.by_name)
         self.assertNotIn("trick.SwigPyIterator", self.by_name)
 
+    def test_helper_modules_shadow_sim_services_classes(self):
+        for helper in ("swig_double", "swig_int", "swig_ref"):
+            with self.subTest(helper=helper):
+                module = f"trick.{helper}"
+                cls = f"{module}.{helper}"
+                expected = {cls: "class"}
+                if helper != "swig_ref":
+                    expected[f"{cls}.units"] = "member"
+                rows = [
+                    row
+                    for row in self.rows
+                    if row["name"] == module or row["name"].startswith(module + ".")
+                ]
+                self.assertEqual({r["name"]: r["kind"] for r in rows}, expected)
+                for row in rows:
+                    self.assertEqual(row["status"], "internal")
+                    self.assertEqual(
+                        row["source"], f"trick_source/trick_swig/{helper}.i"
+                    )
+                self.assertEqual(self.by_name[cls]["signature"], f"{cls}()")
+
+    def test_installed_hooks_and_package_setup_are_internal(self):
+        for name in (
+            "VarWriteStdio",
+            "VarWriteStdio.write",
+            "VarWriteStdio.flush",
+            "new_cvar_list",
+            "combine_cvars",
+            "noswig_excepthook",
+        ):
+            self.assertEqual(self.by_name[f"trick.{name}"]["status"], "internal")
+        for name in ("set_default_excepthook", "var_get", "attach_units"):
+            self.assertNotEqual(self.by_name[f"trick.{name}"].get("status"), "internal")
+
+    def test_nested_and_guarded_definitions_keep_their_scope(self):
+        tree = ast.parse("""
+if enabled:
+    run = trick.start
+else:
+    class Outer:
+        class Inner:
+            def call(self):
+                def local(): pass
+        if another_guard:
+            def first(self): pass
+        else:
+            def second(self): pass
+""")
+        rows = {r["name"] for r in _python(tree, "trick", source="example.py")}
+        self.assertEqual(
+            rows,
+            {
+                "trick.run",
+                "trick.Outer",
+                "trick.Outer.Inner",
+                "trick.Outer.Inner.call",
+                "trick.Outer.first",
+                "trick.Outer.second",
+            },
+        )
+        aliases = _instance_aliases(tree, {"Outer": ["obj"]})
+        self.assertEqual(aliases["Outer", "second"], ["obj.second"])
+        self.assertNotIn(("Outer", "call"), aliases)
+
     def test_helpers_and_shortcuts(self):
         self.assertEqual(
             self.by_name["trick.stop"]["aliases"], ["trick_sys.sched.stop"]
@@ -58,7 +123,6 @@ class BindingsTest(unittest.TestCase):
         self.assertNotIn("trick.variable_server.candidate_matches", self.by_name)
 
     def test_default_objects_and_inherited_methods(self):
-        self.assertEqual(self.by_name["trick_sys"]["interface"], "S_define")
         self.assertEqual(self.by_name["TRICK_NO_EXECUTIVE"]["kind"], "switch")
         self.assertEqual(self.by_name["trick_frame_log"]["kind"], "object")
         self.assertEqual(self.by_name["trick_message.mcout"]["kind"], "member")
@@ -66,7 +130,26 @@ class BindingsTest(unittest.TestCase):
             "trick_message.mcout.set_enabled",
             self.by_name["trick.MessageSubscriber.set_enabled"]["aliases"],
         )
-        self.assertEqual(
-            self.by_name["trick_jsonvs"]["requires"], "TRICK_JSON_VARIABLE_SERVER"
-        )
         self.assertNotIn("trick.trick_sys", self.by_name)
+
+    def test_input_globals_follow_default_service_guards(self):
+        rows = {(r["interface"], r["name"]): r for r in self.rows}
+        self.assertNotIn(("Python", "TRICK_NO_MESSAGE"), rows)
+        for name, condition in {
+            "trick_sys": "TRICK_NO_EXECUTIVE undefined",
+            "trick_message": "TRICK_NO_MESSAGE undefined",
+            "trick_message.mcout": "TRICK_NO_MESSAGE undefined",
+            "trick_jsonvs": "TRICK_JSON_VARIABLE_SERVER",
+            "trick_jsonvs.vs": "TRICK_JSON_VARIABLE_SERVER",
+            "trick_vs.vs": "TRICK_NO_VARIABLE_SERVER undefined",
+            "trick_vs.monte_monitor": (
+                "TRICK_NO_VARIABLE_SERVER undefined and TRICK_NO_MONTE_CARLO "
+                "undefined and TRICK_NO_EXECUTIVE undefined"
+            ),
+        }.items():
+            with self.subTest(name=name):
+                definition = rows["S_define", name]
+                binding = rows["Python", name]
+                self.assertEqual(binding["requires"], condition)
+                for field in ("source", "line", "kind", "requires"):
+                    self.assertEqual(binding[field], definition[field])

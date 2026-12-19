@@ -1,6 +1,8 @@
 // Executed with the real catalog and the site's lookup.js by test_generate.py.
 const assert = require('node:assert/strict');
-const {groups, pages} = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+const {groups, pages, bodies} = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+for (const [slug, body] of Object.entries(bodies)) pages[slug].prose = articleText(body);
+assert(pages.checkpoint.prose.includes('motion_loop.getIntegrator(trick.Runge_Kutta_4, 2)'));
 const index = buildIndex(groups, pages);
 const find = (query, filters = [], internal = false) => lookup(index, query, filters, internal);
 for (const [query, slug] of Object.entries({
@@ -33,6 +35,79 @@ for (const [query, slug] of Object.entries({
 })) assert.equal(find(query).matches[0]?.slug, slug, query);
 for (const [query, name] of [['--','--'], ['trick_units(m)','trick_units'], ['ICG: (No)','ICG']]) {
   assert.equal(find(query).matches[0]?.name, name, query);
+}
+// Test actual bindings rather than the spelling chosen for the row title.
+function nearTop(query, limit, ...names) {
+  const rows = find(query).matches.slice(0, limit).flatMap(e => e.group);
+  for (const name of names) {
+    assert(rows.some(r => r.name === name), `${query}: expected ${name} in the first ${limit}`);
+  }
+}
+for (const query of ['variable server', 'var_server', 'VariableServer']) {
+  nearTop(query, 3, 'Trick::VariableServer', 'trick.var_allow_connections',
+    'trick.variable_server.VariableServer');
+  nearTop(query, 8, 'var_server_set_enabled', 'var_add');
+}
+for (const query of ['Monte Carlo', 'montecarlo', 'monte_carlo']) {
+  nearTop(query, 6, 'Trick::MonteCarlo', 'MonteCarloMaster', 'mc_set_enabled', 'mc_set_num_runs');
+}
+nearTop('monte carlo runs', 5, 'mc_get_num_runs');
+nearTop('events', 4, 'trick.new_event', 'trick.add_event', 'dynamic_event', 'REGULA_FALSI');
+nearTop('input events', 3, 'trick.new_event', 'trick.add_event', 'Trick::IPPythonEvent');
+nearTop('integration events', 2, 'dynamic_event', 'REGULA_FALSI');
+nearTop('messages', 4, 'message_publish', 'message_subscribe', 'open_custom_message_file', 'send_hs');
+nearTop('send_hs', 2, 'send_hs', 'Trick::MessageHSFile');
+for (const query of ['real time', 'realtime', 'real_time', 'real-time']) {
+  nearTop(query, 3, 'real_time_enable', 'real_time_disable', 'Trick::RealtimeSync');
+}
+nearTop('units', 3, 'trick_units', 'trick.attach_units', 'convert_units');
+nearTop('unit conversion', 3, 'convert_units', 'conv_fn_s');
+nearTop('master slave', 3, 'trick_master_slave.master', 'trick_master_slave.slave');
+for (const [label, query] of [['Distributed simulation', 'master slave'], ['Status messages', 'messages']]) {
+  for (const filters of [[], [{id: 'interface', value: 'Python'}]]) {
+    const names = text => find(text, filters).matches.map(entry => entry.name);
+    assert.deepEqual(names(label), names(query), label);
+  }
+}
+assert.equal(find('mcout', [{id: 'interface', value: 'Python'}]).matches[0]?.name, 'trick_message.mcout');
+for (const [name, args] of Object.entries({
+  var_allow_connections: '', var_server_set_enabled: '1', new_event: '"check"', add_event: 'event',
+  send_hs: 'None, "ready"', message_subscribe: 'trick_message.mcout',
+  open_custom_message_file: '"log", "custom"', real_time_enable: '',
+})) {
+  nearTop(name, 1, `trick.${name}`);
+  nearTop(`trick.${name}(${args})`, 1, `trick.${name}`);
+}
+const enable = find('trick.var_server_set_enabled(1)').matches[0];
+assert.match(enable.literal, /alone does not allow connections/i);
+assert.doesNotMatch(enable.literal, /enable \(default\)/i);
+assert.match(find('send_hs').matches[0].literal, /level 0/i);
+assert.match(find('send_hs').matches[0].group.find(r => r.name === 'trick.send_hs').summary, /level 0/i);
+assert.match(find('open_custom_message_file').matches[0].literal, /-1.*automatically/);
+
+// Context belongs to topic searches only, not aliases, call or include syntax.
+{
+  const source = 'include/trick/FileReader.hh';
+  const declared = searchEntry([{name: 'poll', source}]);
+  const reviewed = searchEntry([{name: 'poll', source, status: 'reviewed'}]);
+  const other = searchEntry([{name: 'poll', source: 'include/trick/FileReaderExtras.hh'}]);
+  const entries = [other, reviewed, declared];
+  for (const query of ['file reader', 'file reader poll']) {
+    assert.deepEqual(lookup(entries, query, [], false).matches, [declared], query);
+  }
+  for (const query of ['h', 'hh', 'include', 'trick', 'read', 'reader', 'file_reader_poll',
+    'FileReader()', 'FileReader.poll', 'FileReader.hh', '#include "trick/FileReader.hh"']) {
+    assert.equal(lookup(entries, query, [], false).matches.length, 0, query);
+  }
+  const allow = find('var_allow_connections').matches[0];
+  assert(!allow.spellings.has('var_server'));
+  assert(!find('trick.var_server()').matches.includes(allow));
+  assert(!find('var_server', [{id: 'interface', value: 'C'}]).matches.includes(allow));
+}
+for (const name of ['trick_message.mcout', 'trick_cpr.cpr', 'trick_sys.sched']) {
+  const row = find(name, [{id: 'interface', value: 'Python'}]).matches[0];
+  assert(row.group.some(r => r.interface === 'Python' && r.name === name), name);
+  assert(row.group.some(r => r.interface === 'S_define' && r.name === name), name);
 }
 assert.equal(find('DTR').matches[0]?.name, 'DTR');
 assert(!find('DTR').matches.some(e => e.name.includes('ThreadTrigger')));
@@ -126,6 +201,8 @@ for (const query of [
   'DR_Type_FrameLogDataRecord', 'trick.DataRecordGroup.writer_buff',
   'trick.drd_writer_thread', 'trick_data_record.drd.drd_writer_thread.cpu_set',
   'the_cpr', 'checkpoint_stl_name_encode',
+  'trick.VarWriteStdio', 'trick.new_cvar_list', 'trick.combine_cvars', 'trick.noswig_excepthook',
+  'trick.swig_double.swig_double', 'trick.swig_int.swig_int.units', 'trick.swig_ref.swig_ref',
 ]) {
   assert(find(query).hiddenExact, query);
   assert(find(query, [], true).matches[0]?.internal, query);

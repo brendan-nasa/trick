@@ -4,10 +4,9 @@ An offline lookup tool for simulation and model authors. The Executive,
 Memory Manager, Integration, Data Recording, and Checkpoint and Restart
 indexes group operations by topic. Look up job classes by phase, compare
 integrators and log formats, or find a C function by its Python spelling.
-In Inventory, **reviewed** entries link to reference pages. Expand an
-**unreviewed** entry to inspect declarations and source links from Trick
-headers, Python bindings, or build files. Neither status guarantees support
-or availability in your simulation.
+In Inventory, follow a link to a reference page or expand an entry to
+inspect declarations and source links from Trick headers, Python bindings,
+or build files. Availability depends on your simulation’s build.
 
 ## Generate
 
@@ -44,24 +43,39 @@ python3 generate.py
 python3 -m unittest -v
 ```
 
-Open **`build/index.html`** directly. It contains the entire site, including
-the search index. Only outbound source links need a network connection.
+If Clang reports errors, generation can still produce a partial reference.
+Check `clang_errors` in `build/coverage.json` for missing headers and other
+diagnostics. The test suite and `--verify` require a clean header scan.
+
+Open **`build/index.html`** directly. The site works offline. Without JavaScript,
+you can read all the articles, including Trick internals, but you cannot
+search or browse the inventory.
 
 ## Search and browse
 
-Press `/` to focus the search field. Press Return or Enter to open the first
-result, or use the Up and Down Arrow keys to move through results and expanded
-declarations. Press Escape on a result to return to the search field. In the
-field, press Escape to leave search or clear the filters. If both a query
-and filters are active, the first press clears only the query.
+Press `/` to focus the search field. To disable this shortcut, click **Aa**
+and deselect **Use / to focus search**. Press Return, Enter, or Down Arrow
+to focus the first match without opening it. Use the Up and Down Arrow keys
+to move through results and expanded declarations. Press Escape to close
+the current disclosure or return to the search field. In the field, press
+Escape to clear the query, then again to clear any filters. If you started
+from an article, press Escape with the field and filters empty to return to it.
 
 Back and Forward restore the query and filters from the URL fragment. Within
 the same session, Back also restores loaded results, expanded rows, and your
 scroll position.
 
 Search recognizes pasted calls such as `trick.stop(10.0)`, include directives,
-header basenames, signatures, and examples. The “`input.py` namespaces” guide
+header basenames, signatures, and examples. To find other services, click
+a topic under **Inventory** on the home page or type its name in the search
+field, for example `variable server` or `distributed simulation`.
+The “`input.py` namespaces” guide
 explains the difference between a shortcut, a module function, and an instance.
+Click **Filters** to show or hide the interface, kind, and status controls
+below the search field. You can select a filter before or after typing.
+Hiding the controls keeps the filters active. Click **Clear filters** to
+remove them without changing your search text.
+
 In Inventory, click “What do the kinds mean?” for definitions and examples.
 Filters apply to individual spellings. For example, `Trick::DR_Always` and
 `trick.DR_Always` share a page, but selecting **constant (Python)** shows
@@ -77,6 +91,7 @@ Try `software frame`, `trick_sys.sched.set_software_frame`, `##include`,
 
 The generator also writes `build/catalog.json` (version, revision, page metadata,
 entries, and coverage) and `build/coverage.json` (counts and Clang errors).
+Use `-o DIR` or `--output DIR` to write all three files to another directory.
 Generated files are ignored. An exact Git tag on `HEAD` takes precedence
 (first in refname order). Otherwise, if the committed Trick source matches
 the tip of `master`, the label shows `master` and its short hash, for example
@@ -85,6 +100,12 @@ and uses `origin/master` if there is no local `master`. Other builds show
 only the short hash of `HEAD`. Git uses seven characters unless it needs
 more to identify the commit uniquely. Source links use the full revision
 on GitHub and do not reflect uncommitted edits.
+
+To open files offline, keep the HTML in `reference/build/` and select
+**Open sources in the local checkout** in **Aa**. **Copy path** copies
+`file:line` for your editor, even when the link covers a range. **Copy**
+copies examples and syntax. If the browser blocks clipboard access, press
+Command-C or Control-C to copy the selected text.
 
 ## Appearance
 
@@ -123,13 +144,18 @@ or font service is needed to use the bundled fonts.
 ## Tests
 
 macOS CI runs the unit tests and `generate.py --verify` against the built
-checkout. Tests compile native examples with warnings enabled and the checkout’s
+checkout. When you add a manual under `docs/` as a source or citation, add its
+path to the shared trigger list in `.github/workflows/ci.yml` so that edits to
+the manual alone run CI.
+
+Tests compile native examples with warnings enabled and the checkout’s
 `TRICK_VER`. Set `CC` and `CXX` to override the compilers. Otherwise the tests use
 Clang from `LLVM_HOME` when set, or `cc` and `c++` from `PATH`. If a default
 compiler is missing, the tests look for Clang in the directory reported by
 `llvm-config --bindir` (including versioned `llvm-config-N`). With Node.js
 available they test ranking on the rendered search index. The site itself has no
-Node.js dependency. CI also enforces Ruff lint and formatting. With Ruff on
+Node.js dependency. CI installs Node.js and checks the reference with Ruff
+0.16.8 when a pull request changes `reference/`. With Ruff on
 `PATH`, run these from the repository root:
 
 ```sh
@@ -153,8 +179,9 @@ make no_dp
 python3 reference/generate.py --verify
 ```
 
-The `--verify` pass builds `probe/S_define` with this checkout's `bin/trick-CP` in a fresh
-temporary simulation under `reference/build`. The input file compares the
+The `--verify` pass builds `probe/S_define` with this checkout's `bin/trick-CP`
+in a temporary directory. Trick runs the probe scripts with its configured
+Python interpreter, not the generator’s virtual environment. The input file compares the
 software frame as seen by both interfaces and requests a timed stop. It also
 allocates an array, checks its size, resizes it, clears it without removing
 the registration, and deletes it. The generator compares `dir()` results for
@@ -181,7 +208,12 @@ under `runtime` (Executive),
 `memory_runtime`, `integration_runtime`, `recording_runtime`, and `checkpoint_runtime`.
 Generation fails if the build, run, or behavioral checks fail. The generator
 reports name differences without failing because generated symbols and
-conditional aliases vary by build. The recording and restart tables show expected results from
+conditional aliases vary by build. macOS CI also requires HDF5 readback
+before and after restart and checks for missing Python bindings. It allows
+the conditional `trick_sys.sched.add_range` shortcut and native-only integrator
+bindings to be absent in the ER7 build.
+
+The recording and restart tables show expected results from
 the same model used to check the logs. Running `--verify` does not change
 the HTML or search index.
 
@@ -193,22 +225,22 @@ no errors with the UDUNITS include directory on `CPATH`.
 
 | Interface | Records | With descriptions |
 | --- | ---: | ---: |
-| C | 613 | 185 |
-| C++ | 2756 | 1799 |
+| C | 613 | 190 |
+| C++ | 2756 | 1806 |
 | C/C++ (shared declarations and headers) | 857 | 501 |
-| Python | 3119 | 37 |
-| S_define | 155 | 30 |
+| Python | 3177 | 1917 |
+| S_define | 155 | 32 |
 | Model | 23 | 1 |
-| Build | 118 | 28 |
-| **Total** | **7641** | **2581** |
+| Build | 122 | 32 |
+| **Total** | **7703** | **4479** |
 
-With **Internals** turned on, grouping related bindings produces **3912
+With **Internals** turned on, grouping related bindings produces **3881
 search results**. The inventory includes 236 current header
 paths, 217 macros, 51 job classes, 21 default objects, 38 default object
-members, and 22 conditional switches. **Of the 7641 records, 5060 lack a
-description.** A description is evidence of existing docs,
-not a review of their accuracy. In particular, most Python bindings do not
-carry the prose from their C++ declarations.
+members, and 22 conditional switches. **Of the 7703 records, 3224 lack a
+description.** The catalog can reuse a native description for a matching
+Python proxy when all overloads agree. A description does not imply a
+review of the binding’s behavior.
 
 The 127 Executive operations cover 123 distinct public method names in
 `Executive.hh` and 84 free functions in `exec_proto.h` and `exec_proto.hh`.
@@ -246,7 +278,7 @@ operations, including all 16 free functions on their corresponding dispatcher
 pages. The three format pages cover the concrete classes. The modes page
 compares eight frequency and buffering constants. Turn on **Internals** for the five
 `DR_Type` values used for job setup. The baseline probe
-observed all 197 indexed recording paths. ASCII, binary, and HDF5 readback
+observed all 199 indexed recording paths. ASCII, binary, and HDF5 readback
 matched the analytical solution at 0, 0.125, and 0.25 s. A separate CSV group
 checked velocity every 0.0625 s with `DR_Changes_Step` and `DR_Ring_Buffer`;
 it produced three before/after pairs, including the initial pair.
@@ -256,7 +288,7 @@ and 18 free functions in 27 operation pages, plus the default instance,
 four job hooks, Classic syntax, checkpoint agents, and STL helpers. The default
 `trick.checkpoint` and `trick.load_checkpoint` shortcuts expose the overloads
 of the bound methods, not just the single-argument C wrappers. The baseline
-probe observed all 115 indexed Python paths. A fresh process restored position
+probe observed all 117 indexed Python paths. A fresh process restored position
 0.015625 m and velocity 0.25 m/s after four passes. After four more passes the model
 matched the uninterrupted run. The redirected CSV, TRK, and HDF5 logs each
 contained only the 0.25 s row. The step group began a new pair at 0.1875 s.
@@ -277,14 +309,23 @@ The generator scans and groups entries as follows:
   Includes are aggregated, so include order, host macros, missing dependencies,
   and error recovery can affect coverage. `clang_errors` records parsing
   errors. Public access does not imply linkability or support.
-* `bindings.py` generates a temporary `sim_services.py` with SWIG and reads
-  its syntax tree, plus the checked-in shortcuts, helpers, and external Python
-  client for the Variable Server. It matches proxies to source locations heuristically; proxies
+* `bindings.py` uses SWIG to generate temporary Python proxies for
+  `sim_services`, `swig_double`, `swig_int`, and `swig_ref`. It reads their
+  syntax trees, plus the checked-in shortcuts, helpers, and external Python
+  client for the Variable Server. Trick imports the three helper modules
+  after `sim_services`. For example, `trick.swig_double` is a module, not
+  the class `trick.swig_double.swig_double`. Turn on **Internals** to find
+  these classes. The scanner matches proxies to source locations heuristically; proxies
   without a matching source are omitted. It reads simple object declarations
   from `default_trick_sys.sm` and associates methods with instance paths.
+  Objects and members appear under both `S_define` and Python. In `input.py`,
+  use the object name directly, for example `trick_message.mcout`.
   The scan does not evaluate every guard or load generated simulation modules.
 * `language.py` reads selected scheduler registrations, `trick-CP` and its Perl
-  parser, the build guide, model metadata, ICG sources, and makefiles. It does
+  parser, the build guide, model metadata, ICG sources, and makefiles. The
+  Build inventory includes `trick-CP`, `trick-gte`, `trick-config`, and
+  `trick-ICG`. A variable with the same name in the environment and a makefile
+  has one result with both declarations. The generator does
   not evaluate make or attempt to parse arbitrary user-written `S_define` files.
 * `generate.py` groups native callables by interface and qualified name.
   Clang's canonical declaration pairs definitions with forward declarations.
@@ -293,8 +334,9 @@ The generator scans and groups entries as follows:
   locations. Records include `scope` (`trick`), `interface`, `kind`,
   `name`, `source`, one-based `line`, and `status`. Optional fields include
   `aliases`, `signature`, `summary`, `requires`, `page`, and extra evidence.
-  `reviewed` means a record links to an authored page, not that Trick guarantees
-  support. Other entries remain `unreviewed` unless there is evidence for
+  The status filter displays `reviewed` as **Reference page** and
+  `unreviewed` as **Inventory only**. These values describe documentation
+  coverage, not support. Other records can have
   a different status such as `internal` or `deprecated`. The **Internals** switch
   shows internal Trick entries across the index, search, Inventory, and related
   links. The switch is off by default. **Internals** and appearance preferences persist
@@ -303,6 +345,10 @@ The generator scans and groups entries as follows:
   to refine the source locations. Unambiguous native and Python spellings share
   one search result, as do explicit module shortcuts. The interface filter
   still uses each spelling's evidence. Ambiguous matches stay separate.
+* On the first search, `article-text.js` reads the authored article bodies.
+  It skips internal blocks, navigation, and copy buttons. Inline tags such
+  as `wbr` do not split identifiers. The HTML does not store a second
+  copy of each article’s text in the search data.
 * The search index presents confirmed wrapper families under the C++ method
   name, followed by the C function, Python method, and Python function. It
   links 174 operations in this baseline. Automatic linking requires a matching
