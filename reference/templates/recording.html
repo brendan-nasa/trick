@@ -12,7 +12,7 @@
   <a class="row" href="#{{ name }}">
     <small>{{ {'DRAscii': '.csv / .txt', 'DRBinary': '.trk', 'DRHDF5': '.h5'}[name] }}</small>
     <code>{{ name }}{% if name == 'DRHDF5' %} <small>optional</small>{% endif %}</code>
-    <span>{{ pages[name].summary }}</span>
+    <span>{{ pages[name].summary|prose }}</span>
   </a>
   {% endfor %}
 </div>
@@ -25,28 +25,30 @@ group.add_variable("motion.velocity")
 if trick.add_data_record_group(group, trick.DR_No_Buffer) != 0:
     raise RuntimeError("Could not register flight")</pre>
 <p>Use a unique group name. Replace the two <a href="#recording-add_variable">variable paths</a>
-with scalar fields or indexed elements from your simulation. Trick resolves these names
-at initialization and drops invalid columns with a warning. The first column,
-<code>sys.exec.out.time</code>, is automatic.</p>
+with paths to scalar fields or indexed elements in your simulation. At initialization,
+Trick resolves the names, warns about invalid columns, and drops those columns.
+Trick adds <code>sys.exec.out.time</code> as the first column automatically.</p>
 <p>Configure and <a href="#recording-dispatcher-add_group">register the group</a>
 before initialization. Set <code>group.thisown = False</code> so Python does not
-delete the group while Trick uses it. Look for <code>log_flight.csv</code> and
+delete the group while Trick uses it. A return value of <code>0</code> from
+<code>trick.add_data_record_group</code> does not confirm that the Executive
+scheduled the group’s jobs. Look for <code>log_flight.csv</code> and
 <code>log_flight.header</code> in the simulation output directory.</p>
 <p class="notice">Save logs you need before rerunning or restarting. The default dispatcher
-<a href="#recording-dispatcher-remove_files">clears log_*</a> in the output directory.</p>
+<a href="#recording-dispatcher-remove_files">deletes all <code>log_*</code> entries</a>
+in the output directory.</p>
 <h2>Expected samples <small>RK4 · 0.125 s</small></h2>
-<p>The <a href="#integration-loop">motion loop</a> starts at position 0 with
-velocity 0 and constant acceleration 2. At time t, expect position t² and
-velocity 2t.</p>
+<p>In the <a href="#integration">integration example</a>, the model starts
+at rest at 0 m and accelerates at 2 m/s². Compare your log with these values:</p>
 <table class="samples">
-  <thead><tr><th><code>sys.exec.out.time</code> (s)</th><th><code>motion.position</code></th><th><code>motion.velocity</code></th></tr></thead>
+  <thead><tr><th><code>sys.exec.out.time</code> (s)</th><th><code>motion.position</code> (m)</th><th><code>motion.velocity</code> (m/s)</th></tr></thead>
   <tbody>{% for row in motion_samples %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
 </table>
 <details>
-  <summary>DataRecordGroup fields</summary>
-  <p>Use the methods below to change configuration. Assigning fields directly can leave
-  scheduled jobs and allocated buffers out of sync.</p>
+  <summary><code>DataRecordGroup</code> fields</summary>
+  <p>Use the methods below to configure the group. If you assign fields directly,
+  the schedule and buffer sizes may no longer match the settings.</p>
   {% include "fields.html" %}
 </details>
 <p class="note">In the index, <code>group</code> is one recording group and
-<code>drd</code> is <a href="#trick_data_record.drd">trick_data_record.drd</a>.</p>
+<code>drd</code> is <a href="#trick_data_record.drd"><code>trick_data_record.drd</code></a>.</p>

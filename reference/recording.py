@@ -1,4 +1,4 @@
-"""Data recording groups, dispatcher controls, modes and file formats."""
+"""Data recording groups, dispatcher controls, modes, and file formats."""
 
 from dataclasses import replace
 
@@ -79,17 +79,31 @@ def _fields(entries, pages):
         "write_job",
     }
     overrides = {
+        "record": "Whether the group can sample and write data.",
+        "inited": "Whether the group has completed initialization.",
+        "group_name": "Unique group name used for lookup and the log filename.",
+        "output_dir": "Directory for the group's log files.",
+        "file_name": "Path to the data file, including the filename extension.",
+        "freq": "Rule for selecting samples to record.",
         "cycle": "Initial job period. Use set_cycle to update the actual schedule.",
-        "start": "Initialized to zero. Assigning it does not delay the sampling job.",
-        "time_value_attr": "Attributes for the synthetic double time column in seconds.",
-        "single_prec_only": "Reduced ASCII precision and float labels, not binary conversion.",
-        "max_num": "Buffer capacity in rows. Set with set_max_buffer_size before initialization.",
-        "max_file_size": "Byte threshold for ASCII and binary batches, not HDF5.",
-        "total_bytes_written": "Header and data bytes counted by the ASCII or binary writer.",
+        "start": "Initially zero. Changing this field does not delay the sampling job.",
+        "time_value_attr": "Attributes for the time column, a double in seconds.",
+        "single_prec_only": (
+            "Labels doubles as float in the header. Use set_single_prec_only "
+            "to change ASCII precision. Binary and HDF5 data retain double precision."
+        ),
+        "max_num": "Buffer capacity in rows. Call set_max_buffer_size before initialization.",
+        "max_file_size": "Byte limit for ASCII and binary batches. HDF5 ignores the limit.",
+        "total_bytes_written": "Bytes the ASCII or binary writer counts, including the data file's header.",
         "buffer_num": "Number of rows collected since initialization, including overwritten rows.",
         "writer_num": "Index of the next row to write, before wrapping to a buffer slot.",
+        "max_size_warning": "Whether the writer has warned that the file exceeds the size limit.",
         "writer_buff_size": "Size of the ASCII row buffer in bytes.",
         "write_job": "Sampling job whose next execution time follows the logging periods.",
+        "num_change_variable_names": "Number of watched variables to save in a checkpoint.",
+        "change_variable_names": "Names of watched variables to save in a checkpoint.",
+        "change_variable_alias": "Aliases of watched variables to save in a checkpoint.",
+        "change_buffer": "One comparison buffer for each variable added with add_change_variable.",
     }
     for row in entries:
         if row["source"] not in {

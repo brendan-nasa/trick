@@ -1,8 +1,9 @@
 <h2>Queue listings</h2>
 <p>The Executive inherits <code>write_sched_queue(fp, curr_queue)</code> and
 <code>write_non_sched_queue(fp, curr_queue)</code> from <code>Trick::Scheduler</code>.
-On a <code>Trick::ScheduledJobQueue</code> itself, both methods take only <code>fp</code>.
-The first includes start, cycle and stop times. The second leaves those columns blank.
+On a <code>Trick::ScheduledJobQueue</code>, both methods take only <code>fp</code>.
+<code>write_sched_queue</code> includes start, cycle, and stop times.
+<code>write_non_sched_queue</code> leaves those columns blank.
 Both leave the stream open, unlike
 <a href="#executive-write_s_job_execution"><code>write_s_job_execution</code></a>.</p>
 <h2>Collection initialization</h2>
@@ -15,8 +16,8 @@ generates two methods that select a job by ID. <code>call_function_double</code>
 returns the time to a dynamic event. <code>call_function</code> handles the other
 jobs and returns the integer status in <code>trick_ret</code>.</p>
 <h2>Python shortcuts</h2>
-<p>To check which scheduler a shortcut uses, <code>import top</code> in
-<a href="#input-names">input.py</a> and inspect <code>top.cvar.trick_sys.sched</code>.
+<p>To check which scheduler a shortcut uses, import <code>top</code> in
+<a href="#input-names"><code>input.py</code></a> and inspect <code>top.cvar.trick_sys.sched</code>.
 When <code>trick_sys</code> exists, <code>shortcuts.py</code> binds
-<code>trick.stop</code>, <code>trick.run</code> and <code>trick.freeze</code>
+<code>trick.stop</code>, <code>trick.run</code>, and <code>trick.freeze</code>
 to methods on this scheduler.</p>

@@ -7,17 +7,17 @@
   "exec_get_current_version": {
     "target": "get_current_version",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L733-L738",
-    "note": "C borrows the version string; copy it before changing the version. Without an Executive the result is NULL (None in Python)."
+    "note": "The C function returns a borrowed pointer. Copy the string before changing the version. Without an Executive, the result is NULL (None in Python)."
   },
   "exec_get_debugger_command": {
     "target": "get_debugger_command",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L46-L51",
-    "note": "C borrows the command string; copy it before changing the command. Without an Executive the result is NULL (None in Python)."
+    "note": "The C function returns a borrowed pointer. Copy the string before changing the command. Without an Executive, the result is NULL (None in Python)."
   },
   "exec_get_enable_freeze": {
     "target": "get_enable_freeze",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L58-L63",
-    "note": "Returns 1 for enabled, 0 for disabled, or -1 if there is no Executive."
+    "note": "Returns 1 if Control-C requests a mode change, 0 if it requests shutdown, or -1 if there is no Executive."
   },
   "exec_get_exec_command": {
     "target": "get_exec_command",
@@ -62,7 +62,7 @@
   "exec_get_job_cycle": {
     "target": "get_job_cycle",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L142-L157",
-    "note": "A NULL or empty name requires an active job and reads its cycle. Returns 0.0 for an unknown name or -1.0 without an Executive."
+    "note": "The C function treats NULL as an empty job name. Use either form only from a running job to read its own cycle. Returns 0.0 for an unknown nonempty name or -1.0 without an Executive."
   },
   "exec_get_mode": {
     "target": "get_mode",
@@ -82,7 +82,7 @@
   "exec_get_process_id": {
     "target": "get_process_id",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L200-L205",
-    "note": "Without an Executive, -1 converts to UINT_MAX. This differs from the 0 returned for an unrecognized thread."
+    "note": "Without an Executive, -1 converts to UINT_MAX. With an Executive, an unregistered thread gets index 0."
   },
   "exec_get_rt_nap": {
     "target": "get_rt_nap",
@@ -192,7 +192,7 @@
   "exec_set_enable_freeze": {
     "target": "set_enable_freeze",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L444-L449",
-    "note": "Any nonzero on_off enables freezing. Returns -1 if there is no Executive."
+    "note": "Pass a nonzero on_off for Control-C to request a freeze in Run mode or a run in any other mode. Pass 0 for shutdown. Returns -1 if there is no Executive."
   },
   "exec_set_job_cycle": {
     "target": "set_job_cycle",
@@ -293,7 +293,7 @@
   "exec_set_trap_sigfpe": {
     "target": "set_trap_sigfpe",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L601-L606",
-    "note": "Any nonzero on_off requests trapping. Returns -1 without an Executive, but 0 even if sigaction fails."
+    "note": "Pass a nonzero on_off to enable trapping or 0 to disable it. Returns -1 without an Executive or 0 even if sigaction fails."
   },
   "exec_set_trap_sigsegv": {
     "target": "set_trap_sigsegv",
@@ -323,7 +323,7 @@
   "exec_set_current_version": {
     "target": "set_current_version",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L721-L726",
-    "note": "Pass a non-NULL version string. This can invalidate a pointer from exec_get_current_version. Returns -1 if there is no Executive."
+    "note": "Pass a non-NULL version string. Changing the version can invalidate a pointer from exec_get_current_version. Returns -1 if there is no Executive."
   },
   "exec_freeze": {
     "target": "freeze",
@@ -337,15 +337,15 @@
   },
   "exec_signal_terminate": {
     "status": "internal",
-    "summary": "Signal the main simulation thread to exit immediately.",
-    "operation": "Sends SIGUSR1 to thread 0. Trick's signal handler exits the process without running normal shutdown jobs.",
+    "summary": "Signals the main thread to terminate the process immediately.",
+    "operation": "The function sends SIGUSR1 to thread 0. Trick's signal handler exits the process without running normal shutdown jobs.",
     "topic": "Run control",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L745-L750",
     "note": "Does nothing without an Executive and ignores signal delivery errors. Use exec_terminate for normal shutdown."
   },
   "exec_terminate": {
     "summary": "Request shutdown with a diagnostic and return code 0.",
-    "operation": "Pass the file name and message in that order. The function throws Trick::ExecutiveException with line number 0, even without an Executive.",
+    "operation": "Pass the filename and message in that order. The function throws a Trick::ExecutiveException with line number 0, even without an Executive.",
     "topic": "Run control",
     "returns": "Does not return normally. The Python binding does not translate the C++ exception into a Python exception.",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L759-L763",
@@ -353,7 +353,7 @@
   },
   "exec_terminate_with_return": {
     "summary": "Request shutdown with a chosen return code and source location.",
-    "operation": "Pass the return code, file name, line number and diagnostic message in that order. The function throws Trick::ExecutiveException carrying those details.",
+    "operation": "Pass the return code, filename, line number, and diagnostic message in that order. The function throws a Trick::ExecutiveException with those details.",
     "topic": "Run control",
     "returns": "Does not return normally. When init or loop catches the exception, it saves the code for shutdown.",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L774-L778",
@@ -386,7 +386,7 @@
   },
   "exec_get_exec_cpp": {
     "summary": "Access the simulation's global Executive.",
-    "operation": "Reads the global pointer directly without constructing an Executive or transferring ownership.",
+    "operation": "The function reads the global pointer without constructing an Executive or transferring ownership.",
     "topic": "Lifecycle",
     "returns": "A borrowed Executive pointer, or NULL if none is registered.",
     "source": "trick_source/sim_services/Executive/Executive_c_intf.cpp#L19-L21",

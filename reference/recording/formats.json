@@ -1,26 +1,26 @@
 {
   "DRAscii": {
     "summary": "Write human-readable samples as CSV or custom-delimited text.",
-    "operation": "Use this format for a spreadsheet or a quick inspection. Text formatting can round numbers. Choose short printf formats and a short delimiter before initialization: the row buffer reserves 25 bytes per column. Fields are not quoted or escaped, so keep the delimiter out of names, aliases and values. The writer opens in append mode, but the standard dispatcher clears log_* on initialization and restart. The default 1 GiB limit is checked between batches; set_max_file_size(0) removes it.",
-    "layout": "In the simulation output directory, log_<group>.csv uses a comma by default. A nonempty delimiter other than a comma selects log_<group>.txt; an empty delimiter keeps .csv but joins fields without a separator. Split the first line on the configured delimiter: sys.exec.out.time {s} comes first, then each name or alias in registration order with {units} when available. Read one newline-terminated row per sample in that order, allowing spaces around numbers. The separate log_<group>.header lists the format, then tab-separated log name, type, units and variable name.",
+    "operation": "Use this format to inspect samples in a text editor or spreadsheet. Text formatting can round numbers. The writer opens the file in append mode, but the default dispatcher deletes log_* entries at initialization and restart. The writer checks the default 1 GiB limit between batches. Call set_max_file_size(0) to remove the limit.",
+    "layout": "By default, the writer separates fields with a comma and writes log_<group>.csv in the simulation output directory. A nonempty delimiter other than a comma selects log_<group>.txt. An empty delimiter keeps the .csv extension but joins fields without a separator. Use the configured delimiter to split the headings and data rows. The first line starts with sys.exec.out.time {s}, followed by each name or alias in registration order with {units} when available. Read one newline-terminated row per sample in the same order. Allow for spaces around numbers. The separate log_<group>.header identifies the format on the first line. Each remaining line lists the log name, type, units, and variable name, separated by tabs.",
     "methods": {
-      "DRAscii": "Create a named group with comma-separated output and register it with the memory manager. Call add_data_record_group separately to schedule it. The no-argument constructor is C++ only.",
-      "~DRAscii": "Destroy the group. The shutdown job, not this destructor, drains pending samples.",
-      "format_specific_header": "Append ' is in ASCII' and a newline to the first line of the .header file. Return 0.",
-      "format_specific_init": "Select the extension, allocate a row buffer, open the text file and write the column headings. Return 0, or disable recording and return -1 if opening fails.",
-      "format_specific_write_data": "Format the sample at the given buffer offset, write the row and flush the stream. Return the row length in bytes including the newline.",
-      "format_specific_shutdown": "Close the text stream if initialized. Return 0.",
-      "set_ascii_float_format": "Set the printf format for float values. Return 0.",
-      "set_ascii_double_format": "Set the printf format for double values, including simulation time. Return 0.",
-      "set_delimiter": "Set the literal string between fields in headings and data rows. Return 0.",
-      "set_single_prec_only": "Set the precision flag and replace any custom double format with %20.8g when true or %20.16g when false. Return 0."
+      "DRAscii": "Creates a named group with comma-separated output and registers the group with the Memory Manager. Call add_data_record_group separately to request scheduling. Only C++ provides the no-argument constructor.",
+      "~DRAscii": "Destroys the group. The shutdown job, not the destructor, drains pending samples.",
+      "format_specific_header": "Appends ' is in ASCII' and a newline to the first line of the .header file. Returns 0.",
+      "format_specific_init": "Selects the extension, allocates a row buffer, opens the text file, and writes the column headings. Returns 0 unless the file fails to open. In that case, the writer disables recording and returns -1.",
+      "format_specific_write_data": "Formats the sample at the given buffer offset, writes the row, and flushes the stream. Returns the row length in bytes, including the newline.",
+      "format_specific_shutdown": "Closes the text stream if the group is initialized. Returns 0.",
+      "set_ascii_float_format": "Call before initialization. Sets the printf format for float values. Use one floating-point conversion and allow for the widest result in the row buffer. Returns 0 without validating the format or width.",
+      "set_ascii_double_format": "Call before initialization, after any call to set_single_prec_only. Sets the printf format for double values, including simulation time. Use one floating-point conversion and allow for the widest result in the row buffer. Returns 0 without validating the format or width.",
+      "set_delimiter": "Call before initialization so the filename extension and column headings match the data rows. Sets the literal separator between fields. Allow space for every separator in the row buffer. Returns 0 without checking the delimiter length.",
+      "set_single_prec_only": "Call before initialization. Sets the precision flag and replaces any custom double format with %20.8g when true or %20.16g when false. Returns 0."
     },
     "members": {
-      "ascii_float_format": "Printf format for floats, initially %20.8g.",
-      "ascii_double_format": "Printf format for doubles, initially %20.16g.",
+      "ascii_float_format": "The printf format for float values, initially %20.8g.",
+      "ascii_double_format": "The printf format for double values, initially %20.16g.",
       "delimiter": "Field separator for both headings and samples, initially a comma."
     },
-    "example": "group = trick.DRAscii(\"motion_csv\")\ngroup.thisown = 0\ngroup.set_cycle(0.125)\ngroup.add_variable(\"motion.position\")\ngroup.add_variable(\"motion.velocity\")\ntrick.add_data_record_group(group, trick.DR_Buffer)",
+    "example": "group = trick.DRAscii(\"motion_csv\")\ngroup.thisown = False\ngroup.set_cycle(0.125)\ngroup.add_variable(\"motion.position\")\ngroup.add_variable(\"motion.velocity\")\ntrick.add_data_record_group(group, trick.DR_Buffer)",
     "source": "trick_source/sim_services/DataRecord/DRAscii.cpp#L23-L177",
     "sources": {
       "Value formatting": "trick_source/sim_services/DataRecord/DRAscii.cpp#L179-L270",
@@ -33,17 +33,17 @@
   },
   "DRBinary": {
     "summary": "Store samples as fixed-width binary records in Trick's .trk format.",
-    "operation": "Use Trick Data Products or a reader that understands the embedded descriptors. This avoids decimal conversion and preserves native widths, so use the file's byte order and sizes rather than the reader's machine defaults. Bitfields are extracted before writing. The single_prec_only flag does not narrow stored doubles. The writer truncates an existing file and checks the default 1 GiB limit between batches; set_max_file_size(0) removes it.",
-    "layout": "Open log_<group>.trk in the simulation output directory. Read the 10 ASCII bytes Trick-10-L (little endian) or Trick-10-B (big endian). In that byte order, read a 4-byte int variable count, then that many descriptors: 4-byte name length, name or alias bytes, 4-byte units length, units bytes, 4-byte TRICK_TYPE code and 4-byte value size. Strings have no trailing NUL. The first descriptor is sys.exec.out.time (s, type 11, 8 bytes). Until EOF, read one value per descriptor in order, with no padding or row markers. The record length is the sum of the value sizes. The separate log_<group>.header is a text index, not part of the binary stream.",
+    "operation": "Use Trick Data Products or a reader that understands the embedded descriptors. The binary writer preserves native widths without decimal conversion. Use the byte order and sizes in the file rather than the defaults on the reader's machine. The writer extracts bitfields before writing. The single_prec_only flag does not narrow stored doubles. The writer truncates an existing file and checks the default 1 GiB limit between batches. Call set_max_file_size(0) to remove the limit.",
+    "layout": "Open log_<group>.trk in the simulation output directory. Read the 10 ASCII bytes Trick-10-L (little endian) or Trick-10-B (big endian). In that byte order, read the variable count as a 4-byte int, then read one descriptor per variable. Each descriptor contains a 4-byte name length, the name or alias bytes, a 4-byte units length, the units bytes, a 4-byte TRICK_TYPE code, and a 4-byte value size. Strings have no trailing NUL. The first descriptor identifies sys.exec.out.time (s, type 11, 8 bytes). For each record until the end of the file, read one value per descriptor in order, with no padding or row markers. The record length is the sum of the value sizes. The separate log_<group>.header is a text index, not part of the binary stream.",
     "methods": {
-      "DRBinary": "Create a named group. Set register_group to false for a subclass that handles its own memory-manager registration. Scheduling still requires add_data_record_group. The no-argument constructor is C++ only.",
-      "~DRBinary": "Destroy the group. The shutdown job drains pending samples and closes the file descriptor.",
-      "format_specific_header": "Append the host byte order to the first line of the .header file. Return 0.",
-      "format_specific_init": "Allocate a row buffer, create or truncate the .trk file and write its binary header. Return 0, or disable recording and return -1 if creation fails.",
-      "format_specific_write_data": "Pack the sample at the given buffer offset and issue one write. Return the number of bytes written or -1 on error.",
-      "format_specific_shutdown": "Close the file descriptor if initialized. Return 0."
+      "DRBinary": "Creates a named group. Set register_group to false if a subclass registers itself with the Memory Manager. Call add_data_record_group separately to request scheduling. Only C++ provides the no-argument constructor.",
+      "~DRBinary": "Destroys the group. The shutdown job drains pending samples and closes the file descriptor.",
+      "format_specific_header": "Appends the host byte order to the first line of the .header file. Returns 0.",
+      "format_specific_init": "Allocates a row buffer, creates or truncates the .trk file, and writes its binary header. Returns 0 unless file creation fails. In that case, the writer disables recording and returns -1.",
+      "format_specific_write_data": "Packs the sample at the given buffer offset and issues one write. Returns the number of bytes written or -1 on error.",
+      "format_specific_shutdown": "Closes the file descriptor if the group is initialized. Returns 0."
     },
-    "example": "group = trick.DRBinary(\"motion_trk\")\ngroup.thisown = 0\ngroup.set_cycle(0.125)\ngroup.add_variable(\"motion.position\")\ngroup.add_variable(\"motion.velocity\")\ntrick.add_data_record_group(group, trick.DR_Buffer)",
+    "example": "group = trick.DRBinary(\"motion_trk\")\ngroup.thisown = False\ngroup.set_cycle(0.125)\ngroup.add_variable(\"motion.position\")\ngroup.add_variable(\"motion.velocity\")\ntrick.add_data_record_group(group, trick.DR_Buffer)",
     "source": "trick_source/sim_services/DataRecord/DRBinary.cpp#L27-L198",
     "sources": {
       "Type codes": "include/trick/parameter_types.h#L33-L60",
@@ -54,18 +54,18 @@
   },
   "DRHDF5": {
     "summary": "Write a separate HDF5 time series for each recorded variable.",
-    "operation": "Use HDF5 to read selected variables without decoding whole rows. Trick must be built with HDF5 support; check for trick.DRHDF5 before constructing a Python group. Use unique dataset names or aliases and avoid slashes and the reserved name header. The writer replaces an existing file and appends buffered samples by variable. Unlike ASCII and binary, it does not enforce set_max_file_size. Use the dataset's actual type: single_prec_only does not convert stored doubles.",
-    "layout": "Open log_<group>.h5 in the simulation output directory with h5py or another HDF5 reader. Each variable name or alias identifies a one-dimensional dataset at the root. Match index i in each dataset to index i in /sys.exec.out.time (seconds). The /header group holds fixed-width 256-byte strings: one byte_order entry and parallel param_names, param_types, param_units and file_names tables, one entry per variable. file_names contains log_<group> without the extension. The separate log_<group>.header is a text index.",
+    "operation": "Use HDF5 to read selected variables without decoding whole rows. In Python, check for trick.DRHDF5 before creating a group. Trick provides the class only in builds with HDF5 support. Use unique dataset names or aliases. Avoid slashes and the reserved name header. The HDF5 writer replaces an existing file and appends buffered samples by variable. Unlike the ASCII and binary writers, the HDF5 writer ignores set_max_file_size. Read each dataset using its actual type. The single_prec_only flag does not convert stored doubles.",
+    "layout": "Open log_<group>.h5 in the simulation output directory with h5py or another HDF5 reader. Each variable name or alias identifies a one-dimensional dataset at the root. Match index i in each dataset to index i in /sys.exec.out.time (seconds). The /header group stores 256-byte strings. It contains one byte_order entry and four parallel tables: param_names, param_types, param_units, and file_names. Each table has one entry per variable. The file_names entries contain log_<group> without the extension. The separate log_<group>.header is a text index.",
     "methods": {
-      "DRHDF5": "Create a named group and register it with the memory manager. Call add_data_record_group separately to schedule it. The no-argument constructor is C++ only.",
-      "~DRHDF5": "Destroy the group. The shutdown job drains pending samples and releases HDF5 resources.",
-      "format_specific_header": "Append ' byte_order is HDF5' and a newline to the first line of the .header file. Return 0.",
-      "format_specific_init": "Create the .h5 file, metadata and per-variable packet tables. Return -1 for file creation or file/header handle failure, otherwise 0. A failed variable table is reported and skipped.",
+      "DRHDF5": "Creates a named group and registers the group with the Memory Manager. Call add_data_record_group separately to request scheduling. Only C++ provides the no-argument constructor.",
+      "~DRHDF5": "Destroys the group. The shutdown job drains pending samples and releases HDF5 resources.",
+      "format_specific_header": "Appends ' byte_order is HDF5' and a newline to the first line of the .header file. Returns 0.",
+      "format_specific_init": "Creates the .h5 file, metadata, and a packet table for each variable. Returns -1 if file creation fails or if the file or header group has an invalid handle. Otherwise, returns 0. If the writer cannot create a variable's table, the writer reports the error and skips that table.",
       "write_data": "For an enabled, initialized group, write_data(True) appends pending samples in any buffering mode. The default call, write_data(), writes only in DR_No_Buffer mode. Both return 0 even when nothing is written.",
-      "format_specific_write_data": "Append one sample at the given buffer offset to each variable's packet table. Return 0. Normal batch writes use write_data instead.",
-      "format_specific_shutdown": "If initialized, release the name and handle arrays and close the packet tables, root group and file. Return 0."
+      "format_specific_write_data": "Appends the sample at the given buffer offset to each variable's packet table. Returns 0. The writer normally uses write_data for batch writes instead.",
+      "format_specific_shutdown": "If the group is initialized, the writer releases the name and handle arrays and closes the packet tables, root group, and file. Returns 0."
     },
-    "example": "if hasattr(trick, \"DRHDF5\"):\n    group = trick.DRHDF5(\"motion_h5\")\n    group.thisown = 0\n    group.set_cycle(0.125)\n    group.add_variable(\"motion.position\")\n    group.add_variable(\"motion.velocity\")\n    trick.add_data_record_group(group, trick.DR_Buffer)\nelse:\n    print(\"Skipping motion_h5: Trick was built without HDF5 support.\")",
+    "example": "if hasattr(trick, \"DRHDF5\"):\n    group = trick.DRHDF5(\"motion_h5\")\n    group.thisown = False\n    group.set_cycle(0.125)\n    group.add_variable(\"motion.position\")\n    group.add_variable(\"motion.velocity\")\n    trick.add_data_record_group(group, trick.DR_Buffer)\nelse:\n    print(\"Skipping motion_h5: Trick was built without HDF5 support.\")",
     "source": "trick_source/sim_services/DataRecord/DRHDF5.cpp#L21-L248",
     "sources": {
       "Batch writes and shutdown": "trick_source/sim_services/DataRecord/DRHDF5.cpp#L362-L496",

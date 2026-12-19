@@ -7,6 +7,14 @@
   <a href="#checkpoint/1">All operations</a>
 </div>
 <h2>Save and resume <small>two separate runs</small></h2>
+<p>Use the same simulation executable for both runs. Set the
+<a href="#integration-loop">motion loop</a> interval to 0.125 s.
+Before the second run, create an empty, writable <code>RUN_resumed</code> directory.</p>
+<p class="notice">On restart, the default
+<a href="#recording-dispatcher-remove_files">recording dispatcher</a> deletes
+<code>log_*</code> in the active output directory. Redirect output to
+<code>RUN_resumed</code> to preserve the first run’s logs. Trick also writes
+subsequent checkpoints in the new directory.</p>
 <dl class="syntax">
   <dt>First run</dt><dd><pre data-language="Python" data-example># RUN_initial/input.py
 motion_loop.getIntegrator(<wbr>trick.Runge_Kutta_4, 2)
@@ -17,17 +25,13 @@ trick.load_checkpoint(<wbr>"RUN_initial/chkpnt_0.125000", "RUN_resumed")
 trick.load_checkpoint_job()
 trick.stop(0.25)</pre></dd>
 </dl>
-<p>Use the same simulation executable and the <a href="#integration-loop">motion loop</a>
-with a 0.125 s interval. Create an empty <code>RUN_resumed</code> directory first.
-The numeric argument is an <strong>absolute simulation time</strong>, not a delay.
-The first run keeps going after the save.</p>
-<p><a href="#checkpoint-load_checkpoint">load_checkpoint</a> queues the path.
-<a href="#checkpoint-load_checkpoint_job">load_checkpoint_job()</a> processes it during
-input, so Trick skips normal initialization. Without that second call, the default
-system checks for a pending load at frame end or in freeze.</p>
-<p class="notice">Use a separate output directory to keep the first run’s logs.
-On restart the <a href="#recording-dispatcher-remove_files">recording dispatcher clears log_*</a>
-in the active output directory. The redirect also affects subsequent checkpoint writes.</p>
+<p>The first run saves a checkpoint at 0.125 s and continues to 0.25 s.
+The numeric argument to <a href="#checkpoint-checkpoint"><code>trick.checkpoint</code></a>
+specifies an <strong>absolute simulation time</strong>, not a delay.</p>
+<p>In the second run, <a href="#checkpoint-load_checkpoint"><code>trick.load_checkpoint</code></a>
+queues the request. <a href="#checkpoint-load_checkpoint_job"><code>trick.load_checkpoint_job()</code></a>
+loads the checkpoint during input processing, so the Executive skips normal initialization.
+Without the second call, Trick checks for a pending request at the end of a frame or during freeze.</p>
 <p>The second run resumes at 0.125 s and takes one more step to reach 0.25 s.
 If you set up the <a href="#recording">0.125 s recording group</a> in the first run,
 the new log contains the final sample once, without repeating the 0.125 s row.</p>
@@ -35,14 +39,14 @@ the new log contains the final sample once, without repeating the 0.125 s row.</
 <p>For the <a href="#integration">constant-acceleration example</a>, expect
 the same final values with or without a restart.</p>
 <table>
-  <thead><tr><th>State</th><th class="numeric">Time (s)</th><th class="numeric">Position</th><th class="numeric">Velocity</th><th class="numeric">Passes</th></tr></thead>
+  <thead><tr><th>State</th><th class="numeric">Time (s)</th><th class="numeric">Position (m)</th><th class="numeric">Velocity (m/s)</th><th class="numeric">Passes</th></tr></thead>
   <tbody>
     {% for label, cycle in [('Restored', 1), ('Resumed', 2), ('Uninterrupted', 2)] %}
     <tr><td>{{ label }}</td>{% for value in motion_samples[cycle] %}<td class="numeric">{{ value }}</td>{% endfor %}<td class="numeric">{{ 4 * cycle }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
-<h2>When to save <small>input.py</small></h2>
+<h2>When to save <small><code>input.py</code></small></h2>
 <table>
   <thead><tr><th>When</th><th>Call</th><th>File in the output directory</th></tr></thead>
   <tbody>
@@ -55,16 +59,26 @@ the same final values with or without a restart.</p>
     <a href="#checkpoint-set_safestore_enabled"><code>trick.checkpoint_safestore(True)</code></a></td><td><code>chkpnt_safestore</code> (replaced)</td></tr>
   </tbody>
 </table>
-<p>Configure recurring writes at startup. Choose a positive whole multiple of the
-<a href="#exec_set_software_frame">software frame</a>. Set the interval first;
-<code>checkpoint_safestore</code> is the switch, not the interval.</p>
+<p class="notice">On the first call to
+<a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period</code></a>,
+an interval that spans a fractional number of software frames can cause integer overflow.
+Choose a positive whole number of frames after conversion to tics.</p>
+<p>At startup, set the <a href="#exec_set_software_frame">software frame</a>,
+set the safestore period, and then enable recurring writes:</p>
+<pre data-language="Python" data-example>trick.exec_set_software_frame(0.25)
+trick.checkpoint_safestore_period(2.0)
+trick.checkpoint_safestore(True)</pre>
+<p>The 2 s period spans eight frames. Trick schedules the first write at 2 s
+of simulation time, even if the run starts at 1 s. For a nonzero start, choose
+a period that places the first write in the future.</p>
 <h2>Save selected objects</h2>
 <pre data-language="Python" data-example>trick.checkpoint_objects("motion_only", "motion")
 if not trick.TMM_get_checkpoint_write_state():
     raise RuntimeError("Checkpoint write failed")</pre>
-<p>Use comma-separated registered names without spaces. Trick includes their dependencies.
-A selection can omit the Executive and job state needed for restart. By default,
-even this file contains <code>clear_all_vars();</code>. For a targeted update, use
+<p>Separate the names of registered objects with commas and no spaces.
+Trick includes the objects’ dependencies. A selection can omit the Executive
+and job state that Trick needs for a restart. By default, even a
+selective checkpoint contains <code>clear_all_vars();</code>. For a targeted update, use
 <a href="#checkpoint-file">assignments without a global clear</a> instead.</p>
 <p>After an immediate write, <a href="#memory-get_checkpoint_write_state">check the write result</a>
-even if the call returned zero. For a scheduled write, wait until the job has actually run.</p>
+even if the call returned zero. For a scheduled write, wait until the job runs.</p>

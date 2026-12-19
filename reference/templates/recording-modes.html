@@ -1,8 +1,8 @@
-<p><a href="#recording-set_cycle">set_cycle</a> sets a period in simulation seconds.
-<a href="#recording-add_cycle">add_cycle</a> adds another period for the same columns.
+<p><a href="#recording-set_cycle"><code>set_cycle</code></a> sets a period in simulation seconds.
+<a href="#recording-add_cycle"><code>add_cycle</code></a> adds another period for the same columns.
 Choose positive whole numbers of time tics. With periods of 0.02 and 0.03 s the job
 runs at 0, 0.02, 0.03, 0.04, 0.06 s, …, not twice at 0.06 s.</p>
-<p><a href="#recording-set_freq">set_freq</a> filters those sampling calls.
+<p><a href="#recording-set_freq"><code>set_freq</code></a> selects which samples to record.
 <a href="#recording-set_buffer_type">Buffering</a> controls when retained rows reach disk.
 Use <code>trick.</code> before constants in Python and <code>Trick::</code> in C++.</p>
 {% with enum = 'DR_Freq' %}{% include "recording-constants.html" %}{% endwith %}
@@ -16,12 +16,12 @@ group.add_variable("motion.velocity", "v")
 group.add_change_variable("motion.velocity")
 trick.add_data_record_group(group, trick.DR_Ring_Buffer)</pre>
 <p><a href="#recording-add_change_variable">Watching a variable</a> does not add a column.
-Add the variable separately to include its value. A change that reverses between
-sampling calls is not detected.</p>
+Call <code>add_variable</code> separately to record the value. Trick misses changes
+that reverse between sampling calls.</p>
 <p>Here the group checks twice per <a href="#recording">integration cycle</a>.
 Velocity is unchanged at 0.0625 and 0.1875 s, so those checks produce no rows.</p>
 <table>
-  <thead><tr><th class="numeric">Time (s)</th><th>Row</th><th class="numeric">x</th><th class="numeric">v</th></tr></thead>
+  <thead><tr><th class="numeric">Time (s)</th><th>Row</th><th class="numeric"><code>x</code> (m)</th><th class="numeric"><code>v</code> (m/s)</th></tr></thead>
   <tbody>
     {% for t, x, v in motion_steps %}
     <tr><td class="numeric">{{ t }}</td><td>{{ loop.cycle('Previous', 'Current') }}</td><td class="numeric">{{ x }}</td><td class="numeric">{{ v }}</td></tr>
@@ -30,6 +30,8 @@ Velocity is unchanged at 0.0625 and 0.1875 s, so those checks produce no rows.</
 </table>
 {% with enum = 'DR_Buffering' %}{% include "recording-constants.html" %}{% endwith %}
 <p>Size the buffer in <a href="#recording-set_max_buffer_size">rows</a>, not bytes.
-Each step pair consumes two slots. Calling <a href="#recording-dispatcher-record_now_group">dr_record_now_group</a>
-requests a sample; it does not flush the file. Use <a href="#recording-write_data">write_data(True)</a>
-to drain pending rows of an enabled, initialized group.</p>
+Each step pair uses two slots.
+<a href="#recording-dispatcher-record_now_group"><code>dr_record_now_group</code></a>
+requests a sample without forcing a file flush. Use
+<a href="#recording-write_data"><code>write_data(True)</code></a> to write pending
+rows from an enabled, initialized group.</p>

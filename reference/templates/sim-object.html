@@ -1,5 +1,5 @@
 <p>In <code>S_define</code>, derive a class from <code>Trick::SimObject</code>,
-declare jobs in its constructor and create an instance. Trick supplies the dispatch methods.</p>
+declare jobs in its constructor, and create an instance. Trick supplies the dispatch methods.</p>
 <h2>Example <small>S_define · adapted from SIM_ball_L3</small></h2>
 <pre data-language="S_define">/*
 PURPOSE: (Initialize a ball from its input state.)
@@ -26,7 +26,7 @@ BallSimObject ball1;</pre>
 on the include path. The header declares <code>BSTATE</code> and the
 <code>%{ ... %}</code> block declares the C function. Keep <code>PURPOSE:</code>
 in the comment so Trick recognizes the library dependency and compiles the function.</p>
-<p>The last line creates <code>ball1</code>. In <a href="#input-names">input.py</a>,
+<p>The last line creates <code>ball1</code>. In <a href="#input-names"><code>input.py</code></a>,
 set <code>ball1.state.input.speed = 7.0</code>. With zero elevation, the initialization
 job sets <code>ball1.state.output.velocity[0]</code> to 7 m/s.</p>
 <h2>Selected members</h2>

@@ -1,7 +1,7 @@
 {
   "get_group_name": {
     "summary": "Get the name used to look up this recording group.",
-    "operation": "Use this name with group commands. It does not include the output directory, log_ prefix or file extension.",
+    "operation": "Use the group name with group commands. The name excludes the output directory, log_ prefix, and filename extension.",
     "returns": "The group name, by const reference in C++.",
     "example": "name = group.get_group_name()",
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L185-L187",
@@ -9,8 +9,8 @@
   },
   "add_variable": {
     "summary": "Append a column to the log.",
-    "operation": "Before initialization, name a scalar or an indexed element. The optional second argument renames the log column only; it does not convert units. For a field in metres, an alias of 'ft' still records metres. Initialization warns and drops unknown names, whole arrays, bare containers, strings and structures. The native REF2 overload skips name and type checks. On success the group keeps and later frees the reference, not the model data.",
-    "returns": "0 when queued, not confirmation that the name resolves. The REF2 overload returns -1 for a null reference or missing attributes.",
+    "operation": "Before initialization, name a scalar or an indexed element. The optional second argument renames the column without converting units. If you give a field in meters the alias 'ft', Trick still records meters. At initialization, Trick drops invalid columns with a warning. These include unknown names, whole arrays, bare containers, strings, and structures. The native REF2 overload skips name and type checks. On success, the group keeps and later frees the reference, not the model data.",
+    "returns": "0 when the group queues the column. A return value of 0 does not confirm that Trick can resolve the name. The REF2 overload returns -1 for a null reference or missing attributes.",
     "example": "group.add_variable('ball.obj.state.output.position[0]', 'x')",
     "related": ["remove_variable", "remove_all_variables", "add_change_variable", "init"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L271-L343",
@@ -29,7 +29,7 @@
   },
   "remove_all_variables": {
     "summary": "Clear all output columns except simulation time and remove all change triggers.",
-    "operation": "Use before initialization to rebuild the group. Trick frees the removed buffers and references but keeps the sampling policy. If recording on changes, add new watch variables too.",
+    "operation": "Call before initialization to rebuild the group. Trick frees the removed buffers and references but keeps the sampling policy. If you record on changes, add new watches too.",
     "example": "group.remove_all_variables()\ngroup.add_variable('ball.obj.state.output.velocity[0]')",
     "related": ["remove_variable", "add_variable", "add_change_variable"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L310-L325",
@@ -37,7 +37,7 @@
   },
   "set_job_class": {
     "summary": "Choose the job class in which Trick samples the group.",
-    "operation": "Set this before adding the group to the executive. The default is data_record. Only the sampling job changes class; the end-of-frame write job does not move.",
+    "operation": "Set the class before adding the group to the Executive. The default is data_record. Only the sampling job changes class. The write job still runs at the end of the frame.",
     "returns": "Always 0. The setter does not validate the class name.",
     "example": "group.set_job_class('scheduled')",
     "related": ["set_phase", "set_thread", "set_cycle"],
@@ -46,7 +46,7 @@
   },
   "set_phase": {
     "summary": "Order sampling relative to other jobs in the same class.",
-    "operation": "Set the phase before adding the group to the executive. The default is 60000. Choose a higher phase than the jobs that update the values you want to sample.",
+    "operation": "Set the phase before adding the group to the Executive. The default is 60000. Choose a higher phase than the jobs that update the values you want to sample.",
     "returns": "Always 0.",
     "example": "group.set_phase(61000)",
     "related": ["set_job_class", "set_thread"],
@@ -54,8 +54,8 @@
     "topic": "Group setup"
   },
   "set_thread": {
-    "summary": "Assign all of the group's jobs to an executive thread.",
-    "operation": "Call before adding the group to the executive. This sets every job's thread, not the separate background writer. Ensure model updates are complete before sampling; Trick does not lock the model values.",
+    "summary": "Assign all of the group's jobs to an Executive thread.",
+    "operation": "Call before adding the group to the Executive. The setter moves all of the group's jobs to the specified thread. The background writer runs separately. Schedule sampling after the model finishes updating the values because Trick does not lock them.",
     "returns": "Always 0. The setter does not check that the thread exists.",
     "example": "group.set_thread(0)",
     "related": ["set_job_class", "set_phase", "set_buffer_type"],
@@ -64,7 +64,7 @@
   },
   "set_cycle": {
     "summary": "Replace the primary sampling period, initially 0.1 seconds.",
-    "operation": "Set the period before initialization. This updates the first rate and the sampling job, not the group's cycle field or any added rates. Use whole time tics: a period that rounds to zero tics can cause division by zero in the setter.",
+    "operation": "Set the period before initialization. The setter updates the first rate and the sampling job but leaves the group's cycle field and any additional rates unchanged. Use a positive whole number of time tics. A period that rounds to zero tics can cause division by zero in the setter.",
     "returns": "0 without validating the period. Normal initialization checks whether the schedule is achievable.",
     "example": "group.set_cycle(0.01)",
     "related": ["add_cycle", "set_freq", "init"],
@@ -73,7 +73,7 @@
   },
   "add_cycle": {
     "summary": "Add another sampling period for the same columns.",
-    "operation": "Add periods before initialization. Trick samples whenever any period is due, once at coincident times. The primary period stays at 0.1 seconds unless changed with set_cycle. Never pass a period that rounds to zero tics.",
+    "operation": "Add periods before initialization. Trick samples whenever a period is due. If several periods coincide, Trick samples only once. The primary period stays at 0.1 seconds unless you change the period with set_cycle. Never pass a period that rounds to zero tics.",
     "returns": "0 without validating the period.",
     "example": "group.set_cycle(0.02)\ngroup.add_cycle(0.03)",
     "related": ["set_cycle", "data_record"],
@@ -82,7 +82,7 @@
   },
   "set_freq": {
     "summary": "Choose which sampling passes produce records.",
-    "operation": "DR_Always records every pass by default. Both change modes record the first enabled pass, then only when a watched value changes. Without watches there are no further records. DR_Changes records current values. DR_Changes_Step records the previous and current values at the same time, starting with zeros for the previous values.",
+    "operation": "DR_Always records every pass by default. Both change modes record the first enabled pass and then record only when a watched value changes. Without watches, the group records no further samples. DR_Changes records current values. DR_Changes_Step records the previous and current values at the same time, starting with zeros for the previous values.",
     "returns": "Always 0.",
     "example": "group.set_freq(trick.DR_Changes)\ngroup.add_change_variable('ball.obj.state.output.velocity[0]')",
     "related": ["add_change_variable", "set_cycle", "data_record"],
@@ -91,7 +91,7 @@
   },
   "add_change_variable": {
     "summary": "Watch a variable for changes that trigger recording.",
-    "operation": "Trick resolves the name and copies its current value immediately. In either change mode, it compares each watch byte by byte at sampling time. Any difference triggers the whole group. Changes that reverse between passes are missed. Use add_variable separately to log the watched value.",
+    "operation": "Trick resolves the name and copies the variable's current value immediately. In either change mode, Trick compares each watched value byte by byte at sampling time. Any difference triggers a sample of the whole group. Trick misses changes that reverse between passes. Call add_variable separately to log the watched value.",
     "returns": "0 on success, or -1 with a warning if the reference or its attributes cannot be found.",
     "example": "group.set_freq(trick.DR_Changes)\nif group.add_change_variable('ball.obj.state.output.velocity[0]') != 0:\n    raise ValueError('Missing recording trigger')",
     "related": ["set_freq", "add_variable", "remove_variable"],
@@ -100,7 +100,7 @@
   },
   "enable": {
     "summary": "Allow the group to sample and write again.",
-    "operation": "Groups start enabled. Enabling does not take a sample, reset the change history or restart the schedule. The next pass still applies the current frequency rule.",
+    "operation": "Groups start enabled. Calling enable does not take a sample, reset the change history, or restart the schedule. The group applies the current frequency rule on the next pass.",
     "returns": "Always 0.",
     "example": "group.enable()",
     "related": ["disable", "set_freq", "data_record"],
@@ -118,7 +118,7 @@
   },
   "data_record": {
     "summary": "Sample the group at the supplied simulation time and update its schedule.",
-    "operation": "Use only after initialization. This samples current memory, not historical values at the supplied time. It honors enable and change settings, may force a write to make room outside ring mode, and advances all due periods past the supplied time even if it records nothing.",
+    "operation": "Call only after initialization. The group reads current values from memory, not historical values at the supplied time. The group honors the enable and change settings and may force a write to make room outside ring mode. Even if the group records nothing, data_record advances all due periods past the supplied time.",
     "returns": "Always 0, including when the sample is skipped.",
     "example": "group.data_record(trick.exec_get_sim_time())",
     "related": ["set_cycle", "add_cycle", "set_freq", "write_data"],
@@ -127,8 +127,8 @@
   },
   "set_max_buffer_size": {
     "summary": "Set the number of records held in memory per variable.",
-    "operation": "Set before initialization, which allocates the buffers. The default is 100000 rows. Later calls change the indexing limit without resizing storage. Allow two rows per step sample. A full ring overwrites its oldest rows.",
-    "returns": "Always 0. Zero and negative sizes are not rejected and are unsafe.",
+    "operation": "Set a positive capacity before Trick allocates the buffers at initialization. The default is 100,000 rows. Later calls change the indexing limit without resizing storage. Allow two rows per step sample. A full ring buffer overwrites the oldest rows.",
+    "returns": "Always 0. The setter accepts zero and negative sizes, but neither is safe.",
     "example": "group.set_max_buffer_size(20000)",
     "related": ["set_buffer_type", "set_freq", "init"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L211-L214",
@@ -136,7 +136,7 @@
   },
   "set_buffer_type": {
     "summary": "Choose when buffered rows go to disk.",
-    "operation": "DR_Buffer (also DR_Thread_Buffer) uses the background writer by default. DR_No_Buffer writes at the end of the frame, not at each sample. Both can write early when nearly full. DR_Ring_Buffer keeps the latest rows until shutdown or a forced write. An explicit mode passed when adding the group overrides this setting.",
+    "operation": "DR_Buffer (also DR_Thread_Buffer) uses the background writer by default. In DR_No_Buffer mode, the group writes at the end of the frame, not at each sample. In either mode, the group can write early when the buffer is nearly full. DR_Ring_Buffer keeps the latest rows until shutdown or a forced write. If you specify a mode when registering the group, that mode overrides the earlier setting.",
     "returns": "Always 0. The setter does not check the mode.",
     "example": "group.set_buffer_type(trick.DR_Ring_Buffer)",
     "related": ["set_max_buffer_size", "write_data", "shutdown"],
@@ -145,7 +145,7 @@
   },
   "set_max_file_size": {
     "summary": "Limit ASCII or binary output by bytes written.",
-    "operation": "The default is 1 GiB. Set zero for unlimited output. Trick counts the data file's own header and checks before each batch, not each row. A batch can exceed the limit; subsequent writes stop once the count is above it. Sampling continues. HDF5 does not use this limit.",
+    "operation": "The default is 1 GiB. Pass 0 to set the limit to UINT64_MAX. Trick counts the data file's own header and checks the byte count before each batch, not each row. A batch can exceed the limit. The writer skips subsequent batches while the count exceeds the limit, but sampling continues. HDF5 ignores the limit.",
     "returns": "Always 0.",
     "example": "group.set_max_file_size(64 * 1024 * 1024)",
     "related": ["write_data", "set_max_buffer_size"],
@@ -154,7 +154,7 @@
   },
   "set_single_prec_only": {
     "summary": "Request shorter ASCII output for doubles.",
-    "operation": "Set before initialization. True labels doubles as float in the .header file and resets ASCII double formatting to eight significant digits; false resets it to sixteen. This includes simulation time. The binary and HDF5 writers do not convert the stored doubles to floats.",
+    "operation": "Set the flag before initialization. If you pass True, Trick labels double values as float in the .header file. The ASCII writer resets the format for doubles, including simulation time, to 8 significant digits for True or 16 for False. Both settings replace any custom double format. The binary and HDF5 writers store doubles at full precision.",
     "returns": "Always 0.",
     "example": "group.set_single_prec_only(True)",
     "related": ["type_string", "write_header"],
@@ -163,7 +163,7 @@
   },
   "write_data": {
     "summary": "Write pending rows that still fit in the buffer.",
-    "operation": "The end-of-frame call writes only in DR_No_Buffer mode. Pass True to write in any mode, including ring mode. The group must still be enabled and initialized, and the ASCII or binary byte limit still applies. This does not take a new sample.",
+    "operation": "The end-of-frame call writes only in DR_No_Buffer mode. Pass True to write in any mode, including ring mode. The group must be enabled and initialized. The byte limit still applies to ASCII and binary output. Calling write_data does not take a new sample.",
     "returns": "Always 0, even if nothing was written. The base writer advances past a row even on a short or failed write.",
     "example": "group.write_data(True)",
     "related": ["data_record", "set_buffer_type", "set_max_file_size", "shutdown"],
@@ -172,7 +172,7 @@
   },
   "write_header": {
     "summary": "Write the separate .header file for data products.",
-    "operation": "After resolving columns, initialization replaces the header in the output directory. The first line identifies the format or byte order. Each remaining line lists a column's type, units and output name, starting with simulation time.",
+    "operation": "After resolving the columns at initialization, Trick replaces the header in the output directory. The first line identifies the format or byte order. Each remaining line lists the log name and a column's type, units, and output name. The first column is simulation time.",
     "returns": "-1 if the file cannot be opened, otherwise 0. Later stream errors are not checked.",
     "related": ["init", "format_specific_header", "type_string"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L665-L710",
@@ -181,7 +181,7 @@
   },
   "checkpoint": {
     "summary": "Prepare the group's variable lists for a checkpoint.",
-    "operation": "The checkpoint job copies recorded names and aliases, excluding automatic simulation time, and the change list into memory manager allocations. It neither saves buffered samples nor writes a checkpoint file itself.",
+    "operation": "The checkpoint job copies the recorded names, aliases, and watch list into storage that the Memory Manager allocates. The job skips the automatic time column. It neither saves buffered samples nor writes a checkpoint file.",
     "returns": "Always 0.",
     "related": ["clear_checkpoint_vars", "restart"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L546-L585",
@@ -190,7 +190,7 @@
   },
   "clear_checkpoint_vars": {
     "summary": "Release temporary checkpoint names and aliases.",
-    "operation": "After checkpoint output or reconstruction on restart, Trick frees the copied strings and arrays, clears their pointers and resets both counts. The live recording and watch lists are unchanged.",
+    "operation": "After writing a checkpoint or rebuilding the group on restart, Trick frees the copied strings and arrays, clears their pointers, and resets both counts. The live recording and watch lists remain unchanged.",
     "related": ["checkpoint", "restart"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L587-L623",
     "topic": "Checkpoint and restart",
@@ -198,7 +198,7 @@
   },
   "restart": {
     "summary": "Rebuild the group from restored variable names.",
-    "operation": "Trick discards the old buffers, recreates time, columns, aliases and watches, and releases the checkpoint lists. It restores the sampling job class and calls init(True) to reopen output without recalculating the initial schedule. Missing variables are warned about and skipped.",
+    "operation": "Trick discards the old buffers and rebuilds the time column, data columns, aliases, and watches. Trick then releases the checkpoint lists, restores the class of the sampling job, and calls init(True) to reopen output without recalculating the initial schedule. Trick warns about missing variables and skips them.",
     "returns": "Always 0, even if a watch lookup or output initialization fails.",
     "related": ["checkpoint", "clear_checkpoint_vars", "init"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L625-L663",
@@ -208,7 +208,7 @@
   "DataRecordGroup": {
     "meanings": {"in_name": "Unique group name used for lookup and the log filename."},
     "summary": "Set up the jobs and time column shared by concrete recording groups.",
-    "operation": "The base class is abstract. Create a concrete group such as DRAscii or DRBinary, configure it, then add it to the executive. The first column is sys.exec.out.time in seconds. Keep Python from deleting a registered group while Trick still uses it.",
+    "operation": "The base class is abstract. Create a concrete group such as DRAscii or DRBinary, configure the group, and add it to the Executive. The first column is sys.exec.out.time in seconds. In Python, set group.thisown = False to prevent Python from deleting a group that Trick still uses.",
     "example": "group = trick.DRAscii('Ball')\ngroup.add_variable('ball.obj.state.output.position[0]')\nif trick.add_data_record_group(group) != 0:\n    raise RuntimeError('Could not add recording group')\ngroup.thisown = False",
     "related": ["get_group_name", "add_variable", "set_cycle", "~DataRecordGroup"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L77-L124",
@@ -217,32 +217,32 @@
   },
   "~DataRecordGroup": {
     "summary": "Release the units string for the automatic time column.",
-    "operation": "The base destructor does not drain rows, close the log or remove scheduled jobs. Use the dispatcher to remove a live group so it runs shutdown before destruction.",
+    "operation": "The base destructor does not drain rows, close the log, or remove scheduled jobs. Use the dispatcher to remove a live group. The dispatcher calls shutdown before you destroy the group.",
     "related": ["DataRecordGroup", "shutdown"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L126-L128",
     "topic": "Framework services",
     "status": "internal"
   },
   "register_group_with_mm": {
-    "summary": "Register the concrete group with Trick's memory manager.",
-    "operation": "If the simulation object name is new, Trick registers the supplied address and marks it as local storage allocated with C++ new. An existing name is left alone. This does not schedule the group's jobs.",
+    "summary": "Register the concrete group with Trick's Memory Manager.",
+    "operation": "If the simulation object has a new name, Trick registers the supplied address and marks the storage as local and allocated with C++ new. Trick leaves existing registrations unchanged. Registration with the Memory Manager does not schedule the group's jobs.",
     "related": ["DataRecordGroup", "checkpoint"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L174-L183",
     "topic": "Framework services",
     "status": "internal"
   },
   "init": {
-    "summary": "Resolve columns, allocate buffers and open the log.",
-    "operation": "Trick resets the row and byte counters, skips unresolved or unsupported named columns with warnings, writes the separate header and opens the data file. Except on restart, it checks the periods against the time tic and schedules the first pass at the current tic.",
-    "returns": "Always 0. A format setup failure or invalid period can leave inited false. A separate header open failure is ignored.",
+    "summary": "Resolve columns, allocate buffers, and open the log.",
+    "operation": "Trick resets the row and byte counters, warns about unresolved or unsupported named columns, and skips those columns. Trick then writes the separate header and opens the data file. Except on restart, Trick checks the periods against the time tic and schedules the first pass at the current tic.",
+    "returns": "Always 0. If format setup fails or a period is invalid, inited can remain false. Trick ignores errors opening the separate header file.",
     "related": ["add_variable", "set_cycle", "format_specific_init", "restart"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L408-L521",
     "topic": "Framework services",
     "status": "internal"
   },
   "shutdown": {
-    "summary": "Attempt a final write, close output and release the group's buffers.",
-    "operation": "Trick enables the group even if paused, requests a write in any buffering mode, then calls the format's close routine. It frees the recorded and watched references, including the time column, and the writer buffer. This does not unschedule jobs.",
+    "summary": "Attempt a final write, close output, and release the group's buffers.",
+    "operation": "Trick enables the group even if paused, requests a write in any buffering mode, and calls the format's close routine. Trick frees the writer buffer and the references to recorded and watched variables, including the time column. Calling shutdown does not remove jobs from the schedule.",
     "returns": "Always 0, not confirmation that all rows reached disk.",
     "related": ["disable", "write_data", "format_specific_shutdown"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L941-L962",
@@ -251,16 +251,17 @@
   },
   "format_specific_header": {
     "summary": "Complete the first line of the separate log header.",
-    "operation": "The concrete writer appends a format or byte-order label and a newline after the log name. The caller owns the stream and writes the column descriptions next.",
-    "returns": "The built-in writers return 0. The caller ignores the result.",
+    "operation": "The concrete writer appends a format or byte-order label and a newline after the log name. DataRecordGroup::write_header owns the stream and writes the column descriptions next.",
+    "returns": "The built-in writers return 0. DataRecordGroup::write_header ignores the result.",
     "related": ["write_header", "format_specific_init"],
     "source": "include/trick/DataRecordGroup.hh#L326",
+    "sources": {"Header stream": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L665-L710"},
     "topic": "Framework services",
     "status": "internal"
   },
   "format_specific_init": {
     "summary": "Open the format's data file and write its initial metadata.",
-    "operation": "After preparing the columns, init calls this concrete writer hook. ASCII appends a title line to a .csv or .txt file. Binary and HDF5 create or truncate .trk and .h5 files respectively.",
+    "operation": "After preparing the columns, init calls the writer's format_specific_init method. The ASCII writer appends a title line to a .csv or .txt file. The binary and HDF5 writers create or truncate .trk and .h5 files, respectively.",
     "returns": "0 on success or -1 for an open or setup failure detected by the writer.",
     "related": ["init", "format_specific_header", "format_specific_shutdown"],
     "source": "include/trick/DataRecordGroup.hh#L332",
@@ -269,7 +270,7 @@
   },
   "format_specific_write_data": {
     "summary": "Write one row from a common slot across the variable buffers.",
-    "operation": "The base write loop passes the row index modulo the buffer capacity and adds the result to its byte count. HDF5 normally bypasses this hook and writes batches by variable.",
+    "operation": "The base writer passes the row index modulo the buffer capacity to format_specific_write_data and adds the return value to the byte count. The HDF5 writer normally bypasses this hook and writes batches by variable.",
     "returns": "ASCII reports the formatted length including the newline. Binary returns the system write result, possibly -1. The HDF5 hook returns 0.",
     "related": ["write_data", "set_max_file_size"],
     "source": "include/trick/DataRecordGroup.hh#L338",
@@ -286,8 +287,8 @@
     "status": "internal"
   },
   "call_function": {
-    "summary": "Dispatch an executive job by its group job ID.",
-    "operation": "The sampling job uses the current simulation time. The end-of-frame job requests a non-forced write. Other IDs select initialization, checkpoint preparation or cleanup, restart and shutdown. Initialization is skipped if already complete.",
+    "summary": "Dispatch an Executive job by its ID within the group.",
+    "operation": "The sampling job uses the current simulation time. The end-of-frame job requests a write without forcing one. Other IDs select initialization, checkpoint preparation or cleanup, restart, and shutdown. Trick skips initialization if the group is already initialized.",
     "returns": "The selected job's result, 0 for cleanup or skipped initialization, or -1 for an unknown ID.",
     "related": ["data_record", "write_data", "call_function_double"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L130-L167",
@@ -295,7 +296,7 @@
     "status": "internal"
   },
   "call_function_double": {
-    "summary": "Provide the unused double-valued executive job interface.",
+    "summary": "Implement the Executive interface for jobs that return a double.",
     "operation": "The group ignores the job descriptor. All recording jobs use call_function instead.",
     "returns": "Always 0.0.",
     "related": ["call_function"],
@@ -304,8 +305,8 @@
     "status": "internal"
   },
   "type_string": {
-    "summary": "Translate a Trick type code into a log header label.",
-    "operation": "The mapping uses the storage size for bitfields and labels enumerations as int. A double is labeled float when single precision is requested. This changes the label, not the stored value.",
+    "summary": "Translate a Trick type code into a label for the log header.",
+    "operation": "Trick uses the storage size for bitfields and labels enumerations as int. If you request single precision, Trick labels double values as float without changing the stored values.",
     "returns": "The header type name or an empty string for an unrecognized code.",
     "related": ["write_header", "set_single_prec_only"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L964-L1038",

@@ -1,33 +1,34 @@
 {% with enum = 'DR_Type' %}{% include "recording-constants.html" %}{% endwith %}
-<p><code>FrameDataRecordGroup::call_function</code> handles the frame timers,
-time adjustment and frame log cleanup. It forwards other job IDs to
-<a href="#recording-call_function">DataRecordGroup::call_function</a>.</p>
-<h2>Trick::LoggingCycle</h2>
-<p>Each period has a <code>rate_in_seconds</code>, rounded <code>rate_in_tics</code>
-and <code>next_cycle_in_tics</code>. The constructor taking a period calls
-<code>set_rate(double)</code>, aligning the next tic to a multiple at or after the
-current time. The default constructor leaves the fields at zero. After sampling, the
-group advances all due periods and selects the earliest next tic.</p>
-<h2>Trick::DataRecordBuffer</h2>
-<p>Each column has a source <code>name</code>, optional <code>alias</code>,
-<code>ref_searched</code> flag and resolved <a href="#memory-reference">REF2</a>
-pointer <code>ref</code>. The group advances <code>curr_buffer</code> around
-<code>buffer</code> and saves <code>last_value</code> for step pairs.
-Change watches have separate comparison storage. The destructor releases the
-buffers and descriptor, not the model variable.</p>
-<h2>Trick::DRDWriterThread and Trick::DRDMutexes</h2>
+<p><code>FrameDataRecordGroup::call_function</code> manages frame timers, adjusts
+time, and cleans up frame logs. The method forwards other job IDs to
+<a href="#recording-call_function"><code>DataRecordGroup::call_function</code></a>.</p>
+<h2><code>Trick::LoggingCycle</code></h2>
+<p>Each cycle stores the period in seconds (<code>rate_in_seconds</code>), the
+rounded period in tics (<code>rate_in_tics</code>), and the next sampling time
+(<code>next_cycle_in_tics</code>). If you supply a period, the constructor calls
+<code>set_rate(double)</code> to select the first multiple of the period at or
+after the current time. The default constructor leaves the fields at zero.
+After sampling, the group advances all due periods and selects the earliest next tic.</p>
+<h2><code>Trick::DataRecordBuffer</code></h2>
+<p>Each column has a source <code>name</code>, an optional <code>alias</code>,
+a <code>ref_searched</code> flag, and a pointer (<code>ref</code>) to a resolved
+<a href="#memory-reference"><code>REF2</code></a> descriptor. The group advances
+<code>curr_buffer</code> around <code>buffer</code> and saves <code>last_value</code>
+for step pairs. Each watch has a separate buffer for comparisons. The destructor
+releases the buffers and descriptor, not the model variable.</p>
+<h2><code>Trick::DRDWriterThread</code> and <code>Trick::DRDMutexes</code></h2>
 <p><code>trick.drd_writer_thread</code> refers to
-<code>trick_data_record.drd.drd_writer_thread</code>. Its <code>cpu_set</code>
-method is also available as <code>trick.data_record_cpu_set</code>.</p>
-<p><code>thread_body()</code> announces readiness via <code>init_complete_cv</code>
-and <code>init_complete_mutex</code>. It waits on <code>dr_go_cv</code> with
+<code>trick_data_record.drd.drd_writer_thread</code>. You can also call the
+writer’s <code>cpu_set</code> method as <code>trick.data_record_cpu_set</code>.</p>
+<p><code>thread_body()</code> signals readiness using <code>init_complete_cv</code>
+and <code>init_complete_mutex</code>. The writer waits on <code>dr_go_cv</code> with
 <code>dr_go_mutex</code>, then calls <code>write_data(true)</code> for groups
 using <code>DR_Buffer</code>. The dispatcher skips a signal if the writer is busy.
-Shutdown sets <code>cancelled</code> and wakes the thread to exit.
-<code>dump()</code> reports the thread name, group count and base thread state.</p>
-<h2>Trick::DataRecordGroup</h2>
+At shutdown, the dispatcher sets <code>cancelled</code> and wakes the thread so it can exit.
+<code>dump()</code> reports the thread name, group count, and state of the base thread.</p>
+<h2><code>Trick::DataRecordGroup</code></h2>
 <p>The sampler advances <code>buffer_num</code> once per row, twice per step
-pair. The writer snapshots this count and skips rows older than the buffer
-capacity. The group’s <code>buffer_mutex</code> serializes forced and background
+pair. The writer copies the count and skips rows that the group has overwritten.
+The group’s <code>buffer_mutex</code> serializes forced and background
 writes.</p>
 {% include "fields.html" %}

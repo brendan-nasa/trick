@@ -1,15 +1,15 @@
 {
   "MemoryManager": {
-    "summary": "Initialize the process-wide memory manager.",
-    "operation": "Trick creates the manager, installs the classic checkpoint agent and makes the manager available to the C interface. Use the existing trick_mm.mm in an input file. Constructing a second manager while the first is alive throws a logic error.",
+    "summary": "Initialize the process-wide Memory Manager.",
+    "operation": "Trick creates the Memory Manager, installs the Classic checkpoint agent, and makes the Memory Manager available to the C interface. Use trick_mm.mm in an input file. If an instance already exists, the constructor throws std::logic_error.",
     "related": ["~MemoryManager", "declare_var", "declare_extern_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager.cpp#L16-L82",
     "topic": "Framework services",
     "status": "internal"
   },
   "~MemoryManager": {
-    "summary": "Shut down the memory manager.",
-    "operation": "Stop all other threads from using the manager before teardown. Trick waits for any forked checkpoint writer, releases the default checkpoint agent and cleans up allocation records and locally owned storage. External storage remains the owner's responsibility.",
+    "summary": "Shut down the Memory Manager.",
+    "operation": "Stop all other threads from using the Memory Manager before teardown. Trick waits for any forked checkpoint writer, releases the default checkpoint agent, and frees allocation records and Trick-owned storage. Trick does not free external storage.",
     "related": ["MemoryManager", "delete_var", "delete_extern_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager.cpp#L84-L120",
     "topic": "Framework services",
@@ -17,8 +17,8 @@
   },
   "declare_var": {
     "summary": "Allocate a Trick-owned variable or array.",
-    "operation": "Give a declaration with an optional name, or supply the type, pointer depth, name and dimensions separately. A separate element count adds an outer dimension, so four elements of double[3] form a 4 by 3 array. Pointer declarations allocate pointer slots, not their targets. Keep the address for anonymous allocations and release storage with delete_var.",
-    "returns": "The base address, or null for an invalid declaration, duplicate name, zero extent, unresolved type or allocation failure.",
+    "operation": "Pass a declaration with an optional name, or supply the type, pointer depth, name, and dimensions separately. A separate element count adds an outer dimension, so four elements of double[3] form a 4 by 3 array. Pointer declarations allocate pointer slots, not their targets. Keep the base address of an anonymous allocation so you can release it with delete_var.",
+    "returns": "The base address, or null for an invalid declaration, duplicate name, zero extent, unresolved type, or allocation failure.",
     "example": "samples = trick_mm.mm.declare_var(\"double samples[128]\")\nrows = trick_mm.mm.declare_var(\"double[3]\", 4)",
     "related": ["declare_extern_var", "sizeof_type", "resize_array", "delete_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_declare_var.cpp#L39-L319",
@@ -26,7 +26,7 @@
   },
   "declare_operatornew_var": {
     "summary": "Track raw storage for a class-specific C++ allocation.",
-    "operation": "Use this hook in an overloaded allocation operator, not to construct objects from an input file. Trick allocates zeroed bytes, records the whole elements after any leading bookkeeping bytes and leaves construction to C++. Omit the name for anonymous storage or choose an unused name; this hook does not reject duplicates.",
+    "operation": "Use this hook in an overloaded allocation operator, not to construct objects from an input file. Trick allocates zeroed bytes, records the whole elements after any leading bookkeeping bytes, and leaves construction to C++. Omit the name for anonymous storage or choose an unused name. The hook does not reject duplicates.",
     "meanings": {"alloc_size": "Total bytes requested by the allocation operator, including any array overhead.", "element_size": "Nonzero size in bytes of one class instance."},
     "returns": "The raw block address, which may precede the first element, or null if type lookup or allocation fails.",
     "related": ["declare_var", "delete_var"],
@@ -36,16 +36,16 @@
   },
   "declare_extern_var": {
     "summary": "Register existing storage without transferring ownership.",
-    "operation": "Describe the object at its base address with a declaration or explicit type and dimensions. A separate count adds an outer array dimension. Match the actual layout and keep the address valid until you unregister it with delete_extern_var. For restore, register the same name before loading and allow checkpoint input for the relevant fields.",
-    "returns": "The supplied address on success, or null for a null address, invalid declaration, duplicate name, zero extent, unresolved type or failure to allocate the record.",
+    "operation": "Pass the object's base address and describe its layout with a declaration or explicit type and dimensions. A separate count adds an outer array dimension. You retain ownership of the storage. Unregister it with delete_extern_var before moving or releasing it. To restore the object, register it under the same name before loading the checkpoint and allow checkpoint input for the relevant fields.",
+    "returns": "The supplied address on success, or null for a null address, invalid declaration, duplicate name, zero extent, unresolved type, or failure to allocate the record.",
     "related": ["delete_extern_var", "declare_var", "var_exists", "read_checkpoint"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_map_external_object.cpp#L14-L252",
     "topic": "Allocation and lifetime"
   },
   "resize_array": {
     "summary": "Change the extents of a Trick-owned array.",
-    "operation": "Identify the array by name or base address. Give one length for a vector or one positive extent per existing fixed dimension. Trick copies the overlapping indices byte for byte, then frees the old block. Update every pointer into it after success. Avoid objects that need C++ copy operations.",
-    "returns": "The new base address, or null on failure. Unknown arrays, external storage, std::string arrays, changes in dimension count and zero extents are rejected.",
+    "operation": "Identify the array by name or base address. Pass one positive extent per existing fixed dimension. Trick copies the elements at overlapping indices byte for byte, then frees the old block. Update all pointers into the array after a successful resize. Do not resize arrays of objects that require C++ copy operations.",
+    "returns": "The new base address, or null if the resize fails. Trick leaves the original allocation intact on failure. It rejects unknown arrays, external storage, std::string arrays, changes in the number of dimensions, and zero extents.",
     "example": "samples = trick_mm.mm.declare_var(\"double[64]\")\nif samples is not None:\n    larger = trick_mm.mm.resize_array(samples, 128)\n    if larger is not None:\n        samples = larger",
     "related": ["declare_var", "get_size", "delete_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_realloc.cpp#L54-L233",
@@ -53,7 +53,7 @@
   },
   "mm_strdup": {
     "summary": "Copy a C string into Trick-owned storage.",
-    "operation": "Trick allocates an anonymous character array and copies through the first null terminator, including the terminator. Supply a valid, non-null string. The copy routine does not check for allocation failure. Release the native copy by address with delete_var, not free.",
+    "operation": "Pass a valid, non-null string. Trick allocates an anonymous character array and copies the string, including its null terminator. If allocation fails, Trick still tries to copy to a null pointer. In C or C++, release the copy by address with delete_var or TMM_delete_var_a, not free.",
     "returns": "A pointer to the independent character array.",
     "related": ["declare_var", "delete_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_strdup.cpp#L7-L21",
@@ -71,7 +71,7 @@
   "sizeof_type": {
     "summary": "Calculate a declaration's size in bytes.",
     "operation": "Trick multiplies the element size by all fixed dimensions without allocating the variable. A pointer counts only the pointer slot, not the target. The result alone does not confirm that Trick can resolve all attributes of a user-defined type.",
-    "returns": "Total bytes, or 0 if parsing fails, the size is unavailable or an extent is zero.",
+    "returns": "Total bytes, or 0 if parsing fails, the size is unavailable, or an extent is zero.",
     "example": "buffer_bytes = trick_mm.mm.sizeof_type(\"double[128][3]\")",
     "related": ["declare_var", "get_size", "io_src_sizeof_user_type"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_declare_var.cpp#L411-L440",
@@ -87,8 +87,8 @@
     "topic": "References and types"
   },
   "set_debug_level": {
-    "summary": "Set memory manager and checkpoint debug verbosity.",
-    "operation": "Trick applies the level to the manager and both the current and default checkpoint agents. Use 1 to trace allocations and checkpoint decisions, 2 for extra details such as declaration arguments, and 0 to turn debugging off.",
+    "summary": "Set the debug level for the Memory Manager and its checkpoint agents.",
+    "operation": "Trick applies the level to the Memory Manager, the current checkpoint agent, and the default checkpoint agent. Use 1 to trace allocations and checkpoint decisions, 2 for extra details such as declaration arguments, and 0 to turn debugging off.",
     "example": "trick_mm.mm.set_debug_level(1)",
     "related": ["declare_var", "write_checkpoint", "set_CheckPointAgent"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_set_debug_level.cpp#L3-L8",
@@ -96,7 +96,7 @@
   },
   "set_expanded_arrays": {
     "summary": "Choose how checkpoints represent array elements.",
-    "operation": "By default Trick writes a fixed array of primitive values as one assignment. Enable expansion for separate indexed assignments so reduced checkpoints can omit individual zero elements. Arrays of structures are always traversed element by element.",
+    "operation": "By default, Trick writes a fixed array of primitive values as one assignment. Enable expansion for separate indexed assignments so reduced checkpoints can omit individual zero elements. Trick always traverses arrays of structures element by element.",
     "meanings": {"flag": "True for indexed assignments, false for compact array output."},
     "example": "trick_mm.mm.set_expanded_arrays(True)",
     "related": ["set_reduced_checkpoint", "write_array_var", "write_checkpoint"],
@@ -105,7 +105,7 @@
   },
   "set_reduced_checkpoint": {
     "summary": "Choose whether checkpoints omit zero and empty values.",
-    "operation": "By default the classic writer skips assignments for values such as zero, null pointers and empty strings. Trick writes a clear_all_vars command before the assignments, so loading even a selected subset can clear other registered data. Disable reduction to include those assignments and omit the global clear.",
+    "operation": "By default, the Classic writer skips assignments for values such as zero, null pointers, and empty strings. Trick writes a clear_all_vars command before the assignments, so loading even a selected subset can clear other registered data. Disable reduction to include those assignments and omit the global clear.",
     "meanings": {"flag": "True to omit cleared values, false to write them explicitly."},
     "example": "trick_mm.mm.set_reduced_checkpoint(False)",
     "related": ["clear_all_vars", "set_expanded_arrays", "write_checkpoint"],
@@ -114,7 +114,7 @@
   },
   "set_hexfloat_checkpoint": {
     "summary": "Choose hexadecimal or decimal checkpoint values.",
-    "operation": "Enable this option to preserve floating-point precision across a restart. The classic writer uses Trick's 0g hexadecimal representation for floats and doubles instead of rounding them to decimal text. Decimal output is the default. This setting does not control which assignments are omitted.",
+    "operation": "Enable this option to preserve floating-point precision across a restart. The Classic writer uses Trick's 0g hexadecimal representation for floats and doubles instead of rounding them to decimal text. Decimal output is the default. This setting does not control which assignments Trick omits.",
     "meanings": {"flag": "True for hexadecimal floating-point values, false for decimal values."},
     "example": "trick_mm.mm.set_hexfloat_checkpoint(True)",
     "related": ["is_hexfloat_checkpoint", "set_hexfloat_decimal_comment_checkpoint", "set_reduced_checkpoint"],
@@ -123,7 +123,7 @@
   },
   "is_hexfloat_checkpoint": {
     "summary": "Check whether hexadecimal checkpoint output is enabled.",
-    "operation": "Read the manager's current output setting. This does not inspect an existing file or report whether decimal comments are enabled.",
+    "operation": "The method reads the Memory Manager's current output setting. It does not inspect an existing file or report whether decimal comments are enabled.",
     "returns": "True if hexadecimal output is enabled, false otherwise.",
     "example": "use_hex = trick_mm.mm.is_hexfloat_checkpoint()",
     "related": ["set_hexfloat_checkpoint", "set_hexfloat_decimal_comment_checkpoint"],
@@ -132,7 +132,7 @@
   },
   "set_hexfloat_decimal_comment_checkpoint": {
     "summary": "Add readable decimal comments to hexadecimal checkpoints.",
-    "operation": "With hexadecimal output enabled, the classic writer can print the decimal equivalent after each float or double assignment. The comments do not change the value used for restore. This option is off by default and does not enable hexadecimal output itself.",
+    "operation": "With hexadecimal output enabled, the Classic writer can print the decimal equivalent after each float or double assignment. The comments do not change the value used for restore. This option is off by default and does not enable hexadecimal output itself.",
     "meanings": {"flag": "True to add decimal comments, false to omit them."},
     "example": "trick_mm.mm.set_hexfloat_checkpoint(True)\ntrick_mm.mm.set_hexfloat_decimal_comment_checkpoint(True)",
     "related": ["set_hexfloat_checkpoint", "is_hexfloat_checkpoint", "write_checkpoint"],
@@ -141,7 +141,7 @@
   },
   "clear_var": {
     "summary": "Reset a registered variable in place.",
-    "operation": "Use the allocation name or base address, not a member path. Trick resets numbers to zero, booleans to false and strings to empty. It nulls pointers without freeing their targets and skips fields without checkpoint input permission. The allocation stays registered, even for external storage. An unknown name or address produces an error.",
+    "operation": "Use the allocation name or base address, not a member path. Trick resets numbers to zero, Booleans to false, and strings to empty. It sets pointers to null without freeing their targets and skips fields without checkpoint input permission. The allocation stays registered, even for external storage. Trick reports an error for an unknown name or address.",
     "example": "if trick_mm.mm.var_exists(\"samples\"):\n    trick_mm.mm.clear_var(\"samples\")",
     "related": ["clear_all_vars", "delete_var", "var_exists"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_clear_memory.cpp#L251-L276",
@@ -156,7 +156,7 @@
   },
   "delete_var": {
     "summary": "Remove a registration and release Trick-owned storage.",
-    "operation": "Pass the registered name or exact base address. Trick removes the record and frees local storage, invalidating pointers into it. For an external variable it removes only the registration. Use clear_var instead if the storage and name must remain usable.",
+    "operation": "Pass the registered name or exact base address. Trick removes the record and frees Trick-owned storage. Pointers into that storage become invalid. For an external variable, Trick removes only the registration. Use clear_var instead if the storage and name must remain usable.",
     "returns": "0 if removed, 1 if the address is null or no registration matches.",
     "example": "buffer = trick_mm.mm.declare_var(\"double[64]\")\nif buffer is not None and trick_mm.mm.delete_var(buffer) == 0:\n    buffer = None",
     "related": ["declare_var", "delete_extern_var", "clear_var"],
@@ -165,7 +165,7 @@
   },
   "delete_extern_var": {
     "summary": "Unregister externally owned storage.",
-    "operation": "Pass the registered name or base address before the owner moves or releases the object. The owner still has to free external storage. Both forms delegate to delete_var without checking for external ownership, so passing a Trick-owned allocation can free it.",
+    "operation": "Pass the registered name or base address before moving or releasing the object. Trick removes the registration without freeing external storage. Both forms call delete_var without checking ownership, so passing a Trick-owned allocation frees it.",
     "returns": "0 if removed, 1 if the address is null or no registration matches.",
     "related": ["declare_extern_var", "delete_var", "is_alloced"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_delete_var.cpp#L136-L145",

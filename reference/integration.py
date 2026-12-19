@@ -1,4 +1,4 @@
-"""Integrator pass API, numerical techniques, loop classes and event jobs."""
+"""Integrator pass API, numerical techniques, loop classes, and event jobs."""
 
 import operations
 
@@ -167,7 +167,7 @@ def add_pages(entries, pages):
                 field["summary"] = {
                     "REGULA_FALSI::function_slope": "Stored direction inferred from previous samples.",
                     "REGULA_FALSI::mode": "Requested direction of crossing.",
-                    "REGULA_FALSI::fires": "Fire count maintained by the model, not the estimator.",
+                    "REGULA_FALSI::fires": "Number of times the event has fired. Update this count in your model. The estimator does not increment it.",
                 }.get(row["name"], field["summary"].removeprefix("s "))
                 fields.append(field)
         if row["source"] == "include/trick/Integrator.hh" and row["kind"] == "member":

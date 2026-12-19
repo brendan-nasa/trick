@@ -1,7 +1,7 @@
-<p>Pass a technique and the total scalar state count to the
-<a href="#integration-loop">loop’s getIntegrator</a> method.
+<p>Pass a technique and the total scalar state count to the loop’s
+<a href="#integration-loop"><code>getIntegrator</code></a> method.
 For example, one position and one velocity require two slots.
-Pass counts describe the native implementation, not the number of extra event corrections.</p>
+The native pass counts exclude extra passes for event corrections.</p>
 <table>
   <thead><tr><th class="numeric">ID</th><th>Technique</th><th>Native stepping</th></tr></thead>
   <tbody>
@@ -13,7 +13,7 @@ Pass counts describe the native implementation, not the number of extra event co
 </table>
 <h2>Build selection</h2>
 <p><code>USE_ER7_UTILS_INTEGRATORS</code> selects the ER7 adapters at build time.
-The selector names are shared, but stage timing, history and available fields can differ.
+Both builds use the same selector names, but stage timing, history, and available fields can differ.
 The signatures in this reference come from the native configuration.
-ER7 omits <code>load_state_element</code>, <code>Integrator.state_origin</code> and
-the native ABM fields <code>counter</code>, <code>primed</code> and <code>stored_data</code>.</p>
+ER7 omits <code>load_state_element</code>, <code>Integrator.state_origin</code>, and
+the native ABM fields <code>counter</code>, <code>primed</code>, and <code>stored_data</code>.</p>

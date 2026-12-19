@@ -1,6 +1,6 @@
-"""Source candidates from Trick's public include tree, not a build or ABI check.
+"""Declarations from Trick's public include tree, not a build or ABI check.
 
-Requires llvm-config, Clang, libclang and the matching clang.cindex bindings
+Requires llvm-config, Clang, libclang, and the matching clang.cindex bindings
 (bundled with Homebrew LLVM). Synthetic C11 and C++17 translation units give
 us the host's active preprocessor branches, including extern "C" interfaces.
 Clang recovers from missing optional dependencies; declarations can be missed.
@@ -208,7 +208,7 @@ _KINDS = {
 
 
 # Keep reviewed descriptions where a header comment is a maintenance note
-# or describes the implementation rather than the value the caller sees.
+# or describes the implementation rather than the returned value.
 _SUMMARIES = {
     "REF2::num_index_left": "Number of array dimensions still to index in the selected variable or member.",
     "ALLOC_INFO::id": "Identifier assigned when Trick registers the allocation.",

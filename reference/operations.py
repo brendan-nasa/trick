@@ -1,4 +1,4 @@
-"""Join a simulation service's declarations, bindings and reviewed behavior."""
+"""Join a simulation service's declarations, bindings, and reviewed behavior."""
 
 import json
 import re
@@ -163,7 +163,7 @@ def class_page(entries, name, slug, doc, kind, category, related):
 
 
 def constants(entries, pages, source, slug, *, by_enum=None):
-    """Route enum types, typedefs and Python constants with their native values."""
+    """Route enum types, typedefs, and Python constants with their native values."""
     rows = [row for row in entries if row["source"] == source]
     targets = {}
     for row in sorted(rows, key=lambda e: e["line"]):

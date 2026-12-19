@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 COLUMNS = ("sys.exec.out.time", "motion.position", "motion.velocity")
+UNITS = ("s", "m", "m/s")
 TIMES = (0.0, 0.125, 0.25)
 
 
@@ -15,7 +16,9 @@ def _ascii(path, columns):
     with path.open(newline="", encoding="utf-8") as stream:
         reader = csv.reader(stream)
         header = next(reader, [])
-        if tuple(label.partition(" {")[0] for label in header) != columns:
+        if header != [
+            f"{name} {{{unit}}}" for name, unit in zip(columns, UNITS, strict=True)
+        ]:
             raise ValueError(f"Unexpected columns in {path.name}: {header}")
         return [tuple(map(float, row)) for row in reader]
 
@@ -32,12 +35,12 @@ def _binary(path):
 
         if integer() != len(COLUMNS):
             raise ValueError("Expected three TRK columns")
-        for column in COLUMNS:
+        for column, unit in zip(COLUMNS, UNITS, strict=True):
             name = stream.read(integer()).decode("utf-8")
-            stream.read(integer())  # Units string
+            units = stream.read(integer()).decode("utf-8")
             data_type, size = integer(), integer()
-            if (name, data_type, size) != (column, 11, 8):  # TRICK_DOUBLE
-                raise ValueError(f"Expected TRK double column {column}")
+            if (name, units, data_type, size) != (column, unit, 11, 8):  # TRICK_DOUBLE
+                raise ValueError(f"Expected TRK double column {column} ({unit})")
         return list(struct.iter_unpack(order + "ddd", stream.read()))
 
 
@@ -59,7 +62,8 @@ def _hdf5(path):
 
 def _check(label, rows, expected):
     if len(rows) != len(expected):
-        raise ValueError(f"{label}: expected {len(expected)} row(s), got {len(rows)}")
+        noun = "row" if len(expected) == 1 else "rows"
+        raise ValueError(f"{label}: expected {len(expected)} {noun}, got {len(rows)}")
     for i, (actual, target) in enumerate(zip(rows, expected, strict=True)):
         if len(actual) != len(target) or not all(
             math.isclose(a, b, abs_tol=1e-12)

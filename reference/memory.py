@@ -1,4 +1,4 @@
-"""Memory Manager, allocation records and variable references."""
+"""Memory Manager, allocation records, and variable references."""
 
 import operations
 

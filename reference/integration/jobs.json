@@ -24,7 +24,7 @@
   },
   "integration": {
     "summary": "Advance the model state by one integrator pass.",
-    "operation": "Load the state and matching derivatives, call integrate(), unload the new state and pass the integer result back through trick_ret. Zero completes the interval. A nonzero result must match the current pass number (1, 2, ...) or the loop reports an error. Keep all jobs in sync: the last job's result controls repetition. The loop uses its default integrator unless the job supplies the address of an integrator pointer. A null integrator is an error.",
+    "operation": "Load the state and matching derivatives, call integrate(), unload the new state, and pass the integer result back through trick_ret. Zero completes the interval. A nonzero result must match the current pass number (1, 2, ...) or the loop reports an error. Keep all jobs in sync because the last job's result determines whether the loop runs another pass. The loop uses its default integrator unless the job supplies the address of an integrator pointer. A null integrator is an error.",
     "syntax": "(\"integration\") trick_ret = cannon_integ(&cannon);",
     "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L441-L512",
     "sources": {
@@ -44,7 +44,7 @@
   },
   "dynamic_event": {
     "summary": "Locate a zero crossing after integration and apply the event before post_integration.",
-    "operation": "After integration and before post_integration, return a double time offset in seconds from get_integ_time(), not an absolute time. Only a negative initial offset starts a search. The loop integrates backward for negative offsets and forward for positive corrections, calling the same job until it returns exactly zero. At zero, apply the event and reset its estimator in the job itself. An initial zero or positive value, including BIG_TGO, causes no search. After a search the loop integrates the remaining interval and checks for events again.",
+    "operation": "The loop calls this job after integration and before post_integration. Return a double that gives the signed offset in seconds from get_integ_time(), not an absolute time. A negative initial offset starts a search. An initial zero or positive value, including BIG_TGO, does not. During the search, the loop integrates backward for negative offsets and forward for positive corrections, calling the same job until it returns exactly zero. At zero, apply the event and reset its estimator in the job itself. After the search, the loop integrates the remaining interval and checks for events again.",
     "syntax": "(\"dynamic_event\") cannon_impact(&cannon);",
     "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L514-L564",
     "sources": {

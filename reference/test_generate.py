@@ -27,6 +27,7 @@ from generate import (
     ROOT,
     SERVICES,
     _page_record,
+    _prose,
     add_pages,
     catalog,
     coverage,
@@ -118,6 +119,7 @@ class ReferenceTest(unittest.TestCase):
                     checked.add((slug, lang))
         self.assertIn(("recording", "Python"), checked)
         self.assertIn(("checkpoint-stl", "C++"), checked)
+        self.assertIn(("checkpoint-load_checkpoint", "C++"), checked)
         self.assertIn(("integration", "C"), checked)
 
     def test_scoped_links(self):
@@ -213,6 +215,18 @@ class ReferenceTest(unittest.TestCase):
             pages["checkpoint"]["prose"],
         )
 
+    def test_inline_identifiers_preserve_text_and_escape_html(self):
+        text = (
+            "In input.py, try trick.stop(1.0) & log_<group>.csv. "
+            'Use std::string("<x>"), not bool. SIGUSR2, boolean, macOS, 1 GiB.'
+        )
+        html = str(_prose(text))
+        self.assertIn("<code>trick.stop(1.0)</code> &amp;", html)
+        self.assertIn("<code>log_&lt;group&gt;.csv</code>", html)
+        self.assertIn("<code>std::string(&#34;&lt;x&gt;&#34;)</code>", html)
+        self.assertIn("<code>SIGUSR2</code>, boolean, macOS, 1 GiB.", html)
+        self.assertEqual(_page_record(self.pages["recording"], html)["prose"], text)
+
     def test_void_tags_preserve_excluded_blocks(self):
         for tag in ("br", "wbr", "col", "img", "input", "hr", "source"):
             for style in ("", "/"):
@@ -249,6 +263,8 @@ class ReferenceTest(unittest.TestCase):
             article = body.split("</article>", 1)[0]
             self.assertIn("0.015625", article)
             self.assertIn("0.0625", article)
+            self.assertIn("(m)</th>", article)
+            self.assertIn("(m/s)</th>", article)
         report = self.report.copy()
         for key in (
             "runtime",
@@ -300,7 +316,11 @@ class ReferenceTest(unittest.TestCase):
         for slug, timing in {
             "memory-is_hexfloat_checkpoint": "Input file or scheduled model job",
             "memory-set_hexfloat_checkpoint": "Before a checkpoint write",
-            "checkpoint-checkpoint": "freeze",
+            "checkpoint-checkpoint": "Run or Freeze mode, outside checkpoint hooks",
+            "checkpoint-load_checkpoint": "queue a restore",
+            "checkpoint-load_checkpoint_job": "end_of_frame job",
+            "recording-dispatcher-init_groups": "all registered groups",
+            "executive-get_job_cycle": "job_name is empty",
             "executive-set_time_tic_value": "before scheduling starts",
             "executive-set_thread_enabled": "dispatch",
             "executive-set_thread_async_wait": "shutdown",
@@ -522,23 +542,24 @@ class ReferenceTest(unittest.TestCase):
             run = Path(directory)
             samples = "0,0,0\n0.125,0.015625,0.25\n0.25,0.0625,0.5\n"
             (run / "log_DRAscii.csv").write_text(
-                "sys.exec.out.time {s},motion.position {1},motion.velocity {1}\n"
+                "sys.exec.out.time {s},motion.position {m},motion.velocity {m/s}\n"
                 + samples
             )
             steps = run / "log_Changes.csv"
             steps.write_text(
-                "sys.exec.out.time {s},x {1},v {1}\n0,0,0\n0,0,0\n"
+                "sys.exec.out.time {s},x {m},v {m/s}\n0,0,0\n0,0,0\n"
                 "0.125,0,0\n0.125,0.015625,0.25\n0.25,0.015625,0.25\n0.25,0.0625,0.5\n"
             )
             for magic, order in [(b"Trick-10-L", "<"), (b"Trick-10-B", ">")]:
                 data = magic + struct.pack(order + "i", 3)
-                for name in (
-                    b"sys.exec.out.time",
-                    b"motion.position",
-                    b"motion.velocity",
+                for name, unit in (
+                    (b"sys.exec.out.time", b"s"),
+                    (b"motion.position", b"m"),
+                    (b"motion.velocity", b"m/s"),
                 ):
                     data += struct.pack(order + "i", len(name)) + name
-                    data += struct.pack(order + "i1sii", 1, b"1", 11, 8)
+                    data += struct.pack(order + "i", len(unit)) + unit
+                    data += struct.pack(order + "ii", 11, 8)
                 data += struct.pack(
                     order + "9d", 0, 0, 0, 0.125, 0.015625, 0.25, 0.25, 0.0625, 0.5
                 )
@@ -554,7 +575,7 @@ class ReferenceTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "DRAscii: expected 1"):
                 recording_probe.check_logs(run, hdf5=False, resumed=True)
             (run / "log_DRAscii.csv").write_text(
-                "sys.exec.out.time {s},motion.position {1},motion.velocity {1}\n"
+                "sys.exec.out.time {s},motion.position {m},motion.velocity {m/s}\n"
                 "0.25,0.0625,0.5\n"
             )
             row_bytes = struct.calcsize("<3d")
@@ -562,11 +583,14 @@ class ReferenceTest(unittest.TestCase):
                 data[: -3 * row_bytes] + data[-row_bytes:]
             )
             steps.write_text(
-                "sys.exec.out.time {s},x {1},v {1}\n"
+                "sys.exec.out.time {s},x {m},v {m/s}\n"
                 "0.1875,0,0\n0.1875,0.015625,0.25\n0.25,0.015625,0.25\n0.25,0.0625,0.5\n"
             )
             resumed = recording_probe.check_logs(run, hdf5=False, resumed=True)
             self.assertEqual(resumed["samples"], [(0.25, 0.0625, 0.5)])
+            steps.write_text(steps.read_text().replace("{m/s}", "{1}"))
+            with self.assertRaisesRegex(ValueError, "Unexpected columns"):
+                recording_probe.check_logs(run, hdf5=False, resumed=True)
 
     def test_integrator_calls_and_job_classes(self):
         by_name = {(r["interface"], r["name"]): r.get("page") for r in self.entries}
@@ -725,26 +749,32 @@ class ReferenceTest(unittest.TestCase):
                 return subprocess.check_output(["git", *args], cwd=root, text=True)
 
             git("init", "-q", "-b", "master")
-            git(
-                "-c",
-                "user.name=Test",
-                "-c",
-                "user.email=test@example.invalid",
-                "commit",
-                "--no-gpg-sign",
-                "--allow-empty",
-                "-qm",
-                "fixture",
-            )
-            revision = git("rev-parse", "HEAD").strip()
-            short = git("rev-parse", "--short", "HEAD").strip()
-            self.assertEqual(git_version(root), (revision, f"master ({short})"))
+            git("config", "user.name", "Test")
+            git("config", "user.email", "test@example.invalid")
+            git("config", "core.abbrev", "12")
+
+            def commit(path):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text("fixture\n")
+                git("add", path)
+                git("commit", "--no-gpg-sign", "-qm", path)
+                return git("rev-parse", "HEAD").strip()
+
+            master = commit("include/trick/Executive.hh")
+            expected = master, f"master ({master[:7]})"
+            self.assertEqual(git_version(root), expected)
             git("switch", "-qc", "feature")
-            self.assertEqual(git_version(root), (revision, short))
+            commit("reference/generate.py")
+            commit(".github/workflows/reference.yml")
+            self.assertEqual(git_version(root), expected)
             git("switch", "-q", "--detach")
-            self.assertEqual(git_version(root), (revision, short))
+            self.assertEqual(git_version(root), expected)
+            revision = commit("include/trick/SimObject.hh")
+            self.assertEqual(git_version(root), (revision, revision[:7]))
             git("tag", "arbitrary-tag")
-            self.assertEqual(git_version(root), (revision, f"arbitrary-tag ({short})"))
+            self.assertEqual(
+                git_version(root), (revision, f"arbitrary-tag ({revision[:7]})")
+            )
 
     def test_offline_pages_and_source_links(self):
         self.assertGreater(self.report["by_status"]["reviewed"], 0)

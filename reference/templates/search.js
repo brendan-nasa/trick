@@ -21,6 +21,15 @@ function element(tag, text) {
   return node;
 }
 
+function formatCount(n) {
+  return n < 10000 ? String(n) : n.toLocaleString('en-US');
+}
+
+// Reuse the rendered inline code without interpreting catalog text as HTML.
+function copyProse(source) {
+  return Array.from(source.childNodes, child => child.cloneNode(true));
+}
+
 // A wrapped continuation starts four columns beyond its own leading spaces.
 // Retain literal newlines, inline comments and <wbr> for selection and copying.
 function formatCode(pre) {
@@ -105,7 +114,8 @@ function result(entry, expanded) {
     link.className = 'row';
     link.href = `#${slug}`;
     const label = entry.internal ? 'internal' : representative?.kind || page.kind;
-    const summary = element('span', page.summary);
+    const summary = element('span', '');
+    summary.append(...copyProse(byId(slug).querySelector('.lead')));
     if (name !== displayName) summary.prepend(element('code', name), ' · ');
     if (representative && records.length > 1) {
       const others = records.length - 1;
@@ -194,7 +204,7 @@ function describeKind() {
   kindDescription.replaceChildren();
   if (!kind) return;
   const row = kindHelp.querySelector(`[data-kind="${kind}"]`);
-  kindDescription.append(element('strong', `${kind}: `), row.cells[1].textContent,
+  kindDescription.append(element('strong', `${kind}: `), ...copyProse(row.cells[1]),
     ' Example: ', row.cells[2].firstElementChild.cloneNode(true), '.');
 }
 
@@ -205,11 +215,11 @@ function search(saved = {}) {
   const found = lookup(index, query.value.trim(), filters.filter(f => f.value), internal.checked);
   matches = found.matches;
   activeFilters = found.filters;
-  byId('count').textContent = `${matches.length.toLocaleString()} result${matches.length === 1 ? '' : 's'}`;
+  byId('count').textContent = `${formatCount(matches.length)} result${matches.length === 1 ? '' : 's'}`;
   byId('hidden-matches').hidden = !found.hidden;
   byId('hidden-count').textContent = found.hiddenExact
-    ? 'An exact match is a framework entry.'
-    : `${found.hidden.toLocaleString()} matching framework ${found.hidden === 1 ? 'entry' : 'entries'} hidden.`;
+    ? 'An exact match is internal to Trick.'
+    : `${formatCount(found.hidden)} matching internal ${found.hidden === 1 ? 'entry' : 'entries'} hidden.`;
   results.replaceChildren();
   if (!matches.length && !found.hidden) results.append(element('p', 'No matches. Try a shorter name or clear the filters.'));
   shown = 0;

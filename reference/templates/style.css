@@ -76,7 +76,7 @@ header {
 .brand svg { flex: none; width: 40px; height: 40px }
 :root[data-theme="dark"] .brand svg { filter: invert(1) }
 .version, kbd, footer, .crumb, .note, small { color: var(--muted); font-size: .875rem }
-.version, code, pre, kbd, .directory-entry small, .links a[href^="#"], details h3, h2 small {
+.version, code, pre, kbd, .directory-entry small, details h3, h2 small {
   font-family: var(--mono);
   font-variant-ligatures: none;
   font-feature-settings: "liga" 0, "calt" 0, "zero" 1;
@@ -169,8 +169,9 @@ body:has(#internal:checked) :is(.internal-hint, .external) { display: none }
 article section, #licenses section { scroll-margin-top: 18px }
 .row:hover, .directory-entry:hover, summary:hover { background: var(--block); text-decoration: none }
 main :is(h1, h2, section)[tabindex="-1"]:focus { outline: none }
-.row:hover code, .directory-entry:hover strong { text-decoration: underline }
+.row:hover > code, .directory-entry:hover strong { text-decoration: underline }
 code, pre, .links { font-size: .93em }
+.links code, h2 small code { font-size: inherit }
 .note { margin-top: 16px }
 article h1 { margin: 18px 0 8px }
 .lead { font-size: 1.125rem }
@@ -321,6 +322,7 @@ footer code { margin-left: auto }
   .filters h1 { width: 100% }
 }
 @media (max-width: 50em) {
+  nav { display: grid; grid-template-columns: repeat(3, auto); overflow-wrap: anywhere }
   .directory-entry {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "name count" "description description"; row-gap: 2px;
@@ -350,9 +352,6 @@ footer code { margin-left: auto }
   summary small { float: none; display: block; margin-left: 18px }
 }
 @media (max-width: 31.25em) {
-  nav { display: grid; grid-template-columns: repeat(3, auto); overflow-wrap: anywhere }
+  nav { grid-template-columns: 1fr 1fr }
   .inventory-heading { grid-template-columns: 1fr }
-}
-@media (max-width: 19em) {
-  nav { grid-template-columns: 1fr 1fr; overflow-wrap: anywhere }
 }

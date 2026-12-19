@@ -1,4 +1,4 @@
-<h2>Allocation <small>trick/memorymanager_c_intf.h</small></h2>
+<h2>Allocation <small><code>trick/memorymanager_c_intf.h</code></small></h2>
 <pre data-language="C" data-example>#include "trick/memorymanager_c_intf.h"
 
 void resize_samples(void) {
@@ -14,12 +14,12 @@ void resize_samples(void) {
 <table>
   <thead><tr><th>Macro</th><th>Effect</th></tr></thead>
   <tbody>
-    <tr><td><code>mm_alloc(typespec, num)</code></td><td>Stringifies the type and calls <a href="#memory-declare_var">TMM_declare_var_1d</a>. Pass an element count, not bytes.</td></tr>
-    <tr><td><code>mm_free</code></td><td>Alias of <a href="#memory-delete_var">TMM_delete_var_a</a>. Pass the base address and stop using the pointer.</td></tr>
-    <tr><td><code>mm_realloc</code></td><td>Expands to <code>TMM_reallocate</code>, which this interface does not declare. Use a <a href="#memory-resize_array">TMM_resize_array_*</a> function instead.</td></tr>
+    <tr><td><code>mm_alloc(typespec, num)</code></td><td>Converts the type to a string and calls <a href="#memory-declare_var"><code>TMM_declare_var_1d</code></a>. Pass an element count, not a byte count.</td></tr>
+    <tr><td><code>mm_free</code></td><td>Alias for <a href="#memory-delete_var"><code>TMM_delete_var_a</code></a>. Pass the base address. Do not use the pointer after the call.</td></tr>
+    <tr><td><code>mm_realloc</code></td><td>Expands to <code>TMM_reallocate</code>, which this interface does not declare. Use a <a href="#memory-resize_array"><code>TMM_resize_array_*</code></a> function instead.</td></tr>
   </tbody>
 </table>
-<h2>Model classes <small>trick/mm_macros.hh</small></h2>
+<h2>Model classes <small><code>trick/mm_macros.hh</code></small></h2>
 <pre data-language="C++">TRICK_MM_FRIENDS(class_name_with_underscores)
 TRICK_MM_INTERFACE(class_name, class_name_with_underscores)</pre>
 <p><code>TRICK_MM_FRIENDS</code> grants friendship to the input processor and the generated

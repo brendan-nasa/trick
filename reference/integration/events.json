@@ -3,12 +3,12 @@
     "summary": "Estimate the signed time from the current sample to an event's zero crossing.",
     "call_phase": "In a dynamic_event job, once per trial with the signed error at that trial's integration time.",
     "example_context": "C · dynamic_event job",
-    "example": "#include \"trick/integrator_c_intf.h\"\n#include \"trick/regula_falsi.h\"\n\n/* Keep one zero-initialized event in the model. Before the first\n   sample set mode = Decreasing and error_tol = 1e-6 metres. */\ndouble count_descents(REGULA_FALSI *event, double altitude) {\n    double now = get_integ_time();\n    event->error = altitude - 100.0;  /* Cross 100 m going down. */\n    double tgo = regula_falsi(now, event);\n    if (tgo == 0.0) {\n        ++event->fires;\n        reset_regula_falsi(now, event);\n    }\n    return tgo;\n}",
-    "operation": "Zero-initialize one REGULA_FALSI per event and retain it across calls. Choose a mode and a positive error_tol in the error's units, not a time tolerance. At each trial, write the signed residual to error and pass the integration time in seconds. Negative samples set the lower bound, positive samples the upper; exact zero sets neither. Any accepts either direction. Increasing (negative to positive) and Decreasing (positive to negative) require a matching stored function_slope. With both bounds, the false-position offset is -error / ((x_upper - x_lower) / (t_upper - t_lower)). Reset the estimator when the event fires.",
-    "returns": "A signed offset in seconds: negative to step back, positive to step forward or zero to fire. An accepted bracket gives zero if abs(error) < error_tol or iterations exceeds 20. When iterations is already positive, either abs(error) or abs(last_error - error) strictly below error_tol can return zero before updating the bounds. This early exit requires Any, Increasing with lower_set, or Decreasing with upper_set. An incomplete or rejected bracket returns BIG_TGO (1000.0 seconds) and clears iterations.",
+    "example": "#include \"trick/integrator_c_intf.h\"\n#include \"trick/regula_falsi.h\"\n\n/* Keep one zero-initialized event in the model. Before the first\n   sample, set mode = Decreasing and error_tol = 1e-6 m. */\ndouble count_descents(REGULA_FALSI *event, double altitude) {\n    double now = get_integ_time();\n    event->error = altitude - 100.0;  /* Cross 100 m going down. */\n    double tgo = regula_falsi(now, event);\n    if (tgo == 0.0) {\n        ++event->fires;\n        reset_regula_falsi(now, event);\n    }\n    return tgo;\n}",
+    "operation": "Zero-initialize one REGULA_FALSI per event and retain it across calls. Choose a mode and a positive error_tol in the units of the residual, not a time tolerance. At each trial, write the signed residual to error and pass the integration time in seconds. A negative sample sets the lower bound, a positive sample sets the upper bound, and exact zero sets neither. Any accepts either direction. Increasing (negative to positive) and Decreasing (positive to negative) require a matching stored function_slope. With both bounds, the false-position offset is -error / ((x_upper - x_lower) / (t_upper - t_lower)). Reset the estimator when the event fires.",
+    "returns": "A signed offset in seconds: negative to step back, positive to step forward, or zero to fire. For an accepted bracket, the estimator returns zero if abs(error) < error_tol or iterations exceeds 20. If iterations is already positive and either abs(error) or abs(last_error - error) is strictly below error_tol, the estimator can return zero before updating the bounds. This early exit requires Any, Increasing with lower_set, or Decreasing with upper_set. For an incomplete or rejected bracket, the estimator returns BIG_TGO (1000.0 s) and clears iterations.",
     "source": "trick_source/sim_services/Integrator/src/regula_falsi.c#L21-L100",
     "sources": {
-      "Sentinel, directions and state": "include/trick/regula_falsi.h#L16-L53",
+      "Sentinel, directions, and state": "include/trick/regula_falsi.h#L16-L53",
       "Cannon impact setup": "trick_sims/Cannon/models/cannon/gravity/src/cannon_init.c#L24-L38",
       "Cannon impact detection": "trick_sims/Cannon/models/cannon/gravity/src/cannon_numeric.c#L50-L68"
     }
@@ -18,7 +18,7 @@
     "call_phase": "In the dynamic_event job when the estimator returns zero, before returning the time offset to the loop.",
     "example_context": "C · dynamic_event helper",
     "example": "#include \"trick/regula_falsi.h\"\n\n/* Pass the same trial time and offset used for this crossing. */\nvoid record_crossing(REGULA_FALSI *event, double now, double tgo) {\n    if (tgo == 0.0) {\n        ++event->fires;\n        reset_regula_falsi(now, event);\n    }\n}",
-    "operation": "When the event fires, reset its bracket using the crossing's integration time in seconds. This is not a full initializer: it preserves the configured direction, tolerance and the fire count maintained by the model. Set a fresh signed error before the next estimate.",
+    "operation": "When the event fires, reset its bracket using the integration time of the crossing in seconds. The reset preserves the configured direction, the tolerance, and the fire count that your model maintains. Set a fresh signed error before the next estimate.",
     "source": "trick_source/sim_services/Integrator/src/reset_regula_falsi.c#L24-L41",
     "sources": {
       "Event lifetime": "trick_source/sim_services/Integrator/src/reset_regula_falsi.c#L1-L10",
@@ -30,7 +30,7 @@
     "call_phase": "When seeding a bracket with a known positive residual, before the next event estimate.",
     "example_context": "C · event initialization",
     "example": "#include \"trick/regula_falsi.h\"\n\n/* Start above 100 m. Use Any because setting a bound does not set slope. */\nvoid seed_above(REGULA_FALSI *event, double now, double altitude) {\n    *event = (REGULA_FALSI){.error_tol = 1e-6, .mode = Any};\n    double error = altitude - 100.0;\n    if (error > 0.0) {\n        regula_falsi_set_upper(now, error, event);\n    }\n}",
-    "operation": "Supply the sample time in seconds and a positive error in the event's residual units. Upper refers to the error, not the later time. The function writes error and x_upper, stores the time in t_upper and sets upper_set to 1. It does not check the sign, change the lower bound, update function_slope or compute a time offset.",
+    "operation": "Supply the sample time in seconds and a positive error in the event's residual units. Upper refers to the error, not the later time. The function writes error and x_upper, stores the time in t_upper, and sets upper_set to 1. It does not check the sign, change the lower bound, update function_slope, or compute a time offset.",
     "source": "trick_source/sim_services/Integrator/src/regula_falsi.c#L7-L12",
     "sources": {
       "Automatic bound selection": "trick_source/sim_services/Integrator/src/regula_falsi.c#L42-L47",
@@ -42,7 +42,7 @@
     "call_phase": "When seeding a bracket with a known negative residual, before the next event estimate.",
     "example_context": "C · event initialization",
     "example": "#include \"trick/regula_falsi.h\"\n\n/* Start below 100 m. Use Any because setting a bound does not set slope. */\nvoid seed_below(REGULA_FALSI *event, double now, double altitude) {\n    *event = (REGULA_FALSI){.error_tol = 1e-6, .mode = Any};\n    double error = altitude - 100.0;\n    if (error < 0.0) {\n        regula_falsi_set_lower(now, error, event);\n    }\n}",
-    "operation": "Supply the sample time in seconds and a negative error in the event's residual units. Lower refers to the error, not the earlier time. The function writes error and x_lower, stores the time in t_lower and sets lower_set to 1. It does not check the sign, change the upper bound, update function_slope or compute a time offset.",
+    "operation": "Supply the sample time in seconds and a negative error in the event's residual units. Lower refers to the error, not the earlier time. The function writes error and x_lower, stores the time in t_lower, and sets lower_set to 1. It does not check the sign, change the upper bound, update function_slope, or compute a time offset.",
     "source": "trick_source/sim_services/Integrator/src/regula_falsi.c#L14-L19",
     "sources": {
       "Automatic bound selection": "trick_source/sim_services/Integrator/src/regula_falsi.c#L42-L47"

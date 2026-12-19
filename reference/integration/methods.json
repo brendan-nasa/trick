@@ -4,12 +4,12 @@
     "call_phase": "In the integration job, before integrate() on each pass.",
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Four-state RK4: pass the model's persistent position and velocity. */\nvoid load_motion(double pos[2], double vel[2]) {\n    load_state(&pos[0], &pos[1], &vel[0], &vel[1], (double *)NULL);\n}",
-    "operation": "Pass one address per scalar, starting at component zero, and end the list with a null double pointer. For a position and velocity state, put all positions before all velocities. Euler-Cromer takes just the positions here and the velocities through deriv_in. Native Trick copies values and saves their addresses only at intermediate step zero. ER7 copies values on every pass without saving addresses. Both report excess entries and stop after the first num_state values.",
+    "operation": "Pass one address per scalar, starting at component zero, and end the list with a null double pointer. If the state includes positions and velocities, put all positions before all velocities. For Euler–Cromer, pass only the positions here and supply the velocities through deriv_in. Native Trick copies values and saves their addresses only at intermediate step zero. ER7 copies values on every pass without saving addresses. Both report excess entries and stop after the first num_state values.",
     "related": ["deriv_in", "integrate", "state_out", "state_reset"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L105-L143",
     "sources": {
       "Variadic overload": "trick_source/sim_services/Integrator/src/Integrator.cpp#L154-L159",
-      "Euler-Cromer job": "trick_sims/Cannon/models/cannon/gravity/src/cannon_ec_integ.c#L8-L47"
+      "Euler–Cromer job": "trick_sims/Cannon/models/cannon/gravity/src/cannon_ec_integ.c#L8-L47"
     },
     "topic": "State and derivatives"
   },
@@ -18,7 +18,7 @@
     "call_phase": "Native integration job, at step zero before advancing the state.",
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Two states: both pointers must refer to persistent model fields. */\nvoid load_axis(double *position, double *velocity) {\n    load_state_element(0, position);\n    load_state_element(1, velocity);\n}",
-    "operation": "Only at intermediate step zero, native Trick copies the value and saves its address for state_reset. Use a valid zero-based index and a persistent model variable, not an automatic local. The method does not check the index or pointer. ER7 builds declare the method but do not define it.",
+    "operation": "Native Trick copies the value and saves its address for state_reset only at intermediate step zero. Use a valid zero-based index and a persistent model variable, not an automatic local variable. The method does not check the index or pointer. ER7 builds declare the method but do not define it.",
     "related": ["state_in", "state_reset"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L145-L152",
     "topic": "State and derivatives"
@@ -28,7 +28,7 @@
     "call_phase": "In the integration job, after computing rates and before integrate() on every pass.",
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Match the RK4 state order: x, y, vx, vy. */\nvoid load_motion_rates(double vel[2], double acc[2]) {\n    load_deriv(&vel[0], &vel[1], &acc[0], &acc[1], (double *)NULL);\n}",
-    "operation": "Pass one address per derivative in state order and end the list with a null double pointer. For positions followed by velocities, supply velocities followed by accelerations. For Euler-Cromer, supply only velocities here and use deriv2_in for accelerations. Each call copies values starting at component zero of the current derivative row without checking the count.",
+    "operation": "Pass one address per derivative in state order and end the list with a null double pointer. For positions followed by velocities, supply velocities followed by accelerations. For Euler–Cromer, supply only velocities here and use deriv2_in for accelerations. Each call copies values starting at component zero of the current derivative row without checking the count.",
     "related": ["state_in", "deriv2_in", "integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L161-L179",
     "topic": "State and derivatives"
@@ -37,12 +37,12 @@
     "summary": "Load accelerations for a technique with separate second derivatives.",
     "call_phase": "In the integration job, before integrate() with a technique that uses separate accelerations.",
     "example_context": "C · integration job",
-    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Euler-Cromer, two states. Pass the model's position and velocity. */\nint step_axis(double *pos, double *vel, double acc) {\n    load_state(pos, (double *)NULL);\n    load_deriv(vel, (double *)NULL);\n    load_deriv2(&acc, (double *)NULL);\n    int pass = integrate();\n    unload_state(pos, vel, (double *)NULL);\n    return pass;\n}",
-    "operation": "For Euler-Cromer, pass one acceleration address per position in the same order, followed by a null double pointer. The method copies values into the current second-derivative row starting at zero. It checks neither the count nor whether the technique allocated this row. A second-order problem alone does not imply that the technique uses separate storage.",
+    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Euler–Cromer, two states. Pass the model's position and velocity. */\nint step_axis(double *pos, double *vel, double acc) {\n    load_state(pos, (double *)NULL);\n    load_deriv(vel, (double *)NULL);\n    load_deriv2(&acc, (double *)NULL);\n    int pass = integrate();\n    unload_state(pos, vel, (double *)NULL);\n    return pass;\n}",
+    "operation": "For Euler–Cromer, pass one acceleration address per position in the same order, followed by a null double pointer. The method copies values into the current second-derivative row starting at zero. It checks neither the count nor whether the technique allocated this row. A second-order problem alone does not imply that the technique uses separate storage.",
     "related": ["deriv_in", "integrate", "state_out"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L181-L199",
     "sources": {
-      "Native Euler-Cromer": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Cromer_Integrator.cpp#L109-L130",
+      "Native Euler–Cromer": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Cromer_Integrator.cpp#L109-L130",
       "ER7 acceleration source": "trick_source/er7_utils/trick/integration/src/trick_integrator.cc#L221-L237"
     },
     "topic": "State and derivatives"
@@ -51,8 +51,8 @@
     "summary": "Copy the result of one integration pass back to the model.",
     "call_phase": "In the integration job, immediately after integrate() on every pass, including intermediate passes.",
     "example_context": "C · integration helper",
-    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* After loading x, y, vx, vy and their rates, return this result. */\nint advance_motion(double pos[2], double vel[2]) {\n    int pass = integrate();\n    unload_state(&pos[0], &pos[1], &vel[0], &vel[1], (double *)NULL);\n    return pass;\n}",
-    "operation": "After each call to integrate, pass writable scalar addresses in state order followed by a null double pointer. The method reads the workspace row selected by the new intermediate step, starting at component zero, without checking the count. Unload intermediate estimates as well as the final result so derivative jobs see the updated state. For second-order problems, unload all positions then all velocities, including for Euler-Cromer.",
+    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Load x, y, vx, vy, and their rates. Return the result of advance_motion. */\nint advance_motion(double pos[2], double vel[2]) {\n    int pass = integrate();\n    unload_state(&pos[0], &pos[1], &vel[0], &vel[1], (double *)NULL);\n    return pass;\n}",
+    "operation": "After each call to integrate, pass writable scalar addresses in state order followed by a null double pointer. The method reads the workspace row selected by the new intermediate step, starting at component zero, without checking the count. Unload intermediate estimates as well as the final result so derivative jobs see the updated state. For second-order problems, including those that use Euler–Cromer, unload all positions followed by all velocities.",
     "related": ["state_in", "integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L201-L219",
     "topic": "State and derivatives"
@@ -72,22 +72,22 @@
     "call_phase": "Once per integration job invocation, between loading and unloading the state.",
     "example_context": "C · integration job",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Two-state RK4. Pass the model fields and this pass's acceleration. */\nint step_motion(double *pos, double *vel, double acc) {\n    load_state(pos, vel, (double *)NULL);\n    load_deriv(vel, &acc, (double *)NULL);\n    int pass = integrate();\n    unload_state(pos, vel, (double *)NULL);\n    return pass;\n}",
-    "operation": "Load state and derivatives before the call, unload the result after each pass and return the pass number unchanged from the integration job. The loop runs derivative jobs before subsequent passes. Jobs in the same loop must follow the same pass sequence. For example, classical fourth-order Runge-Kutta returns 1, 2, 3 and then 0 for one interval.",
+    "operation": "Load state and derivatives before the call, unload the result after each pass, and return the pass number unchanged from the integration job. The loop runs derivative jobs before subsequent passes. Jobs in the same loop must follow the same pass sequence. For example, classical fourth-order Runge–Kutta returns 1, 2, 3, and then 0 for one interval.",
     "returns": "A positive intermediate step number when another pass is needed, or 0 when the interval is complete.",
     "related": ["state_in", "deriv_in", "state_out", "integrate_1st_order_ode", "integrate_2nd_order_ode"],
     "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L441-L512",
     "sources": {
-      "Native Runge-Kutta": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L71-L128",
+      "Native Runge–Kutta": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L71-L128",
       "ER7 first-order technique": "trick_source/er7_utils/trick/integration/include/trick_first_order_ode_integrator.hh#L134-L145"
     },
     "topic": "Stepping and time"
   },
   "integrate_1st_order_ode": {
     "summary": "Advance a first-order system one pass in place.",
-    "call_phase": "Once per integration job invocation, instead of the separate load, integrate and unload calls.",
+    "call_phase": "Once per integration job invocation, instead of the separate load, integrate, and unload calls.",
     "example_context": "C · derivative and integration jobs",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Two-state RK4: pass the same model instance to both jobs. */\ntypedef struct {\n    double state[2];  /* position, velocity */\n    double rates[2];  /* velocity, acceleration */\n    double omega;\n} Oscillator;\n\n/* Derivative job */\nint oscillator_deriv(Oscillator *model) {\n    model->rates[0] = model->state[1];\n    model->rates[1] = -model->omega * model->omega * model->state[0];\n    return 0;\n}\n\n/* Integration job */\nint step_oscillator(Oscillator *model) {\n    return integrate_1st_order_ode(model->rates, model->state);\n}",
-    "operation": "Supply two arrays of num_state doubles, with each derivative at the same index as its state. Compute rates in the derivative job and store them in the model for the integration job. In a coupled loop, this lets every derivative job read the same trial state before any integration job advances it. Computing rates during integration could mix an updated neighbor's state with the current model's old state. Native Trick copies the arrays into its buffers, calls integrate once and copies the resulting workspace row back to the state array. ER7 uses the caller's arrays directly and requires a technique that provides a first-order solver.",
+    "operation": "Supply two arrays of num_state doubles, with each derivative at the same index as its state. Compute rates in the derivative job and store them in the model for the integration job. In a coupled loop, all derivative jobs then read the same trial state before any integration job advances it. Computing rates during integration could mix a neighbor's updated state with the current model's old state. Native Trick copies the arrays into its buffers, calls integrate once, and copies the resulting workspace row back to the state array. ER7 uses your arrays directly and requires a technique that provides a first-order solver.",
     "returns": "The intermediate step number, or 0 on completion. The base implementation also reports an error and returns 0 without advancing if is_2nd_order_ODE_technique is set.",
     "related": ["integrate", "integrate_2nd_order_ode"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L33-L56",
@@ -103,12 +103,12 @@
     "call_phase": "Once per integration job invocation, with accelerations evaluated at the current trial state.",
     "example_context": "C · integration job",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Six-state RK4: the job updates both model arrays in place. */\nint step_body(double pos[3], double vel[3], const double acc[3]) {\n    return integrate_2nd_order_ode(acc, vel, pos);\n}",
-    "operation": "For N coordinates, configure 2N state components and pass three arrays of N doubles in acceleration, velocity, position order. The call updates velocity and position in place. Native Trick normally packs positions then velocities as state and velocities then accelerations as derivatives. With use_deriv2 set, it loads the three arrays separately. Native Euler-Cromer reads separate accelerations but does not set this flag, so use the explicit load, integrate and unload sequence for that technique. ER7 passes the three arrays directly to its second-order solver.",
+    "operation": "For N coordinates, configure 2N state components. Pass three arrays of N doubles in this order: acceleration, velocity, and position. The call updates velocity and position in place. Native Trick normally stores positions followed by velocities in the state vector and velocities followed by accelerations in the derivative vector. With use_deriv2 set, Trick loads the three arrays separately. Native Euler–Cromer reads separate accelerations but does not set this flag, so use the explicit load, integrate, and unload sequence for that technique. ER7 passes the three arrays directly to its second-order solver.",
     "returns": "The intermediate step number when another pass is needed, or 0 when the interval is complete.",
     "related": ["integrate", "integrate_1st_order_ode", "deriv2_in"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L60-L90",
     "sources": {
-      "Native Euler-Cromer": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Cromer_Integrator.cpp#L109-L130",
+      "Native Euler–Cromer": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Cromer_Integrator.cpp#L109-L130",
       "ER7 array interface": "trick_source/er7_utils/trick/integration/include/trick_integrator.hh#L146-L165"
     },
     "topic": "Stepping and time"
@@ -118,7 +118,7 @@
     "call_phase": "During model setup, once for a fresh native integrator that the factory did not initialize.",
     "example_context": "C++ · model initialization",
     "example": "#include \"trick/RK4_Integrator.hh\"\n\n// Pass a default-constructed native RK4 member of the model.\nvoid initialize_motion(Trick::RK4_Integrator &solver) {\n    solver.initialize(6, 0.01);  // Three positions, three velocities; 10 ms.\n}",
-    "operation": "The technique sets num_state and dt and allocates its state, derivative and workspace arrays. Count scalar state components, not derivative buffers. A second-order system with N positions and N velocities needs 2N components. The factory already initializes the object. Native implementations such as RK4 allocate new storage without releasing the old arrays; ER7 releases its previous storage first.",
+    "operation": "The technique sets num_state and dt and allocates its state, derivative, and workspace arrays. Count scalar state components, not derivative buffers. A second-order system with N positions and N velocities needs 2N components. The factory already initializes the object. Native implementations such as RK4 allocate new storage without releasing the old arrays. ER7 releases its previous storage first.",
     "related": ["Integrator", "integrate"],
     "source": "trick_source/sim_services/Integrator/trick_algorithms/RK4_Integrator.cpp#L6-L42",
     "sources": {
@@ -142,13 +142,13 @@
     "call_phase": "During setup or between intervals, before the loop decides whether to run derivative jobs.",
     "example_context": "C++ · model setup",
     "example": "#include \"trick/Integrator.hh\"\n\nvoid configure_rates(Trick::Integrator &solver) {\n    if (solver.get_Integrator_type() == Euler) {\n        solver.set_first_step_deriv(true);\n    }\n}",
-    "operation": "The loop runs derivative jobs before the first pass if any participating integrator requests them. Clearing this flag does not suppress another integrator's request or the evaluations before later passes. Choose a setting consistent with the technique: native Euler expects true and native Nystrom-Lear expects false.",
+    "operation": "The loop runs derivative jobs before the first pass if any participating integrator requests them. Clearing this flag does not suppress another integrator's request or the evaluations before later passes. Set the flag to true for native Euler and false for native Nyström–Lear.",
     "related": ["get_first_step_deriv", "set_last_step_deriv"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L225-L227",
     "sources": {
       "Loop decision": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L371-L401",
       "Euler": "trick_source/sim_services/Integrator/trick_algorithms/Euler_Integrator.cpp#L80-L85",
-      "Nystrom-Lear": "trick_source/sim_services/Integrator/trick_algorithms/NL2_Integrator.cpp#L116-L121"
+      "Nyström–Lear": "trick_source/sim_services/Integrator/trick_algorithms/NL2_Integrator.cpp#L116-L121"
     },
     "topic": "Configuration"
   },
@@ -168,7 +168,7 @@
     "call_phase": "During setup or between intervals, before the loop checks for a final derivative evaluation.",
     "example_context": "C++ · model setup",
     "example": "#include \"trick/Integrator.hh\"\n\nvoid enable_acceleration_log(Trick::Integrator &solver) {\n    // The post_integration job logs acceleration at the completed state.\n    solver.set_last_step_deriv(true);\n}",
-    "operation": "If the loop or any participating integrator requests it, the scheduler runs derivative jobs once more after processing dynamic events and before post-integration jobs. This refreshes derivatives at the final state without taking another integration pass.",
+    "operation": "If the loop or any participating integrator requests a final evaluation, the scheduler runs derivative jobs after processing dynamic events and before running post-integration jobs. The extra evaluation refreshes derivatives at the final state without another integration pass.",
     "related": ["get_last_step_deriv", "set_first_step_deriv"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L233-L235",
     "sources": {
@@ -194,7 +194,7 @@
     "summary": "Identify the integration technique implemented by this object.",
     "call_phase": "After selecting the integrator. Call get_integ_type() from the model's integration job so it reports the technique for that job.",
     "example_context": "C++ · integration helper",
-    "example": "#include \"trick/Integrator.hh\"\n#include \"trick/integrator_c_intf.h\"\n\n// Choose the separate acceleration load for Euler-Cromer.\nbool load_acceleration_separately() {\n    return get_integ_type() == Euler_Cromer;\n}",
+    "example": "#include \"trick/Integrator.hh\"\n#include \"trick/integrator_c_intf.h\"\n\n// Choose the separate acceleration load for Euler–Cromer.\nbool load_acceleration_separately() {\n    return get_integ_type() == Euler_Cromer;\n}",
     "operation": "Built-in integrators override this method to report their technique. A custom integrator that inherits the base implementation reports User_Defined.",
     "returns": "The Integrator_type value for the technique.",
     "related": ["initialize", "integrate"],
@@ -207,7 +207,7 @@
   },
   "Integrator": {
     "summary": "Initialize the common fields of a derived integrator.",
-    "operation": "The abstract base starts with zero state components, no allocated arrays, time and intermediate step zero, and an initial step and target of 0.01 seconds. It requests derivatives before the first pass but not after completion. The concrete technique supplies storage and its configured time step.",
+    "operation": "The base constructor sets the state count, time, and intermediate step to zero. It sets the initial time step and target time to 0.01 s and requests derivatives before the first pass but not after completion. The concrete technique allocates the arrays and sets the configured time step.",
     "related": ["initialize", "~Integrator"],
     "source": "trick_source/sim_services/Integrator/src/Integrator.cpp#L9-L29",
     "topic": "Framework services",
@@ -226,7 +226,7 @@
     "call_phase": "Between intervals, when the selected technique documents a reset hook.",
     "example_context": "C++ · model reset",
     "example": "#include \"trick/Integrator.hh\"\n\n// The model has already replaced the state. Let a custom solver\n// discard its history if it overrides reset().\nvoid after_state_change(Trick::Integrator &solver) {\n    solver.reset();\n}",
-    "operation": "The base implementation does nothing. It does not change time, clear the intermediate step or write saved state back to the model. Native state restoration is a separate operation, state_reset.",
+    "operation": "The base implementation does nothing. It does not change time, clear the intermediate step, or write saved state back to the model. To restore the saved state in a native build, call state_reset.",
     "related": ["state_reset", "initialize"],
     "source": "include/trick/Integrator.hh#L135",
     "topic": "Framework services"

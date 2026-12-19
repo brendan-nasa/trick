@@ -17,21 +17,21 @@ trick.stop(10.0)</pre>
       <td>Read the software frame duration in seconds. Older examples may use
       <code>trick.sim_services.exec_get_software_frame()</code>.</td></tr>
     <tr><td><a href="#executive-stop"><code>trick.stop(10.0)</code></a></td>
-      <td>Stop at simulation time 10 seconds. When the simulation includes
+      <td>Stop at simulation time 10 s. When the simulation includes
       <code>trick_sys</code>, this shortcut calls <code>trick_sys.sched.stop(10.0)</code>.</td></tr>
   </tbody>
 </table>
 <p>Python and C calls with the same name can accept different arguments.
-<a href="#checkpoint-checkpoint">trick.checkpoint</a> accepts either a time
-or a filename, while the C function accepts only a filename.</p>
+<a href="#checkpoint-checkpoint"><code>trick.checkpoint</code></a> accepts either a time
+or a filename. The C function accepts only a filename.</p>
 <h2>Assigning a value with units</h2>
 <pre data-language="Python" data-example>angle = trick.attach_units("d", -90.0)</pre>
 <p><code>trick.attach_units(units, value)</code> takes the units string first.
 Assign the result to a compatible field so Trick can convert it to the declared units. By contrast,
-the second argument of <a href="#recording-add_variable">group.add_variable</a>
+the second argument of <a href="#recording-add_variable"><code>group.add_variable</code></a>
 names a log column; it does not change the units.</p>
 <h2>When a name is missing</h2>
-<p>Check the objects included by <a href="#include">default_trick_sys.sm</a>
+<p>Check the objects included by <a href="#include"><code>default_trick_sys.sm</code></a>
 and any <code>TRICK_NO_*</code> switches. The default Python processor is
 <code>trick_ip.ip</code>; <code>TRICK_NO_INPUTPROCESSOR</code> omits it.
 Conditional shortcuts require their corresponding object. Use

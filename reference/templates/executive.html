@@ -1,15 +1,16 @@
-<p>The default system owns one Executive at <a href="#trick_sys.sched">trick_sys.sched</a>.
-Use that object in an input file, or call the <code>exec_*</code> helpers from model code.
-In C++, <code>the_exec</code> points to the active Executive. Do not construct a second
-Executive to access the running simulation.</p>
+<p>The default system provides one Executive at <a href="#trick_sys.sched"><code>trick_sys.sched</code></a>.
+Use that object in an input file or call the <code>exec_*</code> functions from model code.
+In C++, use <code>the_exec</code> to access the active Executive instead of constructing a second one.</p>
 <h2>Quick lookup</h2>
 <pre data-language="Python" data-example># input.py
 now = trick_sys.sched.get_sim_time()
 trick.exec_set_software_frame(0.01)
 trick.stop(now + 10.0)</pre>
-<p>During initialization Trick runs default data, processes input, then runs initialization jobs.
-In run mode it dispatches scheduled work between frame boundaries. Freeze uses a separate
-clock. See <a href="#sim-mode">modes and commands</a> and <a href="#end_of_frame">end_of_frame</a>.</p>
+<p>At startup, the Executive runs <code>default_data</code> jobs, processes input, and
+runs <code>initialization</code> jobs unless the input file restores a checkpoint.
+In Run mode, the Executive dispatches scheduled jobs between software frame boundaries.
+In Freeze mode, a separate clock advances while simulation time stays fixed.
+See <a href="#sim-mode">modes and commands</a> and <a href="#end_of_frame"><code>end_of_frame</code></a>.</p>
 <p>To check your simulation’s configured job schedule, open
 <a href="#executive-write_s_job_execution"><code>S_job_execution</code></a> in the output directory.
 Use <a href="#job-class-order"><code>job_class_order</code></a> to change the order of scheduled classes.</p>

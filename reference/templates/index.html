@@ -32,8 +32,11 @@ root.classList.add('loading');
 {% include "appearance.js" %}
 </script>
 <body>
+{% macro format_count(n) -%}
+{{ "{:,}".format(n) if n >= 10000 else n }}
+{%- endmacro %}
 {% macro count(public, total) -%}
-<b class="external">{{ "{:,}".format(public) }}</b><b class="internal">{{ "{:,}".format(total) }}</b>
+<b class="external">{{ format_count(public) }}</b><b class="internal">{{ format_count(total) }}</b>
 {%- endmacro %}
 <header>
   <a href="#home" class="brand">
@@ -42,9 +45,9 @@ root.classList.add('loading');
   </a>
   <span class="version">{{ version }}</span>
   <div class="preferences">
-    <label class="switch" title="Show framework internals throughout the reference">
+    <label class="switch" title="Include internal Trick types and operations">
       Internals
-      <input id="internal" type="checkbox" role="switch" autocomplete="off" aria-label="Show framework internals">
+      <input id="internal" type="checkbox" role="switch" autocomplete="off" aria-label="Show Trick internals">
     </label>
     <details id="appearance">
       <summary aria-label="Appearance" title="Appearance">Aa</summary>
@@ -78,7 +81,10 @@ root.classList.add('loading');
       </div>
     </details>
   </div>
-  <nav><a href="#executive">Executive</a><a href="#memory">Memory</a><a href="#integration">Integration</a><a href="#recording">Recording</a><a href="#checkpoint">Checkpoints</a><a href="#inventory">Inventory</a></nav>
+  <nav>
+    {% for key in services %}<a href="#{{ key }}">{{ pages[key].category }}</a>{% endfor %}
+    <a href="#inventory">Inventory</a>
+  </nav>
 </header>
 <script>
 const internal = document.getElementById('internal');
@@ -93,7 +99,7 @@ setupAppearance(document.getElementById('appearance'), internal);
   <kbd aria-hidden="true">/</kbd>
 </div>
 <main>
-  <p id="topic-hint" hidden>This topic contains framework operations.
+  <p id="topic-hint" hidden>This topic covers internal Trick operations.
     <button type="button" class="show-internals">Show internals</button></p>
   {% include "home.html" %}
   {% set source_base = "https://github.com/nasa/trick/blob/" ~ revision ~ "/" %}
@@ -107,12 +113,14 @@ setupAppearance(document.getElementById('appearance'), internal);
       {% elif page.category == 'Data Recording' and slug != 'recording' %}<a href="#recording">Data Recording</a> / {{ page.kind }}
       {% elif page.category == 'Checkpoint and Restart' and slug != 'checkpoint' %}<a href="#checkpoint">Checkpoint and Restart</a> / {{ page.kind }}
       {% else %}{{ page.category }} / {{ page.kind }}{% endif %}
+      {% if page.status is defined %} / {{ page.status|capitalize }}{% endif %}
     </div>
     <h1><code>{{ page.name }}</code></h1>
+    <p class="lead">{{ page.summary|prose }}</p>
     {% if page.status|default('') == 'internal' %}
-    <p class="internal-hint">This is a framework entry. <button type="button" class="show-internals">Show internals</button></p>
+    <p class="internal-hint">Trick uses this entry internally. Most models and input files do not need it.
+      <button type="button" class="show-internals">Show internals</button></p>
     {% endif %}
-    <p class="lead">{{ page.summary }}</p>
     {% set body %}
     {% if page.phase is defined %}
       {% include "job.html" %}
@@ -126,7 +134,7 @@ setupAppearance(document.getElementById('appearance'), internal);
       <h2>Syntax <small>S_define</small></h2>
       <pre data-language="S_define">{{ page.job_syntax }}</pre>
       <h2>Execution</h2>
-      <p>{{ page.operation }}</p>
+      <p>{{ page.operation|prose }}</p>
     {% else %}
       {% include slug ~ ".html" %}
     {% endif %}
@@ -138,13 +146,20 @@ setupAppearance(document.getElementById('appearance'), internal);
       {% include "operation-index.html" %}
     {% endif %}
     <h2>Related entries</h2>
-    <div class="links">{% for other in page.related %}<a href="#{{ other }}"{% if pages[other].status|default('') == 'internal' %} class="internal"{% endif %}>{{ pages[other].name }}</a>{% endfor %}</div>
+    <div class="links">
+      {% for other in page.related %}
+      {% set name = pages[other].name %}
+      <a href="#{{ other }}"{% if pages[other].status|default('') == 'internal' %} class="internal"{% endif %}>
+        {%- if ' ' in name %}{{ name|prose }}{% else %}<code>{{ name }}</code>{% endif -%}
+      </a>
+      {% endfor %}
+    </div>
     <h2>Source</h2>
     <div class="links">{% for title, path in page.sources.items() %}<a href="{{ source_base }}{{ path }}">{{ title }} ↗</a>{% endfor %}</div>
   </article>
   {% endfor %}
   <section id="inventory" hidden>
-    <div class="crumb"><a href="#home">Index</a> / Source candidates</div>
+    <div class="crumb"><a href="#home">Index</a> / Inventory</div>
     <div class="filters">
       <h1 id="count" aria-live="polite"></h1>
       {% for key, values in [('interface', coverage.by_interface), ('kind', coverage.by_kind), ('status', coverage.by_status)] %}
@@ -158,7 +173,7 @@ setupAppearance(document.getElementById('appearance'), internal);
     <details id="kind-help">
       <summary>What do the kinds mean?</summary>
       <p>Kind describes a name in one interface. A single page can cover several kinds.
-      For example, <a href="#recording-modes">DR_Freq</a> is an enum,
+      For example, <a href="#recording-modes"><code>DR_Freq</code></a> is an enum,
       <code>Trick::DR_Always</code> is one of its enumerators, and Python exposes
       that value as the constant <code>trick.DR_Always</code>.</p>
       <table>
@@ -167,15 +182,17 @@ setupAppearance(document.getElementById('appearance'), internal);
           {% for kind in coverage.by_kind|sort %}
           <tr data-kind="{{ kind }}">
             <th scope="row">{{ kind }}</th>
-            <td>{{ kinds[kind].meaning }}</td>
+            <td>{{ kinds[kind].meaning|prose }}</td>
             <td><code>{{ kinds[kind].example }}</code></td>
           </tr>
           {% endfor %}
         </tbody>
       </table>
     </details>
-    <p class="note">Reviewed entries have authored documentation, not a guarantee of support.
-    Availability depends on the build. Expand a source candidate to see its bindings.</p>
+    <p class="note"><strong>Reviewed</strong> entries link to reference pages.
+    Expand an <strong>unreviewed</strong> entry to inspect declarations and source links
+    from Trick headers, Python bindings, or build files.
+    Neither status guarantees support or availability in your build.</p>
     <p id="hidden-matches" hidden><span id="hidden-count" aria-live="polite"></span>
       <button type="button" class="show-internals">Show internals</button></p>
     <div id="results" class="list"></div>

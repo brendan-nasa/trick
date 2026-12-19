@@ -1,4 +1,4 @@
-"""Simulation checkpoints, restart hooks and the classic text representation."""
+"""Simulation checkpoints, restart hooks, and the Classic text format."""
 
 from collections import defaultdict
 
@@ -24,18 +24,18 @@ HOOKS = {"checkpoint", "post_checkpoint", "preload_checkpoint", "restart"}
 STL_API = {"trick/checkpoint_stl.hh", "checkpoint_stl", "restore_stl", "delete_stl"}
 
 FIELDS = {
-    "checkpoint_times": "Pending one-shot times in tics, earliest first.",
-    "safestore_period": "Recurring interval in tics. Set the period before enabling.",
-    "safestore_time": "Next recurring write time, in absolute simulation tics.",
-    "pre_init_checkpoint": "Request chkpnt_pre_init at initialization phase 1.",
-    "post_init_checkpoint": "Request chkpnt_post_init at initialization phase 65535.",
-    "end_checkpoint": "Request chkpnt_end at shutdown phase 0.",
-    "safestore_enabled": "Allow periodic writes to chkpnt_safestore.",
-    "output_file": "Last checkpoint output path, not proof of a successful write.",
-    "load_checkpoint_file_name": "Pending input path. Empty after the load job returns.",
-    "redirect_data_recording": "Apply the stored directory before restarting jobs.",
-    "redirected_data_recording_directory": "Requested new output directory.",
-    "cpu_num": "−1 for an in-process write; a positive number requests a fork.",
+    "checkpoint_times": "Pending one-time requests in tics, earliest first.",
+    "safestore_period": "Interval in tics between recurring writes.",
+    "safestore_time": "Absolute simulation time in tics of the next recurring write.",
+    "pre_init_checkpoint": "Whether to write chkpnt_pre_init in initialization phase 1.",
+    "post_init_checkpoint": "Whether to write chkpnt_post_init in initialization phase 65535.",
+    "end_checkpoint": "Whether to write chkpnt_end in shutdown phase 0.",
+    "safestore_enabled": "Whether to write chkpnt_safestore at each due time.",
+    "output_file": "Path of the last attempted write, even if the write failed.",
+    "load_checkpoint_file_name": "Pending input path. The load job clears the path before returning.",
+    "redirect_data_recording": "Whether to change the output directory before restart jobs run.",
+    "redirected_data_recording_directory": "Requested output directory for the restart.",
+    "cpu_num": "−1 for writes in the simulation process. A positive number requests a fork.",
 }
 
 

@@ -94,7 +94,7 @@ def check_restart(sim, original, final, logs):
 
 
 def check_motion(report):
-    """With a = 2 and zero initial state, x(t) = t² and v(t) = 2t."""
+    """From rest at the origin with a = 2 m/s², x(t) = ½at² and v(t) = at."""
     position, velocity, passes, cycles = report.split()
     if not (
         math.isclose(float(position), 0.0625)
@@ -103,7 +103,7 @@ def check_motion(report):
         and int(cycles) == 2
     ):
         raise ValueError(
-            f"Unexpected RK4 position, velocity, passes or cycles: {report}"
+            f"Unexpected RK4 position, velocity, passes, or cycles: {report}"
         )
     return {
         "position": float(position),

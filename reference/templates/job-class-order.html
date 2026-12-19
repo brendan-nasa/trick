@@ -3,7 +3,7 @@
     sensor, scheduled, effector
 };</pre>
 <p>When all three classes have jobs due at the same time, this simulation reads
-sensors first, runs scheduled jobs next and updates effectors last. The order
+sensors first, runs scheduled jobs next, and updates effectors last. The order
 does not change how often each job runs.</p>
 <p class="notice">This list replaces the default. For example, removing
 <code>sensor</code> would leave sensor jobs out of the scheduled loop. Check for
@@ -18,6 +18,6 @@ system_advance_sim_time, system_moding, integ_loop</pre>
 <h2>Default order</h2>
 <div class="links">
   {% for key in pages.executive.jobs.Scheduled %}
-  <a href="#{{ key }}">{{ pages[key].name }}</a>
+  <a href="#{{ key }}"><code>{{ pages[key].name }}</code></a>
   {% endfor %}
 </div>

@@ -1,9 +1,10 @@
-{% if page.status is defined %}
-<p class="notice">{{ page.status|capitalize }}{% if page.status == 'internal' %} · Framework operation, not a normal model or input-file call.{% endif %}</p>
-{% endif %}
-{% if page.caution is defined %}<p class="notice">{{ page.caution }}</p>{% endif %}
 {% if page.call_phase is defined %}
-<p><strong>When to call:</strong> {{ page.call_phase }}</p>
+<p><strong>When to call:</strong> {{ page.call_phase|prose }}</p>
+{% endif %}
+{% if page.caution is defined %}<p class="notice">{{ page.caution|prose }}</p>{% endif %}
+{% if page.cpp_example is defined %}
+<h2>Example <small>C++</small></h2>
+<pre data-language="C++" data-example>{{ page.cpp_example }}</pre>
 {% endif %}
 <h2>Syntax</h2>
 <dl class="syntax">
@@ -13,10 +14,10 @@
 </dl>
 {% if page.service == 'integration' and 'integrator.' in page.syntax.get('Python', '') %}
 <p class="note"><code>integrator</code> denotes the object returned by
-<a href="#integration-loop">motion_loop.getIntegrator(…)</a>, not a global input variable.</p>
+<a href="#integration-loop"><code>motion_loop.getIntegrator(…)</code></a>, not a global input variable.</p>
 {% elif page.service == 'recording' and 'group.' in page.syntax.get('Python', '') %}
-<p class="note"><code>group</code> is a <a href="#DRAscii">DRAscii</a>,
-<a href="#DRBinary">DRBinary</a> or <a href="#DRHDF5">DRHDF5</a> instance.</p>
+<p class="note"><code>group</code> is a <a href="#DRAscii"><code>DRAscii</code></a>,
+<a href="#DRBinary"><code>DRBinary</code></a>, or <a href="#DRHDF5"><code>DRHDF5</code></a> instance.</p>
 {% endif %}
 {% if page.parameters %}
 <h2>Parameters</h2>
@@ -24,19 +25,21 @@
   <thead><tr><th>Name</th><th>Native type</th><th>Meaning</th></tr></thead>
   <tbody>
     {% for name, type in page.parameters.items() %}
-    <tr><td><code>{{ name }}</code></td><td><code>{{ type }}</code></td><td>{{ page.meanings[name] }}</td></tr>
+    <tr><td><code>{{ name }}</code></td><td><code>{{ type }}</code></td><td>{{ page.meanings[name]|prose }}</td></tr>
     {% endfor %}
   </tbody>
 </table>
 {% endif %}
 <h2>Operation</h2>
-<p>{{ page.operation }}</p>
+{% for paragraph in page.operation.split('\n\n') %}
+<p>{{ paragraph|prose }}</p>
+{% endfor %}
 {% if page.returns is defined %}
 <h2>Return value</h2>
-<p>{{ page.returns }}</p>
+<p>{{ page.returns|prose }}</p>
 {% endif %}
 {% for name, note in page.notes.items() %}
-<p><code>{{ name }}</code> · {{ note }}</p>
+<p><code>{{ name }}</code> · {{ note|prose }}</p>
 {% endfor %}
 {% if page.example is defined %}
 <h2>Example <small>{{ page.example_context|default('input.py') }}</small></h2>

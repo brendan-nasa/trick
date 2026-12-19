@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import re
 import subprocess
 from collections import Counter, defaultdict
 from html.parser import HTMLParser
@@ -10,6 +11,7 @@ from itertools import chain
 from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
+from markupsafe import Markup
 
 import bindings
 import checkpoint
@@ -63,13 +65,32 @@ def git_version(root):
         return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
     revision = git("rev-parse", "HEAD")
-    short = git("rev-parse", "--short", revision)
     tags = git("tag", "--points-at", revision, "--sort=refname").splitlines()
-    if tags:
-        return revision, f"{tags[0]} ({short})"
-    if git("branch", "--show-current") == "master":
-        return revision, f"master ({short})"
-    return revision, short
+    label = tags[0] if tags else None
+    if not label:
+        # The generator can live on a separate branch from the Trick source
+        # it documents. Compare trees, not just the checked-out branch name.
+        tips = git(
+            "for-each-ref",
+            "--format=%(objectname)",
+            "refs/heads/master",
+            "refs/remotes/origin/master",
+        ).splitlines()
+        if tips:
+            master = tips[0]  # Local master sorts before origin/master.
+            if revision == master or not git(
+                "diff",
+                "--name-only",
+                master,
+                revision,
+                "--",
+                ".",
+                ":(exclude)reference/",
+                ":(exclude).github/workflows/",
+            ):
+                revision, label = master, "master"
+    short = git("rev-parse", "--short=7", revision)
+    return revision, f"{label} ({short})" if label else short
 
 
 def _overloads(rows):
@@ -399,6 +420,36 @@ class ArticleText(HTMLParser):
             self.parts.append(data)
 
 
+# Keep the catalog and search index plain text. Mark up only recognizable
+# code spellings, not ordinary words that happen to be method names.
+_CODE = re.compile(
+    r"""
+    \b(?:
+        log_<group>(?:\.\w+)? | log_\* | chkpnt_(?:<time>)? | trick-CP
+        | [a-zA-Z_]\w*(?:(?:::|\.)[a-zA-Z_]\w*)+
+        | [a-zA-Z_]\w*_\w+ | \w*[a-z][A-Z][a-z]\w*
+        | SIG[A-Z0-9]+ | NULL | nullptr | REF2 | DRAscii | DRBinary | DRHDF5
+        | printf | snprintf | bool | None | [a-zA-Z_]\w*(?=\()
+    )(?!\w)(?:\([^()\n]*\))?
+    """,
+    re.VERBOSE,
+)
+
+
+def _prose(text):
+    """Escape the prose and the identifiers, including literal angle brackets."""
+    parts = []
+    start = 0
+    for match in _CODE.finditer(text):
+        parts.extend((
+            text[start : match.start()],
+            Markup("<code>{}</code>").format(match[0]),
+        ))
+        start = match.end()
+    parts.append(text[start:])
+    return Markup("").join(parts)
+
+
 def _page_record(page, body):
     text = ArticleText()
     text.feed(str(body))
@@ -416,6 +467,7 @@ def render(data):
         undefined=StrictUndefined,
     )
     env.policies["json.dumps_kwargs"] = {"separators": (",", ":")}
+    env.filters["prose"] = _prose
     public_topics = defaultdict(set)
     public_operations = Counter()
     for page in data["pages"].values():

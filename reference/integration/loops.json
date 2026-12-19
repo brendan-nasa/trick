@@ -2,18 +2,18 @@
   "Trick::IntegrationManager": {
     "status": "internal",
     "summary": "Track which integration loop runs each sim object's jobs.",
-    "operation": "Loop schedulers share this index of the Executive's sim objects. An integration job stays with its declaring object because its supplemental data selects an integrator. For derivative, pre-integration, dynamic event and post-integration jobs, supplemental data can instead designate another sim object whose loop should run the job. Change membership through the loop scheduler, not this index.",
+    "operation": "Loop schedulers share this index of the Executive's sim objects. An integration job stays with its declaring object because its supplemental data selects an integrator. For derivative, pre-integration, dynamic event, and post-integration jobs, supplemental data can instead assign the job to another sim object's loop. Change membership through the loop scheduler, not the index.",
     "source": "trick_source/sim_services/Integrator/src/IntegLoopManager.cpp#L44-L200",
     "methods": {
-      "IntegrationManager": "Create an empty index. Trick constructs one shared instance for the loop schedulers.",
-      "is_empty": "Return true if no sim objects are indexed, including before the first build and during checkpoint reload.",
-      "build_sim_object_info": "Index jobs and resolve assignments to other objects when the Executive's object list changes. Changes to jobs alone do not trigger a rescan.",
-      "clear_sim_object_info": "Discard all cached jobs and loop assignments before loading a checkpoint.",
-      "clear_integrated_by": "Clear only the specified scheduler's ownership records before it rebuilds its queues.",
-      "get_integrated_by": "Return the recorded scheduler, or null if the object is unknown or has no loop.",
-      "set_integrated_by": "Record the scheduler responsible for an object during a rebuild. An object still unknown after a lookup retry is ignored.",
-      "add_jobs_to_queue": "Queue the object's jobs of the requested class, including jobs assigned from other objects. An unknown object or class name throws std::out_of_range.",
-      "find_sim_object": "Resolve the address of a most-derived object to its SimObject pointer. Return null if it cannot be found after refreshing the index."
+      "IntegrationManager": "Creates an empty index. Trick constructs one shared instance for the loop schedulers.",
+      "is_empty": "Returns true if the index contains no sim objects, including before the first build and during checkpoint reload.",
+      "build_sim_object_info": "Indexes jobs and resolves assignments to other objects when the Executive's object list changes. Changes to jobs alone do not trigger a rescan.",
+      "clear_sim_object_info": "Discards all cached jobs and loop assignments before Trick loads a checkpoint.",
+      "clear_integrated_by": "Clears only the specified scheduler's ownership records before the scheduler rebuilds its queues.",
+      "get_integrated_by": "Returns the recorded scheduler, or null if the object is unknown or has no loop.",
+      "set_integrated_by": "Records the scheduler responsible for an object during a rebuild. The manager ignores the object if a second lookup fails.",
+      "add_jobs_to_queue": "Queues the object's jobs of the requested class, including jobs assigned from other objects. Throws std::out_of_range for an unknown object or class name.",
+      "find_sim_object": "Returns the SimObject pointer for the address of a most-derived object, or null if the lookup still fails after the manager refreshes the index."
     },
     "sources": {
       "Shared manager": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L40-L44",
@@ -23,30 +23,30 @@
   },
   "Trick::IntegLoopScheduler": {
     "summary": "Advance a group of sim objects on one integration cycle.",
-    "operation": "The Executive advances simulation time first, so the loop integrates from the previous state time to the current time. After pre-integration jobs, it alternates derivative evaluations and integration passes until the step finishes. All integration jobs must agree on pass numbers and return zero on completion. The loop then resolves dynamic events by reintegrating to the event and back to the target, optionally refreshes derivatives and runs post-integration jobs.",
+    "operation": "The Executive advances simulation time first, so the loop integrates from the previous state time to the current time. After pre-integration jobs, the loop alternates derivative evaluations and integration passes until the step finishes. Return the same pass number from all integration jobs and zero on completion. The loop then resolves dynamic events by reintegrating to the event and back to the target. If requested, the loop refreshes derivatives before running post-integration jobs.",
     "source": "trick_source/sim_services/Integrator/src/IntegLoopScheduler.cpp#L332-L369",
     "methods": {
-      "IntegLoopScheduler": "Bind the loop to its parent sim object and initial cycle in seconds. The no-argument constructor is for checkpoint restoration.",
-      "~IntegLoopScheduler": "Let the parent destroy its scheduler at teardown. The destructor does not delete the default integrator.",
-      "add_integ_jobs_from_sim_object": "Deprecated. Queue matching jobs directly and return 0. This bypasses membership tracking and is incompatible with adding or removing objects through the scheduler.",
-      "call_deriv_jobs": "Run enabled derivative jobs once without advancing state. The loop object calls this during initialization.",
-      "integrate": "Run one Executive integration cycle. Return 0 on success or 1 for a missing integrator or an unexpected nonzero pass number, including during event processing.",
-      "add_sim_object": "Pass the object by reference or from Python. Once the index is built, adding it transfers it from its recorded loop and rebuilds queues. Return 0 on success or 1 for a duplicate. The C++ pointer overload does nothing and returns 0.",
-      "remove_sim_object": "Stop integrating an object without removing it from the simulation. Rebuild initialized queues and return 0, or return 1 if the object was not a member.",
-      "rebuild_jobs": "Recreate all five queues from current membership. Trick does this at default_data and restart; call it after registering a loop dynamically if default_data has already run.",
-      "restart_checkpoint": "Clear the shared object index before loading a checkpoint. The restart jobs rebuild queues from restored membership.",
-      "get_first_step_deriv_from_integrator": "Return true if the default integrator or any enabled integration job's own integrator needs derivatives on the first pass.",
-      "set_first_step_deriv": "Deprecated and ineffective. The integrators themselves determine whether the first pass needs derivatives.",
-      "get_last_step_deriv": "Return true if the loop or any participating integrator requests fresh derivatives before post-integration jobs.",
-      "set_last_step_deriv": "Request a final derivative evaluation when post-integration jobs need it. Setting false clears only the loop's request.",
-      "set_verbosity": "Set loop-level debug output. A nonzero level reports time, step size and pass information without changing individual integrator settings.",
-      "getIntegrator": "Allocate and install a new default integrator for the chosen algorithm and state count. Return its pointer, or null for an unknown algorithm. This does not free a previous default.",
-      "get_integ_cycle": "Return the next integration interval in seconds. It can differ from the nominal period immediately after a cycle change.",
-      "set_integ_cycle": "Set a positive period in seconds that spans whole clock tics. The next step bridges the old and new schedules, then the nominal period applies. Return 0 on success or 1 unless the parent has exactly one integ_loop job.",
-      "write_s_job_execution": "Write the five queues to the supplied S_job_execution stream. Return 0 even if the stream is null and nothing is written.",
-      "instrument_job_before": "Attach instrumentation before every job in the five queues. The queue routines currently return 0, so the result is not an insertion count.",
-      "instrument_job_after": "Attach instrumentation after every job in the five queues. Return 0 with the current queue implementation.",
-      "instrument_job_remove": "Remove instrumentation by job name across all five queues. Return 0 even when nothing matches."
+      "IntegLoopScheduler": "Binds the loop to its parent sim object and sets the initial period in seconds. Trick uses the no-argument constructor to restore checkpoints.",
+      "~IntegLoopScheduler": "The parent destroys its scheduler at teardown. The destructor does not delete the default integrator.",
+      "add_integ_jobs_from_sim_object": "Deprecated. Queues matching jobs directly and returns 0. The method bypasses membership tracking. Do not combine it with calls to add_sim_object or remove_sim_object.",
+      "call_deriv_jobs": "Runs enabled derivative jobs once without advancing the state. The loop object calls this method during initialization.",
+      "integrate": "Runs one Executive integration cycle. Returns 0 on success or 1 for a missing integrator or an unexpected nonzero pass number, including during event processing.",
+      "add_sim_object": "Pass the object by reference in C++ or add it from Python. After the manager builds the index, the scheduler transfers the object from any previous loop and rebuilds the queues. Returns 0 on success or 1 for a duplicate. The C++ pointer overload does nothing and returns 0.",
+      "remove_sim_object": "Removes an object from the loop but leaves it in the simulation. Rebuilds the queues if initialized. Returns 0 on success or 1 if the object was not a member.",
+      "rebuild_jobs": "Rebuilds all five queues from the current loop membership. Trick calls this method during default_data and restart. If you register a loop dynamically after default_data, call rebuild_jobs after registration.",
+      "restart_checkpoint": "Clears the shared object index before Trick loads a checkpoint. The restart jobs rebuild queues from restored membership.",
+      "get_first_step_deriv_from_integrator": "Returns true if the default integrator or any enabled integration job's own integrator needs derivatives on the first pass.",
+      "set_first_step_deriv": "This deprecated method has no effect. The integrators determine whether the first pass needs derivatives.",
+      "get_last_step_deriv": "Returns true if the loop or any participating integrator requests fresh derivatives before post-integration jobs.",
+      "set_last_step_deriv": "Sets the loop's request for a final derivative evaluation. Pass true if post-integration jobs need fresh derivatives. Passing false clears only the loop's request.",
+      "set_verbosity": "Sets the loop's debug level without changing individual integrator settings. At a nonzero level, the scheduler reports time, step size, and pass information.",
+      "getIntegrator": "Allocates and installs a new default integrator for the chosen algorithm and state count. Returns a pointer to the new integrator, or null for an unknown algorithm. The scheduler does not free the previous default.",
+      "get_integ_cycle": "Returns the next integration interval in seconds. The interval can differ from the nominal period immediately after a cycle change.",
+      "set_integ_cycle": "Specify a positive period in seconds that spans a whole number of clock tics. The next step bridges the old and new schedules. Subsequent steps use the new nominal period. Returns 0 on success or 1 if the parent has no integ_loop job or more than one.",
+      "write_s_job_execution": "Writes the five queues to the supplied S_job_execution stream. Returns 0 even if the stream is null and the method writes nothing.",
+      "instrument_job_before": "Attaches instrumentation before every job in the five queues. With the current queue implementation, the method returns 0, not an insertion count.",
+      "instrument_job_after": "Attaches instrumentation after every job in the five queues. With the current queue implementation, the method returns 0, not an insertion count.",
+      "instrument_job_remove": "Removes instrumentation by job name across all five queues. Returns 0 even if no job matches."
     },
     "members": {
       "verbosity": "Loop debug level, initially zero. Individual integrators can also enable pass diagnostics.",
@@ -67,18 +67,18 @@
   },
   "IntegLoopSimObject": {
     "summary": "Define a single-period integration loop in S_define.",
-    "operation": "An integrate statement creates a named IntegLoopSimObject that you can configure from the input file. The object registers its scheduler, builds job queues during default_data and evaluates initial derivatives during initialization. Choose the algorithm and state count with getIntegrator before initialization unless each integration job supplies its own integrator.",
+    "operation": "An integrate statement creates a named IntegLoopSimObject that you can configure from the input file. The object registers its scheduler, builds job queues during default_data, and evaluates derivatives during initialization. Choose the algorithm and state count with getIntegrator before initialization unless each integration job supplies its own integrator.",
     "source": "trick_source/sim_services/Integrator/src/IntegLoopSimObject.cpp#L5-L72",
     "methods": {
-      "IntegLoopSimObject": "Supply the period in seconds, thread number and a null-terminated list of sim object pointers. The default creates an empty loop on thread 0 with a 0.01 second period.",
-      "add_jobs": "Register the scheduler and its startup, integration and checkpoint jobs. Construction already calls this; repeating it would create duplicate loop jobs.",
-      "call_function": "Dispatch an Executive job by ID. Return 0 for disabled or recognized jobs, discarding the scheduler's return value, and -1 for an unknown enabled job.",
-      "call_function_double": "Return 0.0 without dispatching a job. Dynamic event callbacks belong to the model objects instead.",
-      "getIntegrator": "Create and return the loop's default integrator for the selected algorithm and number of state elements. An unknown algorithm returns null.",
-      "set_integ_cycle": "Change the loop period in seconds through the scheduler. Return 0 on success or 1 if the parent has no integ_loop job or more than one."
+      "IntegLoopSimObject": "Supply the period in seconds, the thread number, and a null-terminated list of sim object pointers. The default constructor creates an empty loop on thread 0 with a 0.01 s period.",
+      "add_jobs": "Registers the scheduler and its startup, integration, and checkpoint jobs. The constructor calls this method. Do not call it again because a second call duplicates the loop jobs.",
+      "call_function": "Dispatches an Executive job by ID. Returns 0 for disabled or recognized jobs and -1 for an unknown enabled job. The method discards the scheduler's return value.",
+      "call_function_double": "Returns 0.0 without dispatching a job. Model objects handle dynamic event callbacks.",
+      "getIntegrator": "Creates and returns the loop's default integrator for the selected algorithm and state count. Returns null for an unknown algorithm.",
+      "set_integ_cycle": "Changes the loop period in seconds through the scheduler. Returns 0 on success or 1 if the parent has no integ_loop job or more than one."
     },
     "members": {
-      "integ_sched": "Use this scheduler to change object membership, request final derivatives or inspect the next step."
+      "integ_sched": "Use this scheduler to change object membership, request final derivatives, or inspect the next step."
     },
     "sources": {
       "Construction and forwarding methods": "include/trick/IntegLoopSimObject.hh#L19-L56",
@@ -90,19 +90,19 @@
     "example": "my_integ_loop.getIntegrator(trick.Runge_Kutta_2, 4)"
   },
   "Trick::MultiDtIntegLoopScheduler": {
-    "summary": "Advance one shared state to the next time due on any configured period.",
-    "operation": "The scheduler runs the whole loop once at the earliest due tic, advances every period due there and schedules the next earliest tic. With periods of 10 and 15 ms, the first targets are 10, 15, 20 and 30 ms, so the steps are 10, 5, 5 and 10 ms. The inherited get_integ_cycle() reports the next step, not a configured period. Dynamic event corrections in a multi-rate loop can use the wrong end time. Use a single-period IntegLoop if your model relies on locating zero crossings.",
+    "summary": "Advance a shared state to the earliest target time across all configured periods.",
+    "operation": "The scheduler runs the whole loop once at the earliest due tic, advances the deadline for each period due at that tic, and schedules the next earliest tic. With periods of 10 and 15 ms, the first targets are 10, 15, 20, and 30 ms, so the steps are 10, 5, 5, and 10 ms. The inherited get_integ_cycle() reports the next step, not a configured period. Dynamic event corrections in a multi-rate loop can use the wrong end time. Use a single-period IntegLoop if your model relies on locating zero crossings.",
     "source": "trick_source/sim_services/Integrator/src/MultiDtIntegLoopScheduler.cpp#L90-L217",
     "methods": {
-      "MultiDtIntegLoopScheduler": "Bind the scheduler to its parent and store the initial period in seconds at index 0. Reserve the no-argument form for checkpoint restoration.",
-      "~MultiDtIntegLoopScheduler": "Let the parent destroy the scheduler and its rate tables at teardown. It does not delete the default integrator.",
-      "initialize_rates": "At initialization, round periods to tics and schedule each from the current time. Return 0 normally or -1 for a period below one tic or a fractional remainder above 0.001 tic. The schedule is still written.",
-      "integrate": "Run only as the scheduled integ_loop job. Return 0 after rescheduling or propagate an integration error. A mismatch between the Executive tic and the expected tic terminates the simulation.",
-      "add_rate": "Append a period in seconds before initialization and return its zero-based index. This does not validate the period or schedule another deadline at runtime.",
-      "get_num_rates": "Return the number of stored periods, including index 0 and any duplicates.",
-      "get_rate": "Return the requested period in seconds, defaulting to index 0, or -1.0 for an out-of-range index.",
-      "set_integ_cycle": "Change only index 0 and the nominal period. Return the same status as set_integ_rate; other periods remain active.",
-      "set_integ_rate": "Change an existing index and recompute the next deadline. If the loop is not yet due, the new deadline aligns to the next multiple of the rounded period; otherwise it is due now. Change rates just after a step because the next interval is measured from the time of the change. Return 0 on success or 1 for an invalid index, a sub-tic period or a missing or duplicate loop job."
+      "MultiDtIntegLoopScheduler": "Binds the scheduler to its parent and stores the initial period in seconds at index 0. Reserve the no-argument constructor for checkpoint restoration.",
+      "~MultiDtIntegLoopScheduler": "The parent destroys the scheduler and its rate tables at teardown. The destructor does not delete the default integrator.",
+      "initialize_rates": "Rounds each period to clock tics and schedules it from the current time. Returns 0 on success or -1 if a period is shorter than one tic or has a fractional remainder greater than 0.001 tic. The method writes the schedule even on error.",
+      "integrate": "Run this method only as the scheduled integ_loop job. It returns 0 after rescheduling or propagates an integration error. If the Executive tic differs from the expected tic, the scheduler terminates the simulation.",
+      "add_rate": "Appends a period in seconds and returns its zero-based index. Add periods before initialization. The method does not validate the period or schedule a new deadline at runtime.",
+      "get_num_rates": "Returns the number of stored periods, including the period at index 0 and any duplicates.",
+      "get_rate": "Returns the requested period in seconds, or -1.0 for an out-of-range index. The index defaults to 0.",
+      "set_integ_cycle": "Changes the period at index 0 and the nominal period. Other periods remain active. Returns the same status as set_integ_rate.",
+      "set_integ_rate": "Changes the period at an existing index and recomputes the next deadline. If the loop is not yet due, the new deadline falls on the next multiple of the rounded period. Otherwise, the loop is due now. Change rates just after a step because the scheduler measures the next interval from the time of the change. Returns 0 on success or 1 for an invalid index, a period shorter than one tic, or a missing or duplicate loop job."
     },
     "sources": {
       "Next integration step": "include/trick/IntegLoopScheduler.hh#L263-L265",
@@ -115,19 +115,19 @@
   },
   "MultiDtIntegLoopSimObject": {
     "summary": "Make one integration loop supply state at several sampling rates.",
-    "operation": "Declare this object explicitly in S_define instead of using the single-period integrate statement. Add periods in seconds before initialization, using whole multiples of the Executive's clock tic. Every member advances at every target time, so use an algorithm that tolerates unequal steps, such as Runge_Kutta_4, rather than a fixed-step history method such as ABM_Method. Schedule sensor, control and recording jobs separately; adding a period does not schedule those jobs.",
+    "operation": "Declare this object explicitly in S_define instead of using the single-period integrate statement. Add periods in seconds before initialization, using whole multiples of the Executive's clock tic. Every member advances at every target time, so use an algorithm that tolerates unequal steps, such as Runge_Kutta_4, rather than a fixed-step history method such as ABM_Method. Schedule sensor, control, and recording jobs separately. Adding a period does not schedule those jobs.",
     "source": "trick_source/sim_services/Integrator/src/MultiDtIntegLoopSimObject.cpp#L5-L86",
     "methods": {
-      "MultiDtIntegLoopSimObject": "Supply the first period in seconds, thread number and a null-terminated list of sim object pointers. The default creates an empty loop with a 0.01 second period on thread 0.",
-      "add_jobs": "Construction registers the scheduler and its jobs once. Initialization sets up the rate tables before evaluating derivatives; restart rebuilds job queues without calling initialize_rates.",
-      "add_rate": "Append a period in seconds in create_connections or the input file before initialization. Save the returned index for later changes through integ_sched.set_integ_rate.",
-      "call_function": "Dispatch by Executive job ID. Return -1 for an unknown enabled job and 0 otherwise, even when initialize_rates or integrate returns an error. Check the simulation messages.",
-      "call_function_double": "Return 0.0 without running a job. The loop object has no double-valued callbacks.",
-      "getIntegrator": "Create and return the default integrator for the selected algorithm and state count, or null for an unknown algorithm. The scheduler supplies the actual step duration.",
-      "set_integ_cycle": "Change the first period in seconds without removing additional rates. Return 0 on success or 1 for a sub-tic period or an invalid loop job configuration."
+      "MultiDtIntegLoopSimObject": "Supply the first period in seconds, the thread number, and a null-terminated list of sim object pointers. The default constructor creates an empty loop on thread 0 with a 0.01 s period.",
+      "add_jobs": "Registers the scheduler and its jobs during construction. Initialization sets up the rate tables before evaluating derivatives. Restart rebuilds job queues without calling initialize_rates.",
+      "add_rate": "Appends a period in seconds and returns its zero-based index. Call add_rate in create_connections or the input file before initialization. Save the index for later changes through integ_sched.set_integ_rate.",
+      "call_function": "Dispatches an Executive job by ID. Returns -1 for an unknown enabled job and 0 otherwise, even if initialize_rates or integrate returns an error. Check the simulation messages.",
+      "call_function_double": "Returns 0.0 without running a job. The loop object has no double-valued callbacks.",
+      "getIntegrator": "Creates and returns the loop's default integrator for the selected algorithm and state count. Returns null for an unknown algorithm. The scheduler supplies the actual step duration.",
+      "set_integ_cycle": "Changes the first period in seconds without removing additional rates. Returns 0 on success or 1 if the period is shorter than one tic or the parent has no integ_loop job or more than one."
     },
     "members": {
-      "integ_sched": "Use the embedded scheduler to inspect configured periods, change them by index or enable diagnostics for the rates due at each step."
+      "integ_sched": "Use the embedded scheduler to inspect configured periods, change them by index, or enable diagnostics for the rates due at each step."
     },
     "sources": {
       "Construction and forwarding methods": "include/trick/MultiDtIntegLoopSimObject.hh#L19-L73",

@@ -28,7 +28,7 @@
     "example": "TRICK_HOME"
   },
   "function": {
-    "meaning": "A callable exposed by name in C, C++ or a Python module. Python shortcuts can refer to bound methods.",
+    "meaning": "A callable exposed by name in C, C++, or a Python module. Python shortcuts can refer to bound methods.",
     "example": "trick.stop"
   },
   "header": {
@@ -52,7 +52,7 @@
     "example": "trick_sys.sched"
   },
   "method": {
-    "meaning": "A function declared on a class or struct. This also covers C++ constructors and destructors.",
+    "meaning": "A function declared on a class or struct, including a C++ constructor or destructor.",
     "example": "Trick::Executive::stop"
   },
   "object": {

@@ -12,14 +12,14 @@
   "integrate_2nd_order_ode": {
     "target": "integrate_2nd_order_ode",
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L20-L22",
-    "note": "Pass acc, vel and pos in that order. The wrapper requires a current integrator and forwards the arrays without checking their lengths."
+    "note": "Pass acc, vel, and pos in that order. The wrapper requires a current integrator and forwards the arrays without checking their lengths."
   },
   "get_integ_time": {
     "summary": "Read the current integrator's time.",
-    "call_phase": "In an integration job with the desired integrator current, or in its loop's dynamic event job after a trial.",
+    "call_phase": "In the integration job for the current integrator or in the loop's dynamic event job after a trial.",
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Call before integrate() to record the start just once per interval. */\nvoid record_start(double *start_time) {\n    if (get_intermediate_step() == 0) {\n        *start_time = get_integ_time();\n    }\n}",
-    "operation": "Reads the time field directly. The loop sets it to the interval start on the first pass. The technique controls when it changes, so an intermediate estimate need not have a distinct time. This is not the Executive clock. A current integrator is required.",
+    "operation": "Reads the current integrator's time field, not the Executive clock. The loop sets time to the start of the interval on the first pass. The technique controls when time changes, so intermediate estimates can share the same time. The function requires a current integrator.",
     "returns": "Integration time in simulation seconds.",
     "related": ["integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L24-L26",
@@ -52,7 +52,7 @@
     "call_phase": "In a custom driver with a current integrator, between intervals rather than during a scheduled pass.",
     "example_context": "C · custom driver",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Native RK4, step zero. The rejected trial used load_state for\n   every component and the model fields are still live. */\nvoid discard_trial(double start_time) {\n    reset_state();\n    set_integ_time(start_time);\n}",
-    "operation": "Writes the same absolute time to time and target_integ_time on the current integrator, which must be set. It does not change dt, the saved start time, the pass number or the Executive clock.",
+    "operation": "Writes the same absolute time to time and target_integ_time on the current integrator, which must be set. It does not change dt, the saved start time, the pass number, or the Executive clock.",
     "returns": "No value.",
     "related": ["integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L36-L39",
@@ -71,12 +71,12 @@
   "load_state": {
     "target": "state_in",
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L48-L57",
-    "note": "Forwards the null-terminated list of scalar addresses to the current integrator. If none is set, reports an error and loads nothing."
+    "note": "Forwards the null-terminated list of scalar addresses to the current integrator. Without a current integrator, the wrapper reports an error and loads nothing."
   },
   "load_deriv": {
     "target": "deriv_in",
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L81-L91",
-    "note": "Forwards the null-terminated list of derivative addresses to the current integrator. If none is set, reports an error and loads nothing."
+    "note": "Forwards the null-terminated list of derivative addresses to the current integrator. Without a current integrator, the wrapper reports an error and loads nothing."
   },
   "load_deriv2": {
     "target": "deriv2_in",
@@ -86,14 +86,14 @@
   "unload_state": {
     "target": "state_out",
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L125-L135",
-    "note": "Forwards the null-terminated list of destination addresses to the current integrator. If none is set, reports an error and leaves the destinations unchanged."
+    "note": "Forwards the null-terminated list of destination addresses to the current integrator. Without a current integrator, the wrapper reports an error and leaves the destinations unchanged."
   },
   "load_indexed_state": {
     "summary": "Write one state component by value.",
     "call_phase": "In the integration job, before integrate() when the technique needs the model state.",
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Two-state Euler. These values do not register rollback addresses. */\nvoid load_axis_values(double position, double velocity) {\n    load_indexed_state(0, position);\n    load_indexed_state(1, velocity);\n}",
-    "operation": "Writes directly to the current integrator's state array on any pass, with no index check. Unlike load_state_element, this does not save a model address for state_reset. Without a current integrator, the function reports an error and makes no change.",
+    "operation": "Writes directly to the current integrator's state array on any pass, with no index check. Unlike load_state_element, load_indexed_state does not save a model address for state_reset. Without a current integrator, the function reports an error and makes no change.",
     "returns": "No value.",
     "related": ["state_in", "state_element_in", "state_reset"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L59-L67",
@@ -114,8 +114,8 @@
     "summary": "Write one second derivative by value for the current pass.",
     "call_phase": "In the integration job, before integrate() with a technique that allocates second-derivative storage.",
     "example_context": "C · integration helper",
-    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Euler-Cromer, four states: load x and y first, then these rates. */\nvoid load_planar_rates(const double vel[2], const double acc[2]) {\n    for (unsigned i = 0; i < 2; ++i) {\n        load_indexed_deriv(i, vel[i]);\n        load_indexed_deriv2(i, acc[i]);\n    }\n}",
-    "operation": "Writes the value to the second-derivative row selected by intermediate_step. For Euler-Cromer, use the index of the corresponding position. The function checks neither the index nor whether the technique provides this storage. Without a current integrator, it reports an error and makes no change.",
+    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Euler–Cromer, four states: load x and y first, then these rates. */\nvoid load_planar_rates(const double vel[2], const double acc[2]) {\n    for (unsigned i = 0; i < 2; ++i) {\n        load_indexed_deriv(i, vel[i]);\n        load_indexed_deriv2(i, acc[i]);\n    }\n}",
+    "operation": "Writes the value to the second-derivative row selected by intermediate_step. For Euler–Cromer, use the index of the corresponding position. The function checks neither the index nor whether the technique provides this storage. Without a current integrator, it reports an error and makes no change.",
     "returns": "No value.",
     "related": ["deriv2_in", "integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L115-L123",
@@ -127,7 +127,7 @@
     "example_context": "C · integration helper",
     "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Four-state result: x, y, vx, vy. Update both model arrays. */\nvoid unload_motion(double pos[2], double vel[2]) {\n    for (unsigned i = 0; i < 2; ++i) {\n        pos[i] = unload_indexed_state(i);\n        vel[i] = unload_indexed_state(i + 2);\n    }\n}",
     "operation": "After integrating, read the component from the workspace row selected by the new intermediate step. The function does not check the index or write to a model variable. Assign the result to the model on every pass.",
-    "returns": "The requested state value. Without a current integrator, reports an error and returns 0.0, which is also a valid state value.",
+    "returns": "The requested state value. Without a current integrator, the function reports an error and returns 0.0, which is also a valid state value.",
     "related": ["state_out", "integrate"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L137-L147",
     "topic": "State and derivatives"
@@ -147,8 +147,8 @@
     "summary": "Overwrite the current integrator's pass index.",
     "call_phase": "Only in a custom driver restoring a matching integrator snapshot, not in a scheduled integration job.",
     "example_context": "C · custom driver",
-    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Native RK4 is current. Its state, rates, workspace and times have\n   already been restored from the same snapshot as saved_pass. */\nint restore_rk4_pass(int saved_pass) {\n    if (saved_pass < 0 || saved_pass > 3) {\n        return -1;\n    }\n    set_intermediate_step(saved_pass);\n    return 0;\n}",
-    "operation": "Assigns intermediate_step directly without validating the index, advancing the solution or restoring workspace contents. A current integrator is required. The index must match the technique's stored state; setting it to zero alone does not restart an interval.",
+    "example": "#include \"trick/integrator_c_intf.h\"\n\n/* Native RK4 is current. Its state, rates, workspace, and times have\n   already been restored from the same snapshot as saved_pass. */\nint restore_rk4_pass(int saved_pass) {\n    if (saved_pass < 0 || saved_pass > 3) {\n        return -1;\n    }\n    set_intermediate_step(saved_pass);\n    return 0;\n}",
+    "operation": "Assigns intermediate_step directly without validating the index, advancing the solution, or restoring workspace contents. The function requires a current integrator. Match the index to the technique's stored state. Setting the index to zero alone does not restart an interval.",
     "returns": "No value.",
     "related": ["integrate", "reset"],
     "source": "trick_source/sim_services/Integrator/src/Integrator_C_Intf.cpp#L153-L155",
@@ -164,8 +164,8 @@
     "call_phase": "During model setup, before attaching a model-owned integrator to a job.",
     "example_context": "C++ · model initialization",
     "example": "#include \"trick/Integrator.hh\"\n\n// Pass a null model-owned slot. The model must release the solver\n// at shutdown using the allocator for its build.\nbool create_motion_solver(Trick::Integrator *&slot) {\n    if (slot != nullptr) {\n        return false;\n    }\n    slot = Trick::getIntegrator(Runge_Kutta_4, 6, 0.01);\n    return slot != nullptr;\n}",
-    "operation": "The factory selects the native or ER7 implementation at build time. Supply the full scalar state count, including both positions and velocities for a second-order system. The time step defaults to 0.0 seconds. Unlike the integration loop's factory method, this free function does not install the result as the current integrator.",
-    "returns": "A new integrator that the caller is responsible for releasing. An unsupported technique, including User_Defined, produces an error and returns NULL.",
+    "operation": "The build configuration selects the native or ER7 implementation. Supply the full scalar state count, including both positions and velocities for a second-order system. The time step defaults to 0.0 s. Unlike the integration loop's factory method, this free function does not install the result as the current integrator.",
+    "returns": "A pointer to a new integrator. Release the integrator when your model no longer needs it. For an unsupported technique, including User_Defined, the factory reports an error and returns NULL.",
     "related": ["initialize", "get_Integrator_type"],
     "source": "trick_source/sim_services/Integrator/src/getIntegrator.cpp#L48-L172",
     "topic": "Configuration"

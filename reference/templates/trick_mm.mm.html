@@ -1,6 +1,6 @@
 <h2>Access</h2>
 <dl class="syntax">
-  <dt>S_define</dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
+  <dt><code>S_define</code></dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
   <dt>C++</dt><dd><pre data-language="C++" data-example>#include "trick/MemoryManager.hh"
 bool has_samples() {
     return trick_MM-&gt;var_exists("samples");
@@ -12,16 +12,16 @@ trick.TMM_var_exists("samples")</pre></dd>
 is defined. Its <code>mm</code> member is the <a href="#memory">Memory Manager</a>.
 Use the instance directly, not <code>trick.trick_mm</code>.</p>
 <p><code>trick.var_exists</code> is a Variable Server command. Use
-<a href="#memory-var_exists">trick.TMM_var_exists</a> for a local registration check.</p>
+<a href="#memory-var_exists"><code>trick.TMM_var_exists</code></a> to check whether the Memory Manager has registered a name.</p>
 <h2>Settings</h2>
 <table>
   <thead><tr><th>Member</th><th>Meaning</th></tr></thead>
   <tbody>
-    <tr><td><code>debug_level</code></td><td>Diagnostic verbosity. Prefer <a href="#memory-set_debug_level">set_debug_level</a>.</td></tr>
+    <tr><td><code>debug_level</code></td><td>Diagnostic verbosity. Use <a href="#memory-set_debug_level"><code>set_debug_level</code></a> to update the Memory Manager and its checkpoint agents together.</td></tr>
     <tr><td><code>restore_stls_default</code></td><td>Default for restoring STL containers from checkpoints. Initially true.</td></tr>
   </tbody>
 </table>
 <h2>Python shortcuts</h2>
-<p><a href="#memory-declare_extern_var">trick.mm_declare_ext_var</a> and
-<a href="#memory-read_checkpoint_from_string">trick.read_checkpoint_from_string</a>
+<p><a href="#memory-declare_extern_var"><code>trick.mm_declare_ext_var</code></a> and
+<a href="#memory-read_checkpoint_from_string"><code>trick.read_checkpoint_from_string</code></a>
 bind directly to the corresponding methods when the default object is present.</p>

@@ -3,7 +3,7 @@
     "name": "input.py namespaces",
     "kind": "Guide",
     "category": "Python",
-    "summary": "Find simulation objects, functions and shortcuts in input.py.",
+    "summary": "Find simulation objects, functions, and shortcuts in input.py.",
     "aliases": ["input.py", "Python names", "trick_ip", "trick_ip.ip", "TRICK_NO_INPUTPROCESSOR", "trick.sim_services", "default_trick_sys.sm", "trick.attach_units"],
     "related": ["include", "sim-object", "job-input_processor", "trick_sys.sched", "trick_mm.mm", "trick_data_record.drd", "trick_cpr.cpr", "executive-internals"],
     "sources": {
@@ -19,7 +19,7 @@
     "name": "Trick::Executive",
     "kind": "Class",
     "category": "Executive",
-    "summary": "Schedule jobs, control simulation time and manage threads.",
+    "summary": "Schedule jobs, control simulation time, and manage threads.",
     "aliases": ["trick.Executive", "the_exec", "trick/Executive.hh", "trick/exec_proto.h", "trick/exec_proto.hh"],
     "related": ["trick_sys.sched", "sim-mode", "end_of_frame", "sim-object", "executive-internals"],
     "sources": {
@@ -35,7 +35,7 @@
     "kind": "Framework hooks",
     "category": "Executive",
     "status": "internal",
-    "summary": "Inspect job queues, generated dispatch methods, collections and Python shortcuts.",
+    "summary": "Inspect job queues, generated dispatch methods, collections, and Python shortcuts.",
     "aliases": [
       "Trick::Scheduler::write_sched_queue", "Trick::Scheduler::write_non_sched_queue",
       "trick.Scheduler.write_sched_queue", "trick.Scheduler.write_non_sched_queue",
@@ -62,7 +62,7 @@
     "name": "Trick::MemoryManager",
     "kind": "Class",
     "category": "Memory Manager",
-    "summary": "Allocate, register and inspect simulation data and manage checkpoints.",
+    "summary": "Allocate, register, and inspect simulation data. Control what a checkpoint saves.",
     "aliases": ["trick.MemoryManager", "trick_MM", "trick/MemoryManager.hh", "trick/memorymanager_c_intf.h"],
     "related": ["trick_mm.mm", "memory-types", "memory-allocation", "memory-reference", "memory-errors", "memory-macros", "memory-internals"],
     "sources": {
@@ -75,7 +75,7 @@
     "name": "Trick::Integrator",
     "kind": "Class",
     "category": "Integration",
-    "summary": "Advance model states, choose a numerical method and locate dynamic events.",
+    "summary": "Advance model states, choose a numerical method, and locate dynamic events.",
     "aliases": ["trick.Integrator", "trick/Integrator.hh", "trick/integrator_c_intf.h"],
     "related": ["integration-loop", "integration-algorithms", "integration-events", "integration-integrate", "global-getIntegrator", "integration-internals"],
     "sources": {
@@ -127,7 +127,7 @@
     "name": "trick_data_record.drd",
     "kind": "Instance",
     "category": "Data Recording",
-    "summary": "Register, find and control groups through the default DataRecordDispatcher.",
+    "summary": "Register, find, and control groups through the default DataRecordDispatcher.",
     "aliases": ["Trick::DataRecordDispatcher", "trick.DataRecordDispatcher", "trick_data_record", "TRICK_NO_DATA_RECORD", "the_drd", "trick/DataRecordDispatcher.hh", "trick/data_record_proto.h", "trick.data_record_cpu_set"],
     "related": ["recording", "recording-dispatcher-add_group", "recording-dispatcher-get_group", "recording-dispatcher-remove_group", "recording-dispatcher-remove_files", "recording-internals"],
     "sources": {
@@ -142,7 +142,7 @@
     "name": "DR_Freq · DR_Buffering",
     "kind": "Enum",
     "category": "Data Recording",
-    "summary": "Choose when to sample, which rows to keep and when to write them.",
+    "summary": "Choose when to sample, which rows to keep, and when to write them.",
     "aliases": ["DR_Freq", "DR_Buffering", "sampling modes", "ring buffer", "change detection", "recording frequency"],
     "related": ["recording", "recording-set_cycle", "recording-add_cycle", "recording-set_freq", "recording-add_change_variable", "recording-set_buffer_type", "recording-set_max_buffer_size", "recording-write_data", "recording-internals"],
     "sources": {
@@ -154,7 +154,7 @@
     }
   },
   "recording-internals": {
-    "name": "Recording jobs, buffers and writer thread",
+    "name": "Recording jobs, buffers, and writer thread",
     "kind": "Classes",
     "category": "Data Recording",
     "status": "internal",
@@ -162,7 +162,7 @@
     "aliases": ["DR_Type", "Trick::DataRecordBuffer", "Trick::LoggingCycle", "Trick::DRDWriterThread", "Trick::DRDMutexes", "trick.drd_writer_thread", "Trick::FrameDataRecordGroup::call_function", "trick.FrameDataRecordGroup.call_function"],
     "related": ["recording", "recording-modes", "trick_data_record.drd", "recording-call_function", "recording-data_record", "recording-dispatcher-signal_thread", "recording-write_data"],
     "sources": {
-      "Job tags, buffers and fields": "include/trick/DataRecordGroup.hh#L46-L166",
+      "Job tags, buffers, and fields": "include/trick/DataRecordGroup.hh#L46-L166",
       "Job setup": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L523-L544",
       "Frame jobs and dispatch": "trick_source/sim_services/FrameLog/FrameDataRecordGroup.cpp#L11-L87",
       "Frame restart": "trick_source/sim_services/FrameLog/FrameLog.cpp#L566-L586",
@@ -246,7 +246,7 @@
     "name": "Classic checkpoint syntax",
     "kind": "File format",
     "category": "Checkpoint and Restart",
-    "summary": "Read declarations, assignments, pointers and units; distinguish a partial update from a complete restart.",
+    "summary": "Read declarations, assignments, pointers, and units. Distinguish a partial update from a complete restart.",
     "aliases": ["checkpoint file format", "checkpoint syntax", "clear_all_vars", "reduced checkpoint", "object reconstruction", "pointer restore", "partial checkpoint", "selective checkpoint", "TRICK_CHKPNT_INPUT", "TRICK_CHKPNT_OUTPUT"],
     "related": ["checkpoint", "checkpoint-checkpoint", "checkpoint-load_checkpoint", "memory-read_checkpoint", "memory-init_from_checkpoint", "memory-set_reduced_checkpoint", "memory-set_hexfloat_checkpoint", "checkpoint-agent"],
     "sources": {
@@ -290,7 +290,7 @@
     "kind": "File format",
     "category": "Checkpoint and Restart",
     "status": "internal",
-    "summary": "How the STL helpers name, save and reconstruct temporary arrays.",
+    "summary": "How the STL helpers name, save, and reconstruct temporary arrays.",
     "aliases": ["STL name encoding", "legacy STL names"],
     "related": ["checkpoint-stl", "checkpoint-file", "checkpoint-agent", "memory-write_checkpoint"],
     "sources": {
@@ -345,7 +345,7 @@
     "name": "Integrator_type",
     "category": "Integration",
     "kind": "Enum",
-    "summary": "Compare numerical methods, native pass counts and ER7 implementations.",
+    "summary": "Compare numerical methods, native pass counts, and ER7 implementations.",
     "aliases": ["trick/IntegAlgorithms.hh", "numerical methods", "integrator selection"],
     "related": ["integration", "global-getIntegrator", "integration-loop", "algorithm-Runge_Kutta_4"],
     "sources": {
@@ -398,7 +398,7 @@
     "name": "ALLOC_INFO",
     "kind": "Struct",
     "category": "Memory Manager",
-    "summary": "Inspect an allocation’s bounds, element count, storage class and ownership.",
+    "summary": "Inspect an allocation’s bounds, element count, storage class, and ownership.",
     "aliases": ["trick.ALLOC_INFO", "trick/io_alloc.h"],
     "related": ["memory", "memory-get_alloc_info_at", "memory-get_alloc_info_of", "memory-get_size", "memory-types"],
     "sources": {
@@ -481,7 +481,7 @@
   "sim-object": {
     "name": "Trick::SimObject",
     "kind": "Class",
-    "category": "Simulation objects",
+    "category": "Simulation Objects",
     "summary": "Group model data and jobs in a simulation object.",
     "aliases": ["SimObject", "trick.SimObject", "trick/SimObject.hh"],
     "related": ["include", "input-names", "trick_sys.sched", "end_of_frame", "executive-internals"],
@@ -527,12 +527,12 @@
     "name": "end_of_frame",
     "kind": "Job class",
     "category": "Scheduling",
-    "summary": "Run after the scheduled loop at a software frame boundary.",
+    "summary": "The Executive runs these jobs at a software frame boundary after the scheduled loop.",
     "aliases": [],
     "related": ["exec_set_software_frame", "trick_sys.sched", "sim-object"],
     "sources": {
-      "Single-thread loop": "trick_source/sim_services/Executive/Executive_loop_single_thread.cpp#L82-L112",
-      "Multi-thread loop": "trick_source/sim_services/Executive/Executive_loop_multi_thread.cpp#L167-L211",
+      "Single-threaded loop": "trick_source/sim_services/Executive/Executive_loop_single_thread.cpp#L82-L112",
+      "Multithreaded loop": "trick_source/sim_services/Executive/Executive_loop_multi_thread.cpp#L167-L211",
       "Shutdown jobs": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L72-L78",
       "Job status": "libexec/trick/pm/parse_s_define.pm#L906-L918"
     }

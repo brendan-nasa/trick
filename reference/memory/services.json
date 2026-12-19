@@ -1,7 +1,7 @@
 {
   "write_checkpoint": {
     "summary": "Save all or selected allocations to a checkpoint.",
-    "operation": "Supply a filename or output stream. Omit the selection for all allocations, or give one registered name or a list of names to include their dependencies too. A reduced checkpoint includes a command to clear all variables, even for a selection. Check the write state: an unknown name or output error can leave a file that is not safe to restore.",
+    "operation": "Supply a filename or output stream. Omit the selection to save all allocations, or pass one registered name or a list of names to save those allocations and their dependencies. Even a reduced checkpoint for a single variable includes a command to clear all variables. An unknown name or output error can leave a file that is unsafe to restore. Check get_checkpoint_write_state before starting another write.",
     "example": "trick_mm.mm.write_checkpoint('state.chk')\nif not trick_mm.mm.get_checkpoint_write_state():\n    raise RuntimeError('Checkpoint write failed')",
     "related": ["get_checkpoint_write_state", "set_reduced_checkpoint", "write_var", "read_checkpoint"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L339-L449",
@@ -9,8 +9,8 @@
   },
   "read_checkpoint": {
     "summary": "Apply a checkpoint to the current allocations.",
-    "operation": "Read a file or caller-supplied stream without first deleting local variables. The checkpoint itself can clear values. Trick runs the optional STL restore pass even if the agent reports an error. Check both the return code and the Classic agent's restore state; changes are not rolled back.",
-    "returns": "1 if the file cannot be opened. The stream reader returns 0 even if the agent reports a restore failure.",
+    "operation": "Pass a filename or input stream. Trick reads the checkpoint without first deleting local allocations, but the checkpoint itself can clear values. If STL restoration is enabled, Trick restores containers even if the agent reports an error. Trick does not undo earlier changes. Check both the return code and the Classic agent's restore state.",
+    "returns": "1 if Trick cannot open the file. Otherwise, 0 even if the agent reports a restore failure.",
     "example": "rc = trick_mm.mm.read_checkpoint('updates.chk')\nif rc or not trick_mm.mm.get_checkpoint_restore_state():\n    raise RuntimeError('Checkpoint read failed')",
     "related": ["get_checkpoint_restore_state", "init_from_checkpoint", "read_checkpoint_from_string", "set_restore_stls_default"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L15-L79",
@@ -20,7 +20,7 @@
     "meanings": {"s": "Checkpoint text, not a filename or Python code."},
     "summary": "Apply checkpoint statements from a string.",
     "operation": "Use Classic checkpoint syntax for declarations and assignments. Trick adds a trailing semicolon only if the entire string contains none, then passes the text to read_checkpoint. Terminate each statement in a multi-statement string.",
-    "returns": "1 for a null string. Otherwise 0, even for a parse error; check get_checkpoint_restore_state as well.",
+    "returns": "1 for a null string. Otherwise, 0 even if parsing fails. Check get_checkpoint_restore_state as well.",
     "example": "trick_mm.mm.read_checkpoint_from_string('double gain; gain = 1.25;', False)\nif not trick_mm.mm.get_checkpoint_restore_state():\n    raise ValueError('Invalid checkpoint statements')",
     "related": ["read_checkpoint", "get_checkpoint_restore_state", "set_restore_stls_default"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L81-L99",
@@ -28,15 +28,15 @@
   },
   "init_from_checkpoint": {
     "summary": "Replace local allocations from a checkpoint.",
-    "operation": "Trick resets managed memory before reading the stream or even opening the file. Local pointers become invalid and a failed read does not undo the reset. Check file availability first. For a scheduled simulation restart with preload and restart jobs, use trick.load_checkpoint instead.",
-    "returns": "Always 0. The Classic restore state reflects parsing, not file-open failures.",
+    "operation": "Check that the file is available before calling init_from_checkpoint. Trick deletes all Trick-owned allocations before it opens the file or reads the stream. Pointers into those allocations become invalid even if the read fails. For a scheduled simulation restart with preload and restart jobs, use trick.load_checkpoint instead.",
+    "returns": "Always 0. The Classic agent updates the restore state after parsing, but not if Trick cannot open the file.",
     "related": ["reset_memory", "read_checkpoint", "get_checkpoint_restore_state"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L101-L144",
     "topic": "Checkpoint and restore"
   },
   "set_checkpoint_restore_state": {
     "summary": "Record the checkpoint agent's restore result.",
-    "operation": "The Classic agent records false for parse errors, bad declarations or bad assignments and true on success. A custom agent can use this flag to report its result. Setting it does not restore any data.",
+    "operation": "The Classic agent records false for parse errors, invalid declarations, or invalid assignments. It records true on success. A custom agent can use this flag to report its result. Setting the flag does not restore any data.",
     "related": ["get_checkpoint_restore_state", "read_checkpoint"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_restore.cpp#L148",
     "topic": "Checkpoint and restore",
@@ -44,7 +44,7 @@
   },
   "get_checkpoint_restore_state": {
     "summary": "Check the last reported restore result.",
-    "operation": "The Classic agent updates this flag after parsing. It starts true and stays unchanged if a file cannot be opened or a null string is supplied. Check the reader's return code first.",
+    "operation": "Check the reader's return code first. The flag starts at true, and the Classic agent updates it after parsing. If Trick cannot open the file or you pass a null string, the flag retains its previous value.",
     "returns": "True for a reported success, false for a reported failure.",
     "example": "rc = trick_mm.mm.read_checkpoint('state.chk')\nrestored = rc == 0 and trick_mm.mm.get_checkpoint_restore_state()",
     "related": ["read_checkpoint", "read_checkpoint_from_string", "set_checkpoint_restore_state"],
@@ -53,7 +53,7 @@
   },
   "set_checkpoint_write_state": {
     "summary": "Override the stored checkpoint write result.",
-    "operation": "This directly replaces the success flag without waiting for a forked writer. The next write resets it to true. Code shared with non-checkpoint operations should use report_checkpoint_write_error to flag a failure instead.",
+    "operation": "Trick sets the success flag without waiting for a forked writer. The next checkpoint write resets the flag to true. In code that also runs outside a checkpoint write, use report_checkpoint_write_error to report a failure instead.",
     "related": ["report_checkpoint_write_error", "get_checkpoint_write_state"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L324",
     "topic": "Checkpoint and restore",
@@ -61,7 +61,7 @@
   },
   "report_checkpoint_write_error": {
     "summary": "Mark the calling thread's checkpoint write as failed.",
-    "operation": "Trick sets the write state to false only while this thread is inside write_checkpoint. An unrelated reference lookup on another thread cannot spoil the result. Reporting the error neither stops output nor removes the file.",
+    "operation": "Trick sets the write state to false only while the calling thread is executing write_checkpoint. An unrelated reference lookup on another thread does not affect the result. Reporting the error neither stops output nor removes the file.",
     "related": ["write_checkpoint", "get_checkpoint_write_state", "set_checkpoint_write_state"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L327-L333",
     "topic": "Checkpoint and restore",
@@ -69,17 +69,20 @@
   },
   "get_checkpoint_write_state": {
     "summary": "Check whether the last checkpoint write succeeded.",
-    "operation": "This waits for any pending forked writer. Check before starting the next checkpoint, which resets the flag. A file can exist even when the write failed.",
-    "returns": "True initially or if no write errors were reported. False on a reported error, abnormal writer exit or unavailable child result.",
+    "operation": "Call get_checkpoint_write_state before starting another checkpoint write. Each new write resets the success flag to true. The method waits for any pending forked writer before returning the flag. A checkpoint file can exist even if the write failed.",
+    "returns": "True initially or if Trick detected no write errors. False if Trick detected an error, the writer exited abnormally, or Trick could not obtain the child process's result.",
     "example": "trick.checkpoint('state.chk')\nwritten = trick.TMM_get_checkpoint_write_state()",
     "related": ["write_checkpoint", "report_checkpoint_write_error", "fork_checkpoint_writer"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L174-L183",
+    "sources": {
+      "Reset before each write": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L163-L171"
+    },
     "topic": "Checkpoint and restore"
   },
   "fork_checkpoint_writer": {
     "summary": "Start a child process for checkpoint output.",
-    "operation": "Trick collects any earlier writer, flushes output and locks the allocation maps across the fork. The child must write the checkpoint, report its result and exit with 0 for success or 1 for failure. The parent tracks the child for get_checkpoint_write_state.",
-    "returns": "The child process ID in the parent, 0 in the child or -1 if the fork failed.",
+    "operation": "Trick waits for any previous writer, flushes output, and locks the allocation maps during the fork. In the child process, write the checkpoint, report the result, and exit with 0 for success or 1 for failure. The parent tracks the child for get_checkpoint_write_state.",
+    "returns": "The child process ID in the parent, 0 in the child, or -1 if the fork fails.",
     "related": ["report_forked_checkpoint_write", "get_checkpoint_write_state", "write_checkpoint"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_checkpoint.cpp#L186-L209",
     "topic": "Framework services",
@@ -94,8 +97,8 @@
     "status": "internal"
   },
   "reset_memory": {
-    "summary": "Delete all Trick-local allocations.",
-    "operation": "Trick collects the addresses of TRICK_LOCAL allocations and deletes them, invalidating pointers into that storage. It does not clear or free TRICK_EXTERN storage. Use clear_all_vars instead to clear values without deleting allocations.",
+    "summary": "Delete all Trick-owned allocations.",
+    "operation": "Trick deletes all TRICK_LOCAL allocations. Pointers into that storage become invalid. Trick does not clear or free TRICK_EXTERN storage. Use clear_all_vars instead to clear values without deleting allocations.",
     "related": ["delete_var", "clear_all_vars", "init_from_checkpoint"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_clear_memory.cpp#L293-L325",
     "topic": "Allocation and lifetime"
@@ -120,9 +123,9 @@
     "status": "internal"
   },
   "add_var": {
-    "meanings": {"var_declare": "Parsed name, pointer depth and fixed dimensions for one variable.", "units": "Ignored during declaration."},
+    "meanings": {"var_declare": "Parsed name, pointer depth, and fixed dimensions for one variable.", "units": "Ignored during declaration."},
     "summary": "Allocate a variable from a parsed declarator.",
-    "operation": "The parser checks for a duplicate name, extracts the dimensions and passes the declaration to declare_var. Trick manages the resulting storage. For an input file, use declare_var with declaration text instead.",
+    "operation": "The Memory Manager checks for a duplicate name, extracts the dimensions, and passes the declaration to declare_var. Trick owns the resulting storage. In an input file, pass the declaration string to declare_var instead.",
     "returns": "The allocation address, or null for a duplicate name or failed declaration.",
     "related": ["add_vars", "declare_var", "make_decl_string"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_add_var.cpp#L12-L64",
@@ -142,24 +145,28 @@
   "ref_allocate": {
     "meanings": {"R": "Reference whose address points to a writable pointer variable.", "num": "Positive number of elements, not bytes."},
     "summary": "Allocate or resize an array through a pointer reference.",
-    "operation": "For a null pointer value, Trick declares an anonymous array using the referenced type name. Otherwise it calls resize_array, which requires the base of a local allocation. Both paths overwrite the pointer with the result, even if it is null on failure.",
-    "returns": "1 for a missing reference, missing attributes or nonpositive count. Otherwise 0, so check the updated pointer too.",
+    "operation": "Pass a reference to a writable pointer. If the pointer is null, Trick declares an anonymous array of the referenced type. Otherwise, Trick calls resize_array, which requires the base address of a Trick-owned array. Save the original pointer before resizing. If the resize fails, the original array remains allocated, but Trick overwrites the pointer with null.",
+    "returns": "1 for a null reference, missing attributes, or a nonpositive count. Otherwise, 0 even if allocation or resizing fails. Check the updated pointer for null.",
     "related": ["ref_attributes", "declare_var", "resize_array"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_allocate.cpp#L10-L47",
     "topic": "Allocation and lifetime"
   },
   "ref_attributes": {
     "summary": "Resolve a variable path to its address and attributes.",
-    "operation": "Give the full name, including member names and array indices. The reference describes live storage, not a copy. In native code, call ref_free to release the reference's contents, then free the REF2 itself. Do not free the referenced variable.",
-    "returns": "A caller-owned REF2, or null if parsing or lookup fails, including an invalid index or null dereference.",
+    "operation": "Pass the full path, including member names and array indices. In C and C++, you own the returned REF2 descriptor. The lookup does not transfer ownership of the referenced storage. When you finish using the descriptor, call ref_free once to release its contents, then call free on the descriptor itself.",
+    "returns": "A pointer to a new REF2 descriptor, or null if parsing or lookup fails. Lookup can fail if an index is out of bounds or the path requires dereferencing a null pointer.",
     "related": ["ref_name_from_address", "ref_var", "ref_dim", "ref_name"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_attributes.cpp#L11-L58",
+    "sources": {
+      "Descriptor allocation": "trick_source/sim_services/MemoryManager/ref_parser.y#L76-L79",
+      "Descriptor cleanup": "trick_source/sim_services/MemoryManager/ref_free.cpp#L11-L44"
+    },
     "topic": "References and types"
   },
   "ref_name_from_address": {
     "summary": "Find a checkpoint reference for an address.",
     "operation": "Trick uses the default Classic agent even when a custom agent is active. The result can include an array index or a nested member path. Look for a leading ampersand before treating it as an address expression.",
-    "returns": "A reference string, the text NULL for a null pointer, or diagnostic text for an unmanaged, unnamed or misaligned target.",
+    "returns": "A reference string, the text NULL for a null pointer, or diagnostic text for an unmanaged, unnamed, or misaligned target.",
     "example": "samples = trick.TMM_declare_var_s('double samples[8]')\nreference = trick_mm.mm.ref_name_from_address(samples)",
     "related": ["ref_attributes", "get_attributes_for_address", "set_name_at"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_name_from_address.cpp#L7-L18",
@@ -168,15 +175,15 @@
   "ref_assignment": {
     "meanings": {"V": "Tree of values to write, nested by array dimension."},
     "summary": "Assign parsed values through a resolved reference.",
-    "operation": "Trick builds a converter when the reference supplies input units and writes values into live storage. Fixed arrays are assigned recursively. Boolean vector elements use the generated setter rather than writing to a temporary element buffer.",
-    "returns": "0 on success, TRICK_UNITS_CONVERSION_ERROR for invalid or incompatible units, or a nonzero assignment error. Earlier writes are not rolled back.",
+    "operation": "If the reference specifies input units, Trick builds a converter before writing values into live storage. Trick assigns fixed arrays recursively. For Boolean elements in a vector, Trick uses the generated setter instead of writing to a temporary buffer.",
+    "returns": "0 on success, TRICK_UNITS_CONVERSION_ERROR for invalid or incompatible units, or another nonzero code for an assignment error. Trick does not undo earlier writes.",
     "related": ["ref_attributes", "ref_dim", "ref_allocate"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_assignment.cpp#L441-L513",
     "topic": "References and types"
   },
   "ref_var": {
     "summary": "Start a reference at a registered variable name.",
-    "operation": "Trick fills the caller's REF2 with the allocation's start address and newly created reference attributes. If address tracking is enabled, it also records the base address. Use ref_attributes for a complete path with members or indices.",
+    "operation": "Supply an initialized REF2 descriptor. Trick stores the allocation's base address and new reference attributes in the descriptor. If address tracking is enabled, Trick also adds the base address to the saved path. Release the descriptor's contents with ref_free. Use ref_attributes for a complete path with members or indices.",
     "returns": "MM_OK for a registered name or MM_UNDEFINED_REFERENCE if the name is absent.",
     "related": ["ref_attributes", "ref_name", "ref_dim"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_var.cpp#L7-L38",
@@ -186,8 +193,8 @@
   "ref_dim": {
     "meanings": {"V": "Zero-based index for the next dimension."},
     "summary": "Advance a reference by one array index.",
-    "operation": "Trick updates the reference in place, following pointers as needed. It checks fixed bounds and known allocation sizes, and uses generated accessors for supported vectors, deques and STL arrays. An untracked pointer does not provide a reliable upper bound.",
-    "returns": "TRICK_NO_ERROR on success, or a nonzero error for an invalid reference, dimension, index, accessor or pointer.",
+    "operation": "Trick updates the reference in place, following pointers as needed. It checks fixed bounds and known allocation sizes and uses generated accessors for supported vectors, deques, and STL arrays. An untracked pointer does not provide a reliable upper bound.",
+    "returns": "TRICK_NO_ERROR on success, or a nonzero error for an invalid reference, dimension, index, accessor, or pointer.",
     "related": ["ref_var", "ref_name", "ref_attributes", "get_size"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_dim.cpp#L27-L345",
     "topic": "References and types",
@@ -195,8 +202,8 @@
   },
   "ref_name": {
     "summary": "Advance a reference to a named member.",
-    "operation": "Trick finds one member in the current type's attributes and updates the address and attributes in place. It can look up the structure type of an indexed STL element. The new member attributes are shared, not owned by the caller.",
-    "returns": "MM_OK on success or MM_PARAMETER_NAME if the member, required attributes or object address cannot be resolved.",
+    "operation": "Trick finds one member in the current type's attributes and updates the address and attributes in place. It can look up the structure type of an indexed STL element. Do not free the shared member attributes.",
+    "returns": "MM_OK on success or MM_PARAMETER_NAME if Trick cannot resolve the member, required attributes, or object address.",
     "related": ["ref_var", "ref_dim", "ref_attributes"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_ref_name.cpp#L32-L179",
     "topic": "References and types",
@@ -229,10 +236,10 @@
     "topic": "Allocation and lifetime"
   },
   "io_get_fixed_truncated_size": {
-    "meanings": {"ptr": "Address within a fixed member.", "A": "Member attributes for the enclosing structure.", "str": "Base address of that structure.", "dims": "Dimension selector for the remaining count.", "left_type": "Expected type used to stop the search through nested structures."},
-    "summary": "Count remaining entries in a fixed array member.",
-    "operation": "This helper walks structure offsets and fixed dimensions rather than the allocation map. Invalid dimension calculations can terminate the process. Use get_truncated_size for an address within a managed allocation.",
-    "returns": "The remaining count in the selected dimension, 1 for a matching scalar or pointer, or 0 for a scalar address mismatch.",
+    "meanings": {"ptr": "Address within a member of the structure.", "A": "Member attributes for the enclosing structure.", "str": "Base address of that structure.", "dims": "Dimension in which to count remaining elements.", "left_type": "Expected type used to stop the search through nested structures."},
+    "summary": "Count the remaining elements in a fixed-size array within a structure.",
+    "operation": "Trick uses member offsets and fixed dimensions to locate the element instead of searching the allocation map. An invalid dimension or a negative count can cause Trick to terminate the process. To count elements from an address within a registered allocation, use get_truncated_size.",
+    "returns": "The number of elements remaining in the selected dimension, 1 for a matching scalar or pointer, or 0 if the address does not match the scalar's address.",
     "related": ["get_truncated_size", "get_attributes_for_address"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_get_size.cpp#L53-L162",
     "topic": "References and types",
@@ -248,7 +255,7 @@
   },
   "get_alloc_info_at": {
     "summary": "Find an allocation by its exact start address.",
-    "operation": "Use this lookup to distinguish an allocation's base from an interior address. The record belongs to Trick and becomes invalid when the allocation is removed.",
+    "operation": "Use this lookup to distinguish an allocation's base from an interior address. Trick owns the record. Do not free it or use it after Trick removes the registration.",
     "returns": "A borrowed ALLOC_INFO pointer, or null if no allocation starts here.",
     "example": "samples = trick.TMM_declare_var_s('double samples[8]')\nregistered = trick_mm.mm.get_alloc_info_at(samples) is not None",
     "related": ["get_alloc_info_of", "get_size", "set_name_at"],
@@ -257,7 +264,7 @@
   },
   "set_name_at": {
     "summary": "Give an anonymous allocation a registered name.",
-    "operation": "Pass an anonymous allocation's exact base address and a unique, non-null name. Do not use this to rename an allocation: the old name stays registered. A duplicate-name error can still change the name in the allocation record.",
+    "operation": "Pass an anonymous allocation's exact base address and a unique, non-null name. Do not use set_name_at to rename an allocation. The old name stays registered. Trick changes the name in the allocation record before checking for duplicates, even if registration fails.",
     "returns": "0 on registration, -1 for an unknown start address or a name already in use.",
     "example": "if not trick_mm.mm.var_exists('samples'):\n    samples = trick.TMM_declare_var_s('double[8]')\n    if trick_mm.mm.set_name_at(samples, 'samples') != 0:\n        raise RuntimeError('Cannot name allocation')",
     "related": ["var_exists", "get_alloc_info_at", "declare_var"],
@@ -266,7 +273,7 @@
   },
   "add_checkpoint_alloc_dependency": {
     "summary": "Include temporary STL storage in the current checkpoint.",
-    "operation": "During checkpoint preparation, Trick adds a registered allocation to both the output list and the STL cleanup list. Trick deletes these temporary allocations after writing. Do not pass persistent model storage. Unknown names are ignored.",
+    "operation": "During checkpoint preparation, Trick adds a registered allocation to both the output list and the STL cleanup list. Trick deletes these temporary allocations after writing. Do not pass persistent model storage. Trick ignores unknown names.",
     "related": ["write_checkpoint", "delete_var", "set_restore_stls_default"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_add_checkpoint_alloc_dependency.cpp#L4-L10",
     "topic": "Checkpoint and restore",
@@ -274,15 +281,15 @@
   },
   "add_shared_library_symbols": {
     "summary": "Add a shared library to generated type lookups.",
-    "operation": "Pass the library file name to make its generated I/O functions and attributes available to Trick. Check the diagnostics for errors opening the library.",
-    "returns": "Always 0, including on open failure.",
+    "operation": "Pass the library filename to make its generated I/O functions and attributes available to Trick. Check the diagnostics for errors opening the library.",
+    "returns": "Always 0, even if Trick cannot open the library.",
     "related": ["add_attr_info", "io_src_sizeof_user_type"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_add_shared_library_symbols.cpp#L15-L29",
     "topic": "Framework services"
   },
   "get_CheckPointAgent": {
     "summary": "Inspect the active checkpoint agent.",
-    "operation": "Trick starts with its own Classic agent. This lookup returns whichever agent currently handles checkpoint output and restore, without copying it or transferring ownership.",
+    "operation": "Trick starts with its own Classic agent. The method returns the agent that currently handles checkpoint output and restore. It does not copy the agent or transfer ownership.",
     "returns": "A borrowed pointer to the active agent.",
     "related": ["set_CheckPointAgent", "reset_CheckPointAgent"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_set_checkpointagent.cpp#L3-L5",
@@ -305,14 +312,14 @@
   },
   "write_var": {
     "summary": "Write one variable's assignments to a stream.",
-    "operation": "Supply a registered name, an allocation record or an address within a named allocation. An address alone selects the whole allocation; an address with attributes uses the agent's current name context. Unknown names or addresses produce an error. Use write_checkpoint for declarations and dependencies.",
+    "operation": "Supply a registered name, an allocation record, or an address within a named allocation. An address alone selects the whole allocation. With an address and attributes, Trick uses the agent's current name context. Trick reports an error for an unknown name or address. Use write_checkpoint for declarations and dependencies.",
     "related": ["write_checkpoint", "write_composite_var", "write_array_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_var.cpp#L98-L167",
     "topic": "Checkpoint and restore"
   },
   "write_composite_var": {
     "summary": "Write checkpoint-enabled members of a composite variable.",
-    "operation": "The writer checks each member's output permission, adds the member name to the current path and delegates to write_var. A null attribute list reports an error and stops traversal.",
+    "operation": "The writer checks each member's output permission, adds the member name to the current path, and calls write_var. If the attribute list is null, the writer reports an error and stops traversal.",
     "related": ["write_var", "write_array_var", "report_checkpoint_write_error"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_var.cpp#L13-L45",
     "topic": "Checkpoint and restore",
@@ -321,7 +328,7 @@
   "write_array_var": {
     "meanings": {"curr_dim": "Zero-based dimension being visited.", "offset": "Accumulated element index from earlier dimensions, not a byte offset."},
     "summary": "Write array values in checkpoint format.",
-    "operation": "The writer delegates pointers and compact primitive arrays to the agent. For expanded arrays or arrays of structures, it visits each index recursively. Null attributes report an error and stop traversal.",
+    "operation": "The writer delegates pointers and compact primitive arrays to the agent. For expanded arrays or arrays of structures, it visits each index recursively. If the attributes are null, the writer reports an error and stops traversal.",
     "related": ["write_var", "write_composite_var", "set_expanded_arrays"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_write_var.cpp#L48-L95",
     "topic": "Checkpoint and restore",
@@ -329,16 +336,16 @@
   },
   "make_decl_string": {
     "summary": "Format a variable declaration as text.",
-    "operation": "Trick combines the type name, pointer stars, variable name and fixed dimensions in order. This formats a declaration for diagnostics without allocating storage or registering a name.",
+    "operation": "Trick combines the type name, pointer stars, variable name, and fixed dimensions in order. It formats the declaration for diagnostics without allocating storage or registering a name.",
     "returns": "The declaration string without a trailing semicolon.",
     "related": ["declare_var", "add_var"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_make_declaration.cpp#L4-L23",
     "topic": "References and types"
   },
   "get_attributes_for_address": {
-    "meanings": {"attrOut": "Caller-supplied attributes to populate.", "remainingOffset": "Byte distance from the described attribute's start to the supplied address."},
+    "meanings": {"attrOut": "Destination for the attributes.", "remainingOffset": "Offset in bytes from the start of the attribute to the supplied address."},
     "summary": "Describe the attribute containing an address.",
-    "operation": "Subtract the byte offset from the address to find the attribute's start. Trick copies member attributes with shared names, but duplicates the name when building attributes for a named primitive allocation. Initialize both outputs first: a null or unmanaged address resets the attributes but leaves the offset unchanged.",
+    "operation": "Initialize both outputs before the call. For a null or unmanaged address, Trick resets the attributes but leaves the offset unchanged. For a match, subtract the byte offset from the address to find the start of the attribute. Trick shares names when copying member attributes but duplicates the name when building attributes for a named primitive allocation. Free only the duplicate.",
     "related": ["get_alloc_info_of", "ref_name_from_address", "ref_attributes"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_get_attributes_for_address.cpp#L98-L159",
     "topic": "References and types"
@@ -392,22 +399,22 @@
     "status": "internal"
   },
   "emitMessage": {
-    "summary": "Print a memory manager diagnostic.",
-    "operation": "Trick prefixes the text with MemoryManager:, writes it directly to standard error and flushes the stream. This does not use the simulation's message subscribers.",
+    "summary": "Print a Memory Manager diagnostic.",
+    "operation": "Trick prefixes the text with MemoryManager:, writes it directly to standard error, and flushes the stream. The message bypasses the simulation's message subscribers.",
     "related": ["emitError", "emitWarning"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager.cpp#L123-L126",
     "topic": "Diagnostics"
   },
   "emitError": {
-    "summary": "Print a memory manager error.",
+    "summary": "Print a Memory Manager error.",
     "operation": "Trick labels the message ERROR and sends it through emitMessage to standard error. Printing alone does not terminate the simulation or mark a checkpoint write as failed.",
     "related": ["emitMessage", "emitWarning", "report_checkpoint_write_error"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager.cpp#L128-L132",
     "topic": "Diagnostics"
   },
   "emitWarning": {
-    "summary": "Print a memory manager warning.",
-    "operation": "Trick labels the message WARNING and sends it through emitMessage to standard error. The memory manager debug level does not suppress this call.",
+    "summary": "Print a Memory Manager warning.",
+    "operation": "Trick labels the message WARNING and sends it through emitMessage to standard error. The Memory Manager's debug level does not suppress the warning.",
     "related": ["emitMessage", "emitError", "set_debug_level"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager.cpp#L134-L138",
     "topic": "Diagnostics"
@@ -415,7 +422,7 @@
   "write_JSON_alloc_info": {
     "meanings": {"s": "Output stream for the JSON object."},
     "summary": "Write one allocation's metadata as JSON.",
-    "operation": "Supply a live allocation record. Trick writes the name, address range, count, element size, type, storage class, language and dimensions, not the stored values. Anonymous names become null. The count and element size are strings.",
+    "operation": "Supply a live allocation record. Trick writes the name, address range, count, element size, type, storage class, language, and dimensions, but not the stored values. Trick writes null for an anonymous allocation's name and formats the count and element size as strings.",
     "related": ["write_JSON_alloc_list", "get_alloc_info_at", "get_alloc_info_of"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_JSON_Intf.cpp#L4-L38",
     "topic": "Diagnostics"
@@ -423,7 +430,7 @@
   "write_JSON_alloc_list": {
     "meanings": {"s": "Output stream for the JSON object.", "start_ix": "Zero-based position in descending address order, no greater than the allocation count.", "num": "Maximum number of records to write."},
     "summary": "Write a page of allocation metadata as JSON.",
-    "operation": "Trick advances to the starting position without checking its bounds, then stops at the requested count or the end of the map. The output includes the total allocation count, requested start and page size. The last page can contain fewer records than requested.",
+    "operation": "Trick advances to the starting position without checking its bounds, then stops at the requested count or the end of the map. The output includes the total allocation count, requested start, and page size. The last page can contain fewer records than requested.",
     "related": ["write_JSON_alloc_info", "alloc_info_map_begin", "alloc_info_map_end"],
     "source": "trick_source/sim_services/MemoryManager/MemoryManager_JSON_Intf.cpp#L41-L63",
     "topic": "Diagnostics"

@@ -37,6 +37,8 @@ async function run() {
   }
 
   const initial = history.length;
+  check(win.formatCount(9999) === '9999' && win.formatCount(10000) === '10,000',
+    'Counts group digits only for five or more digits');
   $('.brand').click();
   check(!win.location.hash && history.length === initial, 'Home does not push a duplicate entry');
   await navigate(() => $('footer a[href="#licenses"]').click());
@@ -172,6 +174,21 @@ async function run() {
     win.getComputedStyle($('#recording td')).textAlign === 'right',
     'Inline links are underlined and sample values align right');
   if (internal.checked) internal.click();
+  await navigate(() => win.location.hash = 'inventory?q=freeze_loop');
+  check(!$('#hidden-matches').hidden && $('#hidden-count').textContent.includes('internal to Trick'),
+    'Exact matches explain why an internal entry is hidden');
+  await navigate(() => win.location.hash = 'executive-freeze_loop');
+  check($('#executive-freeze_loop h1 + .lead + .internal-hint').getClientRects().length &&
+    !$('#executive-freeze_loop .syntax').getClientRects().length,
+    'An internal link shows the summary but hides usage until Internals is on');
+  await navigate(() => win.location.hash = 'checkpoint-set_safestore_time');
+  check($('#checkpoint-set_safestore_time .notice').innerText.includes('overflow'),
+    'The safestore timing warning is visible with Internals off');
+  await navigate(() => win.location.hash = 'checkpoint-load_checkpoint');
+  const warning = $('#checkpoint-load_checkpoint .notice');
+  check(warning.innerText.includes('log_*') && warning.innerText.includes('std::string') &&
+    $('#checkpoint-load_checkpoint pre[data-language="C++"][data-example]').innerText.includes('std::string'),
+    'The public restart warning and C++ example explain how to redirect logs');
   await navigate(() => win.location.hash = 'inventory?status=internal');
   check($('#status').value === 'internal' && !$('#hidden-matches').hidden &&
     !results.children.length, 'A shared internal filter prompts before showing results');
@@ -184,6 +201,8 @@ async function run() {
   check(doc.activeElement === $('#kind'), 'Escape leaves focus on the filter');
 
   await navigate(() => win.location.hash = 'inventory/Python');
+  check($('#count').innerText === $('#home [data-interface="Python"] .external').textContent + ' results',
+    'Inventory and search use the same four-digit count');
   check([...results.querySelectorAll('summary small')].every(el => el.textContent.startsWith('Python · ')) &&
     !results.querySelector('summary code').textContent.includes('::'), 'Python results use Python spellings');
   const names = [...results.children].map(row => row.querySelector('code').textContent);

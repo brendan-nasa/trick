@@ -1,24 +1,26 @@
 <h2>Controller registration</h2>
 <p><code>CheckPointRestartSimObject</code> registers its <code>cpr</code> member
-as a scheduler. Constructing another controller replaces <code>the_cpr</code>,
-the pointer used by the C wrappers, without registering the new scheduler.
-The Python shortcuts instead bind to the methods of <code>trick_cpr.cpr</code>.</p>
+with the Executive as a scheduler. Constructing another controller replaces
+<code>the_cpr</code>, the pointer that the C wrappers use, without registering
+the new scheduler. The Python shortcuts still refer to the methods of <code>trick_cpr.cpr</code>.</p>
 <h2>Writer schedule</h2>
 <p>The <a href="#checkpoint-find_write_checkpoint_jobs">default-data job</a>
 sets both writers’ next execution times to the maximum tic. The one-shot writer
 uses the earliest entry in <code>checkpoint_times</code>. The recurring writer
 uses <code>safestore_time</code>, initially the maximum tic.</p>
-<p><a href="#checkpoint-set_safestore_time">set_safestore_time</a> truncates
-seconds to tics. If the requested period is not a whole number of frames, it
+<p><a href="#checkpoint-set_safestore_time"><code>set_safestore_time</code></a>
+truncates seconds to whole tics. For an off-frame period, the controller
 computes the next frame boundary from the previous <code>safestore_time</code>
-instead of the requested period. This can overflow on the first call.</p>
+instead of the requested period. The controller then uses the result as both
+the interval and the first absolute due time.</p>
 <h2>Hook queues</h2>
-<p>Before a write, the Executive copies job data and recording groups save
-their column and watch lists. The <code>post_checkpoint</code> queue runs in
-the simulation process even when a child writes the file.</p>
+<p>Before a write, the Executive copies job data, and recording groups save
+their column and watch lists. The simulation process runs the
+<code>post_checkpoint</code> jobs even when a child writes the file.</p>
 <p>After the path check and <code>preload_checkpoint</code> jobs, the controller
-clears all four hook queues. It resets managed memory, reads the checkpoint
-and applies any output redirect. The <a href="#executive-restart">Executive</a>
-restores job data, rebuilds scheduler queues and sets the main thread’s time
+clears all four hook queues. The Memory Manager resets managed memory and reads
+the checkpoint. The controller then applies any output redirection.
+The <a href="#executive-restart">Executive</a>
+restores job data, rebuilds scheduler queues, and sets the main thread’s time
 before the controller runs the rebuilt <code>restart</code> queue.</p>
 {% include "fields.html" %}

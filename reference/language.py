@@ -1,4 +1,4 @@
-"""Static inventory of Trick's simulation, model and build languages.
+"""Static inventory of Trick's simulation, model, and build languages.
 
 Read checked-in inputs, never generated makefiles, the host environment, or
 the output of tools that may be from a different Trick installation.
@@ -237,7 +237,7 @@ def _make(root):
         row = _entry("Build", "make variable", name, source, line)
         if name == "TRICKIFY_BUILD_TYPE":
             row["summary"] = (
-                "Choose PLO (default), STATIC or SHARED. For SHARED, trickify.mk "
+                "Choose PLO (default), STATIC, or SHARED. For SHARED, trickify.mk "
                 "passes -fPIC when linking on Linux and macOS."
             )
             row["other_sources"] = [f"{source}#L134-L166"]

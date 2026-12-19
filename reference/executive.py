@@ -1,4 +1,4 @@
-"""Executive operations, simulation modes and job classes."""
+"""Executive operations, simulation modes, and job classes."""
 
 import operations
 

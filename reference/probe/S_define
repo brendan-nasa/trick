@@ -6,9 +6,9 @@
 
 class Motion : public Trick::SimObject {
     public:
-        double position;
-        double velocity;
-        double acceleration;
+        double position;      /**< trick_units(m) */
+        double velocity;      /**< trick_units(m/s) */
+        double acceleration;  /**< trick_units(m/s2) */
         int passes;
         int cycles;
 

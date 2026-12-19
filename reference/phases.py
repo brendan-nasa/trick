@@ -46,17 +46,17 @@ _GROUPS = {
             "set_software_frame",
             "set_freeze_command",
         ),
-        "Startup only: before scheduling starts and before setting stops, freezes or checkpoints": (
+        "At startup, before scheduling starts and before you set stops, freezes, or checkpoints": (
             "set_time_tic_value",
         ),
         "During an exec_time_tic_changed job": ("get_old_time_tic_value",),
-        "During run mode": ("get_frame_count",),
-        "Before entering freeze": ("set_freeze_frame",),
+        "During Run mode": ("get_frame_count",),
+        "Before entering Freeze mode": ("set_freeze_frame",),
         "Before a timed freeze is due": ("set_freeze_on_frame_boundary",),
-        "During freeze": ("get_freeze_frame_count", "get_freeze_time_tics", "run"),
-        "Input file or run mode": ("freeze",),
-        "Input file for a timed stop; run or freeze to exit": ("stop",),
-        "During run or freeze": ("set_exec_command",),
+        "During Freeze mode": ("get_freeze_frame_count", "get_freeze_time_tics", "run"),
+        "In input.py or during Run mode": ("freeze",),
+        "In input.py for a timed stop, or during Run or Freeze mode to exit": ("stop",),
+        "During Run or Freeze mode": ("set_exec_command",),
         _TERMINATE: ("exec_terminate",),
         "After the Executive catches an exception": ("get_except_return",),
         # s_source.pm registers classes before objects. Executive_add_sim_object
@@ -85,7 +85,9 @@ _GROUPS = {
         "After installing instrumentation": ("instrument_job_remove",),
         "After both jobs are registered, before execution": ("add_depends_on_job",),
         "Inside a running job": ("get_curr_job",),
-        "After job registration; inside a job for an empty name": ("get_job_cycle",),
+        "After job registration. If job_name is empty, call only from a running job.": (
+            "get_job_cycle",
+        ),
         # Executive_add_jobs_to_queue constructs thread records. create_threads
         # starts the OS threads and applies affinity and priority later.
         "After job registration creates the thread records": (
@@ -206,7 +208,9 @@ _GROUPS = {
     },
     "Trick::DataRecordDispatcher::": {
         "Before opening log files": ("remove_files",),
-        "Startup restore if all groups need initialization": ("init_groups",),
+        "During a restore at startup, only if all registered groups need initialization": (
+            "init_groups",
+        ),
         "Input file before initialization jobs": ("add_group",),
         "Before dispatcher initialization": ("set_verif_onoff", "set_warning_level"),
         "After group registration": (
@@ -227,16 +231,24 @@ _GROUPS = {
         "Input file before initialization phase 1": ("set_pre_init_checkpoint",),
         "Input file before initialization phase 65535": ("set_post_init_checkpoint",),
         "Before shutdown phase 0": ("set_end_checkpoint",),
-        "Startup after setting the software frame": ("set_safestore_time",),
+        "At startup, after setting the software frame and before enabling safestore": (
+            "set_safestore_time",
+        ),
         "After setting the safestore period": ("set_safestore_enabled",),
         "Before a checkpoint write": ("set_cpu_num",),
-        "Input file, run or freeze, outside checkpoint hooks": ("checkpoint",),
+        "In input.py or during Run or Freeze mode, outside checkpoint hooks": (
+            "checkpoint",
+        ),
         "During or after a checkpoint save": ("get_output_file",),
         # load_checkpoint only stores a request. The probe calls the load job
         # explicitly during input; the default scheduler runs it at phase 0.
-        "Input file, run or freeze to request a load": ("load_checkpoint",),
+        "In input.py or during Run or Freeze mode to queue a restore": (
+            "load_checkpoint",
+        ),
         "While a load request is pending": ("get_load_file",),
-        "After a request: input file, freeze or end_of_frame": ("load_checkpoint_job",),
+        "After load_checkpoint, in input.py, during Freeze mode, or in an end_of_frame job": (
+            "load_checkpoint_job",
+        ),
     },
     # Only standalone helpers have their own pages. Other C and Python forms
     # share the call site of the canonical operation above.

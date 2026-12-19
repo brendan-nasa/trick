@@ -9,8 +9,8 @@
     "topic": "Run control"
   },
   "freeze": {
-    "summary": "Pause the simulation now or at a future simulation time.",
-    "operation": "Without a time, the request takes effect at the end of initialization or a software frame. A time in absolute simulation seconds is truncated to whole tics and queued alongside other freeze requests. The Executive rejects times at or before the current tic and can defer scheduled freezes to a frame boundary.",
+    "summary": "Request a pause now or at a future simulation time.",
+    "operation": "Omit the time to pause at the end of initialization or the current software frame. To schedule a freeze, specify an absolute simulation time in seconds. The Executive truncates the time to whole tics and queues the request only if the result is later than the current tic. It can defer scheduled freezes to a frame boundary.",
     "returns": "0 even when the Executive reports an invalid freeze time.",
     "example": "trick.freeze(5.0)\ntrick.freeze(10.0)",
     "related": ["run", "set_freeze_on_frame_boundary", "set_freeze_frame"],
@@ -19,7 +19,7 @@
   },
   "stop": {
     "summary": "Request an orderly shutdown now or at a specified simulation time.",
-    "operation": "Without a time, the Executive posts an exit command that the run or freeze loop handles at its next exit check. A time in absolute simulation seconds replaces the termination time, truncating to whole tics. A timed stop does not resume a frozen simulation.",
+    "operation": "If you omit the time, the Executive posts an exit command that the run or freeze loop handles at its next exit check. If you specify an absolute simulation time in seconds, the Executive truncates the value to whole tics and replaces the previous stop time. A timed stop does not resume a frozen simulation.",
     "returns": "0.",
     "example": "trick.stop(60.0)",
     "related": ["get_terminate_time", "set_terminate_time", "freeze", "run"],
@@ -27,15 +27,15 @@
     "topic": "Run control"
   },
   "exec_terminate": {
-    "summary": "Abort the current job with a shutdown diagnostic.",
-    "operation": "The method posts an exit command and throws an ExecutiveException with the supplied file and message, line 0 and return code -1. The separate C function of the same name uses return code 0 instead.",
+    "summary": "End the current job and request shutdown with a diagnostic.",
+    "operation": "The method sets ExitCmd and throws a Trick::ExecutiveException with the supplied filename and message, line number 0, and return code -1. The C function of the same name throws the exception with return code 0 without setting ExitCmd.",
     "returns": "Does not return normally.",
     "related": ["stop", "get_except_return", "shutdown"],
     "source": "trick_source/sim_services/Executive/Executive_terminate.cpp#L9-L13",
     "topic": "Run control"
   },
   "async_freeze_to_exec_command": {
-    "summary": "Convert a pending asynchronous freeze request into a command.",
+    "summary": "Converts a pending asynchronous freeze request into a command.",
     "operation": "The default schedule checks the request at the end of initialization and each software frame. If a request is pending, the Executive posts a freeze command and clears the request flag.",
     "returns": "0.",
     "related": ["freeze", "sched_freeze_to_exec_command"],
@@ -44,8 +44,8 @@
     "status": "internal"
   },
   "sched_freeze_to_exec_command": {
-    "summary": "Process scheduled freezes due at the current simulation tic.",
-    "operation": "When freezes must occur on frame boundaries, calls before the end of the frame do nothing. Otherwise the Executive combines all due requests into one freeze command and schedules the freeze job for the earliest remaining time, or parks it at the maximum tic.",
+    "summary": "Processes scheduled freezes due at the current simulation tic.",
+    "operation": "If freezes must occur on frame boundaries, calls before the end of the frame do nothing. Otherwise, the Executive combines all due requests into one freeze command. It schedules the freeze job for the next requested time or, if no requests remain, the maximum tic count.",
     "returns": "0.",
     "related": ["freeze", "set_freeze_on_frame_boundary", "async_freeze_to_exec_command"],
     "source": "trick_source/sim_services/Executive/Executive_freeze.cpp#L68-L88",
@@ -53,8 +53,8 @@
     "status": "internal"
   },
   "advance_sim_time": {
-    "summary": "Advance the simulation clock to the next event.",
-    "operation": "After waiting for scheduled threads, the Executive saves the current tic and chooses the earliest software frame boundary, scheduled job, input event, asynchronous must-finish deadline or termination time. It updates the main thread clock and schedules the next time advance at that tic.",
+    "summary": "Advances the simulation clock to the next event.",
+    "operation": "After waiting for scheduled threads, the Executive saves the current tic. It advances to the earliest of the following: the next software frame boundary, scheduled job, input event, asynchronous must-finish deadline, or termination time. It updates the main thread's clock and schedules the next time advance at that tic.",
     "returns": "0.",
     "related": ["scheduled_thread_sync", "get_time_tics", "get_software_frame_tics"],
     "source": "trick_source/sim_services/Executive/Executive_advance_sim_time.cpp#L16-L74",
@@ -62,7 +62,7 @@
     "status": "internal"
   },
   "init_freeze_scheduled": {
-    "summary": "Reset the freeze clock and scheduled freeze jobs.",
+    "summary": "Resets the freeze clock and scheduled freeze jobs.",
     "operation": "The Executive resets freeze time and the freeze frame count to zero, then sets the first boundary one freeze frame ahead. It sets the queue and its active jobs to run at freeze tic zero without changing simulation time.",
     "returns": "0.",
     "related": ["freeze_loop", "get_freeze_time_tics", "set_freeze_frame"],
@@ -71,9 +71,9 @@
     "status": "internal"
   },
   "freeze_loop": {
-    "summary": "Run freeze jobs while holding simulation time fixed.",
-    "operation": "After freeze initialization, the Executive advances a separate clock to scheduled freeze jobs and frame boundaries. Each frame ends with freeze jobs and a command check. A run command triggers unfreeze jobs, while an exit command initiates shutdown without running them.",
-    "returns": "0 on resuming the run; an exit command or a nonzero scheduled freeze or freeze job result raises an ExecutiveException.",
+    "summary": "Runs freeze jobs while simulation time stays fixed.",
+    "operation": "After freeze initialization, the Executive advances a separate clock to scheduled freeze jobs and frame boundaries. At the end of each frame, it runs freeze jobs and checks for a command. A run command triggers unfreeze jobs, whereas an exit command starts shutdown without running them.",
+    "returns": "0 when the simulation resumes. The Executive throws an ExecutiveException if it receives an exit command or if a job in the freeze_scheduled or freeze queue returns a nonzero code.",
     "related": ["init_freeze_scheduled", "freeze", "run", "stop"],
     "source": "trick_source/sim_services/Executive/Executive_freeze_loop.cpp#L21-L102",
     "topic": "Run control",
@@ -89,14 +89,14 @@
   },
   "add_sim_object": {
     "summary": "Register a simulation object and schedule its jobs.",
-    "operation": "The Executive uses the supplied name or keeps the object's existing name, assigns an ID and notifies registered schedulers. It registers pre-components before the parent and post-components afterward, prefixing component names with the parent name.",
+    "operation": "The Executive uses the supplied name or keeps the object's existing name. It assigns an ID and notifies registered schedulers. It registers pre-components before the parent and post-components afterward, prefixing component names with the parent name.",
     "returns": "0.",
     "related": ["get_sim_object_by_name", "delete_sim_object", "add_jobs_to_queue", "register_scheduler"],
     "source": "trick_source/sim_services/Executive/Executive_add_sim_object.cpp#L18-L51",
     "topic": "Jobs and objects"
   },
   "add_jobs_to_queue": {
-    "summary": "Prepare and queue the jobs of one simulation object.",
+    "summary": "Prepares and queues the jobs of one simulation object.",
     "operation": "The Executive links each job to its parent and creates thread records as needed. On initial registration it qualifies job names and converts scheduled times to tics, delaying the first integration loop call by one cycle. On restart it preserves the restored names and scheduled call times.",
     "returns": "0 even if the Executive has no queue for a job class.",
     "related": ["add_sim_object", "add_job_to_queue", "remove_jobs", "restart"],
@@ -105,7 +105,7 @@
     "status": "internal"
   },
   "add_job_to_queue": {
-    "summary": "Index a job and route it by class and thread.",
+    "summary": "Indexes a job and routes it by class and thread.",
     "operation": "The Executive indexes the job by name and tags before looking up its class, so even an unrecognized job remains searchable. Scheduled jobs enter both their thread queue and the combined schedule. Frame jobs on child threads use thread-specific frame queues.",
     "returns": "0 if queued, or -1 if no Executive queue matches.",
     "related": ["add_jobs_to_queue", "add_scheduled_job_class", "get_job"],
@@ -115,15 +115,15 @@
   },
   "delete_sim_object": {
     "summary": "Unregister a simulation object and its components.",
-    "operation": "The Executive removes the object from its registry, removes its jobs and notifies other schedulers. It processes pre-components first and post-components last. This method does not free the object itself.",
+    "operation": "The Executive removes the object from its registry, removes its jobs, and notifies other schedulers. It processes pre-components first and post-components last. The method does not free the object itself.",
     "returns": "0, including when the object was not in the registry.",
     "related": ["add_sim_object", "remove_jobs", "set_sim_object_onoff"],
     "source": "trick_source/sim_services/Executive/Executive_remove_sim_object.cpp#L15-L44",
     "topic": "Jobs and objects"
   },
   "remove_jobs": {
-    "summary": "Remove an object's jobs from the Executive's queues and indexes.",
-    "operation": "The Executive removes entries by parent object from the name index, tag index and job vector, then removes matching jobs from class and thread queues. The object stays registered and other schedulers receive no notification.",
+    "summary": "Removes an object's jobs from the Executive's queues and indexes.",
+    "operation": "The Executive removes the object's jobs from the name index, tag index, and job vector, then removes them from class and thread queues. The object stays registered, and other schedulers receive no notification.",
     "returns": "0.",
     "related": ["delete_sim_object", "add_jobs_to_queue", "set_sim_object_jobs_onoff"],
     "source": "trick_source/sim_services/Executive/Executive_remove_jobs.cpp#L13-L82",
@@ -141,7 +141,7 @@
   },
   "register_scheduler": {
     "summary": "Register another scheduler with the Executive.",
-    "operation": "The Executive appends the scheduler to the list that receives object changes, instrumentation requests and job report requests. Registration neither checks for duplicates nor passes along objects already registered.",
+    "operation": "The Executive notifies the scheduler of future object changes, instrumentation requests, and job report requests. It does not check for duplicate registrations or pass along objects already registered.",
     "returns": "0.",
     "related": ["add_sim_object", "delete_sim_object", "write_s_job_execution"],
     "source": "trick_source/sim_services/Executive/Executive_register_scheduler.cpp#L7-L11",
@@ -149,7 +149,7 @@
   },
   "instrument_job_before": {
     "summary": "Run an instrumentation job before queued jobs.",
-    "operation": "The selected job is the instrumentation hook, not the job being measured. The Executive attaches it to jobs already in thread, frame, initialization, freeze, shutdown and other supported queues, then forwards the request to registered schedulers.",
+    "operation": "Specify the instrumentation hook, not the job you want to measure. The Executive attaches the hook to jobs already in thread, frame, initialization, freeze, shutdown, and other supported queues. It includes input_processor_run jobs at runtime but skips input_processor jobs at startup. It forwards the request to registered schedulers.",
     "returns": "The sum of queue and scheduler results, not an insertion count. Executive queues return 0, and a missing hook also gives 0.",
     "related": ["instrument_job_after", "instrument_job_remove", "get_job"],
     "source": "trick_source/sim_services/Executive/Executive_instrument_job.cpp#L7-L52",
@@ -157,7 +157,7 @@
   },
   "instrument_job_after": {
     "summary": "Run an instrumentation job after queued jobs.",
-    "operation": "The Executive resolves the hook by name and instance or uses the supplied job directly. It attaches the hook to existing jobs across supported queues and forwards the request to registered schedulers. The run-time input queue is included, but the startup input processor queue is not.",
+    "operation": "Specify the hook by name and instance or pass the instrumentation job directly. The Executive attaches the hook to jobs already in the supported queues and forwards the request to registered schedulers. It includes input_processor_run jobs at runtime but skips input_processor jobs at startup.",
     "returns": "The sum of queue and scheduler results, not an insertion count. Executive queues return 0, and a missing hook also gives 0.",
     "related": ["instrument_job_before", "instrument_job_remove", "get_job"],
     "source": "trick_source/sim_services/Executive/Executive_instrument_job.cpp#L54-L99",
@@ -172,7 +172,7 @@
     "topic": "Jobs and objects"
   },
   "create_threads": {
-    "summary": "Start the configured simulation threads.",
+    "summary": "Starts the configured simulation threads.",
     "operation": "The Executive starts only children without a pthread ID and sets every child's clock to the current simulation tic. It records the calling thread as thread zero and applies its configured priority and CPU affinity.",
     "returns": "0; the Executive does not propagate individual thread setup results.",
     "related": ["get_num_threads", "set_thread_priority", "set_thread_cpu_affinity", "restart"],
@@ -181,7 +181,7 @@
     "status": "internal"
   },
   "thread_sync": {
-    "summary": "Prepare thread dependencies for the current time step.",
+    "summary": "Prepares thread dependencies for the current time step.",
     "operation": "The Executive waits for asynchronous must-finish children whose deadline equals the current tic. For completed asynchronous children with a cycle, it advances missed start times by whole cycles. It then clears completion flags for jobs due on threads ready to run.",
     "returns": "0.",
     "related": ["scheduled_thread_sync", "add_depends_on_job", "set_thread_amf_cycle_time"],
@@ -190,9 +190,9 @@
     "status": "internal"
   },
   "scheduled_thread_sync": {
-    "summary": "Wait for scheduled child threads to finish the current step.",
+    "summary": "Waits for scheduled child threads to finish the current step.",
     "operation": "Before advancing time, the Executive polls the completion flag of each enabled scheduled child. It skips asynchronous and disabled threads and yields while waiting if real-time napping is enabled.",
-    "returns": "0 once the selected threads finish.",
+    "returns": "0 after the selected threads finish.",
     "related": ["thread_sync", "advance_sim_time", "set_rt_nap"],
     "source": "trick_source/sim_services/Executive/Executive_scheduled_thread_sync.cpp#L12-L29",
     "topic": "Threads",
@@ -209,7 +209,7 @@
   },
   "check_all_job_cycle_times": {
     "summary": "Check job cycles against the simulation clock resolution.",
-    "operation": "The Executive warns about and disables jobs with cycles shorter than one tic. Only when the tic rate has no prime factors other than 2 and 5 does it also warn about fractional remainders above 0.001 tic and report asynchronous must-finish threads with zero cycle time.",
+    "operation": "The Executive issues a warning and disables each job with a cycle shorter than one tic. If the tic rate has a prime factor other than 2 or 5, the checks end there. Otherwise, the Executive also warns about fractional remainders above 0.001 tic and reports asynchronous must-finish threads with zero cycle time.",
     "returns": "0 if the checks pass, or -1 if any check reports a problem.",
     "related": ["get_time_tic_value", "get_job_cycle", "set_thread_amf_cycle_time"],
     "source": "trick_source/sim_services/Executive/Executive_check_all_job_cycle_times.cpp#L15-L75",
@@ -217,15 +217,15 @@
   },
   "write_s_job_execution": {
     "summary": "Write a report of the configured job schedule.",
-    "operation": "The report lists the tic rate, software frame in seconds, threads and job queues, followed by contributions from registered schedulers. With no open stream, the Executive creates the output directory if needed and overwrites S_job_execution. It closes the stream even when the caller supplied it.",
-    "returns": "-1 if directory creation fails, or 0 otherwise, including when opening the file fails and the Executive reports an error.",
+    "operation": "The report lists the tic rate, software frame duration in seconds, threads, and job queues, followed by contributions from registered schedulers. If you pass a null stream, the Executive creates the output directory if needed and overwrites S_job_execution. The Executive closes the stream even if you supplied it.",
+    "returns": "-1 if the Executive cannot create the directory, or 0 otherwise. If the Executive cannot open the file, it reports an error but still returns 0.",
     "related": ["write_s_run_summary", "check_all_jobs_handled", "get_job"],
     "source": "trick_source/sim_services/Executive/Executive_write_s_job_execution.cpp#L30-L147",
     "topic": "Diagnostics"
   },
   "write_s_run_summary": {
-    "summary": "Record the executable, input file and build environment.",
-    "operation": "The report includes the executable path, input file, build time, Trick version and build-time environment variables. A null stream selects S_run_summary in the output directory and overwrites any previous report. The Executive closes the stream even when the caller supplied it.",
+    "summary": "Record the executable, input file, and build environment.",
+    "operation": "The report includes the executable path, input file, build time, Trick version, and environment variables from the build. If you pass a null stream, the Executive overwrites S_run_summary in the output directory. The Executive closes the stream even if you supplied it.",
     "returns": "0 even when the Executive reports that it could not open the file.",
     "related": ["write_s_job_execution", "get_current_version"],
     "source": "trick_source/sim_services/Executive/Executive_write_s_run_summary.cpp#L25-L64",
@@ -233,38 +233,38 @@
   },
   "init_signal_handlers": {
     "summary": "Install the Executive's default process signal handlers.",
-    "operation": "The Executive enables traps for SIGBUS, SIGSEGV and SIGABRT and disables traps for SIGFPE and SIGCHLD. It installs separate handlers for SIGINT, SIGTERM and SIGUSR1.",
+    "operation": "The Executive enables traps for SIGBUS, SIGSEGV, and SIGABRT. It disables traps for SIGFPE and SIGCHLD and installs separate handlers for SIGINT, SIGTERM, and SIGUSR1.",
     "returns": "0 even if signal registration reports an error to standard error.",
     "related": ["signal_handler", "ctrl_c_handler", "term_handler", "usr1_handler", "set_trap_sigfpe"],
     "source": "trick_source/sim_services/Executive/Executive_init_signal_handlers.cpp#L184-L214",
     "topic": "Diagnostics"
   },
   "signal_handler": {
-    "summary": "Report a fatal signal and exit the process.",
-    "operation": "The handler identifies SIGBUS, SIGSEGV or SIGABRT on standard error. With a debugger command configured, it can launch the debugger or print a stack trace, giving debugger attachment priority. It exits with the signal number without running shutdown jobs.",
+    "summary": "Reports a trapped fatal signal and exits the process.",
+    "operation": "The handler writes the signal name (SIGBUS, SIGSEGV, or SIGABRT) to standard error. If you configured a debugger command, the handler can start the debugger or print a stack trace. Interactive debugging takes priority. The process exits with the signal number without running shutdown jobs.",
     "related": ["set_attach_debugger", "set_stack_trace", "set_debugger_command", "fpe_handler"],
     "source": "trick_source/sim_services/Executive/Executive_signal_handler.cpp#L38-L109",
     "topic": "Diagnostics",
     "status": "internal"
   },
   "ctrl_c_handler": {
-    "summary": "Handle a keyboard interrupt according to the freeze setting.",
-    "operation": "With Ctrl-C freezing enabled, SIGINT requests a freeze in Run mode and a run in other modes. Otherwise the first interrupt requests orderly shutdown and a second interrupt exits immediately with the SIGINT number.",
+    "summary": "Handles Control-C (SIGINT) according to the enable_freeze setting.",
+    "operation": "If enable_freeze is true, the handler posts FreezeCmd in Run mode and RunCmd in every other mode. If enable_freeze is false, the first interrupt posts ExitCmd for an orderly shutdown. A second interrupt forces the process to exit immediately with the SIGINT signal number.",
     "related": ["set_enable_freeze", "freeze", "run", "stop"],
     "source": "trick_source/sim_services/Executive/Executive_signal_handler.cpp#L117-L135",
     "topic": "Run control",
     "status": "internal"
   },
   "term_handler": {
-    "summary": "Exit immediately on SIGTERM.",
-    "operation": "The handler writes a termination message to standard error and exits with the SIGTERM number. Unlike an orderly stop, this bypasses shutdown jobs.",
+    "summary": "The process exits immediately on SIGTERM.",
+    "operation": "The handler writes a termination message to standard error and exits with the SIGTERM signal number without running shutdown jobs.",
     "related": ["stop", "ctrl_c_handler", "usr1_handler"],
     "source": "trick_source/sim_services/Executive/Executive_signal_handler.cpp#L142-L145",
     "topic": "Run control",
     "status": "internal"
   },
   "usr1_handler": {
-    "summary": "Handle an immediate termination request delivered by SIGUSR1.",
+    "summary": "The process exits immediately on SIGUSR1.",
     "operation": "The handler reports a call to exec_signal_terminate on standard error and exits with the SIGUSR1 number. It does not run shutdown jobs.",
     "related": ["term_handler", "stop", "exec_terminate"],
     "source": "trick_source/sim_services/Executive/Executive_signal_handler.cpp#L152-L155",
@@ -272,23 +272,23 @@
     "status": "internal"
   },
   "fpe_handler": {
-    "summary": "Diagnose a trapped arithmetic exception.",
-    "operation": "The handler reports the signal and any recognized cause on standard error. An inexact result returns immediately; other cases exit with code -2 after any requested debugger or stack trace attempt on Linux.",
+    "summary": "Diagnoses a trapped arithmetic exception.",
+    "operation": "The handler reports the signal and any recognized cause on standard error. It returns immediately for an inexact result. Otherwise, the process exits with code -2. On Linux, the handler first attempts to start the debugger or print a stack trace if requested.",
     "related": ["set_trap_sigfpe", "set_attach_debugger", "set_stack_trace"],
     "source": "trick_source/sim_services/Executive/Executive_fpe_handler.cpp#L26-L78",
     "topic": "Diagnostics",
     "status": "internal"
   },
   "Executive": {
-    "summary": "Initialize the simulation's Executive.",
-    "operation": "Construction makes this instance the global Executive, maps built-in job classes to queues and installs signal handlers. The simulation starts in Initialization mode at zero time with one million tics per second and one-second software and freeze frames.",
+    "summary": "Initializes the simulation's Executive.",
+    "operation": "The constructor registers the global Executive, maps built-in job classes to queues, and installs signal handlers. The simulation starts in Initialization mode at time 0 s. The clock rate defaults to 1,000,000 tics per second. Software frames and freeze frames each default to 1 s.",
     "related": ["init", "init_signal_handlers", "get_time_tic_value"],
     "source": "trick_source/sim_services/Executive/Executive.cpp#L15-L144",
     "topic": "Lifecycle",
     "status": "internal"
   },
   "~Executive": {
-    "summary": "Release the Executive's thread objects.",
+    "summary": "Releases the Executive's thread objects.",
     "operation": "Destruction deletes thread records in reverse order until the thread list is empty. It does not run the simulation's shutdown queue.",
     "related": ["Executive", "shutdown"],
     "source": "trick_source/sim_services/Executive/Executive.cpp#L146-L151",
@@ -296,7 +296,7 @@
     "status": "internal"
   },
   "process_sim_args": {
-    "summary": "Handle startup options and open the initialization log.",
+    "summary": "Processes startup options and opens the initialization log.",
     "operation": "A help or trick_version request in the first argument prints the requested information and exits successfully. Otherwise the Executive opens _init_log.csv in the output directory for job durations in seconds, except when generating the SIE resource with sie.",
     "returns": "0 if startup continues.",
     "related": ["init", "get_current_version"],
@@ -305,8 +305,8 @@
     "status": "internal"
   },
   "init": {
-    "summary": "Prepare the simulation for its first scheduler pass.",
-    "operation": "The Executive processes command-line arguments, runs default data jobs and processes input in that order. It skips initialization jobs if input processing restored a checkpoint. It then closes the initialization log, sets the first frame boundary and records startup resource usage.",
+    "summary": "Prepares the simulation for its first scheduler pass.",
+    "operation": "The Executive processes command-line arguments, runs default_data jobs, and processes input in that order. It runs initialization jobs unless input processing restored a checkpoint. It then closes the initialization log, sets the first frame boundary, and records resource usage at startup.",
     "returns": "0 on success, or -1 after saving the details of a caught ExecutiveException, including its original return code.",
     "related": ["call_default_data", "call_input_processor", "call_initialization", "loop", "get_except_return"],
     "source": "trick_source/sim_services/Executive/Executive_init.cpp#L23-L80",
@@ -314,7 +314,7 @@
     "status": "internal"
   },
   "call_default_data": {
-    "summary": "Apply model defaults before processing the input file.",
+    "summary": "Applies model defaults before processing the input file.",
     "operation": "The Executive starts at the beginning of the default_data queue and records each job's elapsed wall time in seconds when the initialization log is open. It stops at the first nonzero job result.",
     "returns": "0 on completion; a nonzero job result raises an ExecutiveException with the job name and code.",
     "related": ["init", "call_input_processor"],
@@ -323,8 +323,8 @@
     "status": "internal"
   },
   "call_input_processor": {
-    "summary": "Run the startup input processor jobs.",
-    "operation": "The Executive runs the input_processor queue after applying defaults. If a job restores a checkpoint, processing stops so the rebuilt queue does not execute the input file a second time.",
+    "summary": "Runs the input processor at startup.",
+    "operation": "After applying defaults, the Executive runs jobs in the input_processor queue. If a job restores a checkpoint, the Executive stops processing the queue to avoid running the input file twice.",
     "returns": "0 on completion or restart; a nonzero job result raises an ExecutiveException with the job name and code.",
     "related": ["call_default_data", "call_initialization", "restart"],
     "source": "trick_source/sim_services/Executive/Executive_call_input_processor.cpp#L17-L42",
@@ -332,7 +332,7 @@
     "status": "internal"
   },
   "call_initialization": {
-    "summary": "Run initialization jobs after processing startup input.",
+    "summary": "Runs initialization jobs after processing the input file.",
     "operation": "The Executive starts at the beginning of the initialization queue and logs each job's elapsed wall time in seconds when the log is open. Normal startup skips this queue after a checkpoint restart.",
     "returns": "0 on completion; the first nonzero job result raises an ExecutiveException with the job name and code.",
     "related": ["init", "call_input_processor", "restart"],
@@ -341,8 +341,8 @@
     "status": "internal"
   },
   "checkpoint": {
-    "summary": "Stage Executive job data for checkpointing.",
-    "operation": "Stage the current job schedule for the checkpoint writer. This hook does not write a file.",
+    "summary": "Copies job records for checkpointing.",
+    "operation": "The Executive saves the job count and copies the current job records into an array that the Memory Manager can checkpoint. The hook does not write a file.",
     "returns": "0.",
     "related": ["post_checkpoint", "restart"],
     "source": "trick_source/sim_services/Executive/Executive_checkpoint.cpp#L13-L35",
@@ -350,8 +350,8 @@
     "status": "internal"
   },
   "post_checkpoint": {
-    "summary": "Release the temporary checkpoint copy of the jobs.",
-    "operation": "Release the staged copy without changing the live schedule.",
+    "summary": "Releases the copy of the job records after checkpointing.",
+    "operation": "The Executive asks the Memory Manager to delete the temporary array of job records. The live schedule stays intact.",
     "returns": "0.",
     "related": ["checkpoint", "restart"],
     "source": "trick_source/sim_services/Executive/Executive_post_checkpoint.cpp#L8-L14",
@@ -359,8 +359,8 @@
     "status": "internal"
   },
   "restart": {
-    "summary": "Rebuild the schedule from restored checkpoint data.",
-    "operation": "The Executive matches saved jobs by name, job ID and simulation object ID, then repopulates queues while preserving the input processor's position. It releases the temporary job array, starts missing threads and realigns asynchronous cycles. A restart in Freeze mode resets the freeze clock.",
+    "summary": "Rebuilds the schedule from restored checkpoint data.",
+    "operation": "The Executive matches saved jobs by name, job ID, and simulation object ID. It rebuilds the queues without losing the input processor's position. It then releases the temporary job array, starts missing threads, and realigns asynchronous cycles. A restart in Freeze mode resets the freeze clock.",
     "returns": "0 on completion; a detected missing checkpoint job triggers termination with code -1.",
     "related": ["checkpoint", "clear_scheduled_queues", "create_threads", "init_freeze_scheduled"],
     "source": "trick_source/sim_services/Executive/Executive_restart.cpp#L21-L129",
@@ -368,8 +368,8 @@
     "status": "internal"
   },
   "clear_scheduled_queues": {
-    "summary": "Empty the Executive and thread queues before rebuilding the schedule.",
-    "operation": "The Executive clears scheduled, startup, frame, freeze, shutdown and tic-change queues and asks each thread to clear its queues. This step leaves the thread synchronization queue and job lookup indexes intact.",
+    "summary": "Clears job queues before rebuilding the schedule.",
+    "operation": "The Executive clears the scheduled, startup, frame, freeze, shutdown, and tic-change queues. It asks each thread to clear its queues but leaves the thread synchronization queue and job lookup indexes intact.",
     "returns": "0.",
     "related": ["restart", "add_jobs_to_queue"],
     "source": "trick_source/sim_services/Executive/Executive_clear_scheduled_queues.cpp#L7-L34",
@@ -377,8 +377,8 @@
     "status": "internal"
   },
   "loop": {
-    "summary": "Enter the scheduler loop after initialization.",
-    "operation": "The Executive posts any startup freeze request, enters Run mode and selects the single-thread or multithread loop by thread count. It saves the file, message and return code from a caught ExecutiveException for shutdown.",
+    "summary": "Enters the scheduling loop after initialization.",
+    "operation": "The Executive posts any startup freeze request, enters Run mode, and selects the single-threaded or multithreaded loop based on the thread count. If it catches an ExecutiveException, it saves the filename, message, and return code for shutdown.",
     "returns": "The caught exception's return code, or 0 on normal return or when no threads exist.",
     "related": ["init", "loop_single_thread", "loop_multi_thread", "shutdown"],
     "source": "trick_source/sim_services/Executive/Executive_loop.cpp#L24-L60",
@@ -386,7 +386,7 @@
     "status": "internal"
   },
   "loop_single_thread": {
-    "summary": "Dispatch simulation jobs on the main thread alone.",
+    "summary": "Runs simulation jobs on the main thread alone.",
     "operation": "Each pass handles pending freezes and runs top-of-frame jobs at frame start, followed by due input events and scheduled jobs. The Executive checks exit requests and termination time before running end-of-frame jobs.",
     "returns": "No normal return; termination or a nonzero job result raises an ExecutiveException for the outer loop.",
     "related": ["loop", "freeze_loop", "advance_sim_time"],
@@ -395,7 +395,7 @@
     "status": "internal"
   },
   "loop_multi_thread": {
-    "summary": "Coordinate main and child thread scheduling.",
+    "summary": "Coordinates scheduling across the main and child threads.",
     "operation": "The Executive waits for children to initialize, then runs synchronization jobs and processes due input before triggering ready children on each pass. Main-thread jobs wait for their prerequisites to finish. The main thread also runs frame-boundary jobs for scheduled children.",
     "returns": "No normal return; termination or a nonzero main-loop job result raises an ExecutiveException for the outer loop.",
     "related": ["loop", "thread_sync", "add_depends_on_job", "advance_sim_time"],
@@ -404,8 +404,8 @@
     "status": "internal"
   },
   "shutdown": {
-    "summary": "Finish an orderly simulation shutdown.",
-    "operation": "The Executive enters Exit mode, waits for configured asynchronous children after startup and stops new variable server connections. It runs shutdown jobs only if initialization completed. It then shuts down system threads, reports termination and resource usage, and requests cancellation of running child threads.",
+    "summary": "Completes an orderly shutdown.",
+    "operation": "The Executive enters ExitMode. If the simulation progressed past Initialization, it waits for asynchronous child threads with set_thread_async_wait enabled. The Executive stops new connections to the Variable Server. It runs shutdown jobs only if initialization completed. Finally, it shuts down system threads, reports termination and resource usage, and requests cancellation of running child threads.",
     "returns": "The saved exception code, initially 0. An ExecutiveException from a shutdown job replaces the previous code.",
     "related": ["stop", "get_except_return", "set_thread_async_wait"],
     "source": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L37-L158",
