@@ -40,7 +40,7 @@ in the output directory.</p>
 <h2>Expected samples <small>RK4 · 0.125 s</small></h2>
 <p>In the <a href="#integration">integration example</a>, the model starts
 at rest at 0 m and accelerates at 2 m/s². Compare your log with these values:</p>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table class="samples" aria-label="Expected trajectory samples at 0.125 s intervals">
   <thead><tr><th scope="col"><code>sys.exec.out.time</code> (s)</th><th scope="col"><code>motion.position</code> (m)</th><th scope="col"><code>motion.velocity</code> (m/s)</th></tr></thead>
   <tbody>{% for row in motion_samples %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>

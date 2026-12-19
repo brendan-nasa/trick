@@ -24,8 +24,8 @@ use the Trick Memory Manager. Otherwise, they use <code>new</code>,
 <h2>{{ pages[slug].name }} dispatch</h2>
 {% for method in methods.values() %}
 {% for signature in method.signatures %}
-<pre data-language="C++">{{ signature }};</pre>
+<pre data-language="C++">{{ signature|replace('(', '(<wbr>'|safe) }};</pre>
 {% endfor %}
-<p>{{ method.description }}</p>
+<p>{{ method.description|prose }}</p>
 {% endfor %}
 {% endfor %}

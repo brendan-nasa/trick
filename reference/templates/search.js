@@ -1,5 +1,8 @@
 const byId = id => document.getElementById(id);
 const query = byId('query');
+const servicesToggle = byId('services-toggle');
+const primary = servicesToggle.closest('nav');
+const jumps = new Map([...document.querySelectorAll('a[data-jump]')].map(a => [a.dataset.jump, a]));
 const filterToggle = byId('filter-toggle');
 const filterPanel = byId('filters');
 const clearFilters = byId('clear-filters');
@@ -13,7 +16,7 @@ const more = byId('more');
 const inventory = byId('inventory');
 const topicHint = byId('topic-hint');
 const statusFilter = byId('status');
-let index, matches, shown, topic, activeFilters;
+let index, matches, shown, topic, activeFilters, activeView;
 let announcement;
 
 // Keep the live region mounted. Only speech waits for a pause in typing.
@@ -43,7 +46,7 @@ function copyProse(source) {
 }
 
 // A wrapped continuation starts four columns beyond its own leading spaces.
-// Retain literal newlines, inline comments and <wbr> for selection and copying.
+// Retain literal newlines, inline comments, and <wbr> for selection and copying.
 function formatCode(pre) {
   if (pre.dataset.formatted) return;
   pre.dataset.formatted = 'true';
@@ -120,12 +123,7 @@ function declaration(item, record) {
 function result(entry, expanded) {
   const {name, slug} = entry;
   const input = query.value.trim();
-  const {records, representative} = resultRecords(entry, activeFilters, input);
-  const spelling = input.split('(', 1)[0].trim();
-  // Guides can provide a row for each declaration. An exact lookup should
-  // take the reader to that row, not just the beginning of the guide.
-  const member = spelling && records.find(r => r.anchor &&
-    (r.name === spelling || shortName(r.name) === spelling || r.aliases?.includes(spelling)));
+  const {records, representative, member} = resultRecords(entry, activeFilters, input);
   const displayName = member?.name || representative?.name || name;
   const deprecated = records.some(r => r.status === 'deprecated' ||
     r.overloads?.some(v => v.status === 'deprecated'));
@@ -199,6 +197,8 @@ function showMore(limit = shown + 60, expanded) {
     results.append(result(matches[shown], expanded?.get(shown)));
   }
   more.hidden = shown >= matches.length;
+  const total = `${formatCount(matches.length)} result${matches.length === 1 ? '' : 's'}`;
+  byId('count').textContent = more.hidden ? total : `Showing ${formatCount(shown)} of ${total}`;
 }
 
 function updateInternals() {
@@ -218,6 +218,16 @@ function show(id) {
   for (const section of sections) section.hidden = section.id !== id;
   const section = byId(id);
   if (section.tagName === 'ARTICLE') prepareArticle(section);
+  if (section !== activeView) observeTables(section);
+  activeView = section;
+  servicesToggle.setAttribute('aria-expanded', 'false');
+  // Copied links and modified clicks need the route as well as the focus target.
+  const [path, params] = location.hash.split('?');
+  const state = new URLSearchParams(params);
+  for (const [target, link] of jumps) {
+    state.set('focus', target);
+    link.href = id === 'home' ? `#${target}` : `${path}?${state}`;
+  }
   const parent = section.querySelector('.crumb a:not([href="#home"])')?.hash.split('/')[0];
   for (const link of document.querySelectorAll('.primary a')) {
     if (link.hash === `#${id}`) link.setAttribute('aria-current', 'page');
@@ -234,7 +244,7 @@ function showFilters(open) {
 }
 
 function resetFilters() {
-  filters.forEach(f => f.value = '');
+  for (const filter of filters) filter.value = '';
   updateInternals();
   query.focus();
   changeSearch();
@@ -267,16 +277,15 @@ function search(saved = {}) {
   const found = lookup(index, query.value.trim(), selected, internal.checked);
   matches = found.matches;
   activeFilters = found.filters;
-  byId('count').textContent = `${formatCount(matches.length)} result${matches.length === 1 ? '' : 's'}`;
   byId('hidden-matches').hidden = !found.hidden;
   byId('hidden-count').textContent = found.hiddenExact
     ? 'An exact match is internal to Trick.'
     : `${formatCount(found.hidden)} matching internal ${found.hidden === 1 ? 'entry' : 'entries'} hidden.`;
-  announce(`${byId('count').textContent}.` + (found.hidden ? ` ${byId('hidden-count').textContent}` : ''), 200);
   results.replaceChildren();
   if (!matches.length && !found.hidden) results.append(element('p', 'No matches. Try a shorter name or clear the filters.'));
   shown = 0;
   showMore(saved.shown || 60, new Map(saved.expanded));
+  announce(`${byId('count').textContent}.` + (found.hidden ? ` ${byId('hidden-count').textContent}` : ''), 200);
 }
 
 function rememberView(link) {
@@ -337,7 +346,20 @@ function focusHeading(section) {
   if (!heading) return;
   if (heading.tagName !== 'SUMMARY') heading.tabIndex = -1;
   heading.focus({preventScroll: true});
+  return heading;
 }
+
+function jumpTo(id) {
+  if (id === 'main') {
+    focusHeading(activeView).scrollIntoView();
+  } else {
+    byId(id).focus({preventScroll: true});
+    byId(id).scrollIntoView();
+  }
+}
+
+// On a fresh #main load, native fragment focus can follow the initial render.
+byId('main').addEventListener('focus', () => jumpTo('main'));
 
 function showTopic() {
   topicHint.hidden = !topic.classList.contains('internal') || internal.checked;
@@ -354,7 +376,19 @@ function showTopic() {
 function navigate(event) {
   const [path, params] = location.hash.slice(1).split('?');
   const [id, scope] = path.split('/').map(decode);
-  const state = new URLSearchParams(id === 'inventory' ? params : '');
+  if (jumps.has(id) && activeView) {
+    // A bare fragment set by another tool has no route of its own. Keep
+    // the current one in history so Back doesn't jump in a different view.
+    const hash = jumps.get(id).hash;
+    if (location.hash !== hash) {
+      try { history.replaceState(null, '', hash); } catch { /* Restricted preview. */ }
+    }
+    jumpTo(id);
+    return;
+  }
+  const requested = new URLSearchParams(params);
+  const jump = jumps.has(id) ? id : requested.get('focus');
+  const state = id === 'inventory' ? requested : new URLSearchParams();
   query.value = state.get('q') || '';
   for (const f of filters) {
     const value = state.get(f.id) || (f.id === 'interface' && id === 'inventory' && scope);
@@ -374,7 +408,9 @@ function navigate(event) {
     show(page);
   }
   topic = scope && id !== 'inventory' && byId(`${page}/${scope}`);
-  if (topic && (!restore || (topic.classList.contains('internal') && !internal.checked))) {
+  if (!restore && jumps.has(jump)) {
+    jumpTo(jump);
+  } else if (topic && (!restore || (topic.classList.contains('internal') && !internal.checked))) {
     showTopic();
   } else if (restore) {
     if (id === 'inventory') {
@@ -399,13 +435,23 @@ internal.addEventListener('change', () => {
   else if (topic?.classList.contains('internal')) topicHint.hidden = internal.checked;
 });
 query.addEventListener('input', changeSearch);
+servicesToggle.addEventListener('click', () => {
+  const open = servicesToggle.getAttribute('aria-expanded') === 'true';
+  servicesToggle.setAttribute('aria-expanded', String(!open));
+});
+function dismissServices(event) {
+  if (!primary.contains(event.target)) servicesToggle.setAttribute('aria-expanded', 'false');
+}
+document.addEventListener('focusin', dismissServices);
+document.addEventListener('click', dismissServices);
 filterToggle.addEventListener('click', () => showFilters(filterPanel.hidden));
 clearFilters.addEventListener('click', resetFilters);
 statusFilter.addEventListener('change', updateInternals);
-filters.forEach(f => f.addEventListener('change', changeSearch));
+for (const filter of filters) filter.addEventListener('change', changeSearch);
 more.addEventListener('click', () => {
   const next = shown;
   showMore();
+  announce(byId('count').textContent);
   const item = results.children[next];
   (item.querySelector('summary') || item).focus();
 });
@@ -422,11 +468,9 @@ document.addEventListener('click', event => {
   }
   const link = event.target.closest('a');
   if (!link) return;
-  if (link.matches('.skip, [href="#top"]')) {
+  if (link.dataset.jump) {
     event.preventDefault();
-    const target = byId(link.hash.slice(1));
-    target.focus({preventScroll: true});
-    target.scrollIntoView();
+    jumpTo(link.dataset.jump);
     return;
   }
   if (link.getAttribute('href')?.startsWith('#') && link.hash === (location.hash || '#home')) {
@@ -439,6 +483,12 @@ document.addEventListener('click', event => {
 
 function resultControls(container = results) {
   return [...container.querySelectorAll('summary, a, button')].filter(el => el.getClientRects().length);
+}
+
+function focusFirstResult() {
+  const first = results.querySelector('a, summary');
+  if (first) first.focus();
+  else if (!byId('hidden-matches').hidden) byId('hidden-matches').querySelector('button').focus();
 }
 
 function escapeSearch(target) {
@@ -457,7 +507,7 @@ function escapeSearch(target) {
   } else if (!inventory.hidden && history.state?.fromArticle) {
     history.back();
   } else {
-    focusHeading(document.querySelector('main > :is(article, section):not([hidden])'));
+    focusHeading(activeView);
   }
 }
 
@@ -468,15 +518,32 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     query.focus();
     query.select();
+  } else if (event.key === 'Escape' && primary.contains(target) &&
+             servicesToggle.getAttribute('aria-expanded') === 'true') {
+    event.preventDefault();
+    servicesToggle.setAttribute('aria-expanded', 'false');
+    servicesToggle.focus();
+  } else if (event.key === 'Escape' && (target === filterToggle || target === clearFilters)) {
+    event.preventDefault();
+    showFilters(false);
+    query.focus();
   } else if (event.key === 'Escape' && !target.matches('select') &&
              (target === query || inventory.contains(target))) {
     event.preventDefault();
     escapeSearch(target);
-  } else if (!inventory.hidden && target === query && ['Enter', 'ArrowDown'].includes(event.key)) {
+  } else if (target === query && ['Enter', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
-    const first = results.querySelector('a, summary');
-    if (first) first.focus();
-    else if (!byId('hidden-matches').hidden) byId('hidden-matches').querySelector('button').focus();
+    if (inventory.hidden) changeSearch();
+    if (inventory.hidden) {
+      // Restricted previews render on hashchange instead of pushState.
+      window.addEventListener('hashchange', focusFirstResult, {once: true});
+    } else focusFirstResult();
+  } else if (event.key === 'ArrowUp' && byId('hidden-matches').contains(target)) {
+    event.preventDefault();
+    query.focus();
+  } else if (event.key === 'ArrowUp' && target === more) {
+    event.preventDefault();
+    (resultControls().at(-1) || query).focus();
   } else if (!inventory.hidden && results.contains(target) && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
     event.preventDefault();
     const controls = resultControls();
@@ -488,5 +555,5 @@ document.addEventListener('keydown', event => {
     }
   }
 });
-root.classList.remove('loading');
+root.classList.remove('loading', 'loading-route');
 navigate();

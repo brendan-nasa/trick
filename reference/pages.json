@@ -489,7 +489,7 @@
       "Server and commands": "include/trick/VariableServer.hh#L397-L459",
       "C interface": "include/trick/variable_server_proto.h#L9-L24",
       "Default object and jobs": "share/trick/sim_objects/default_trick_sys.sm#L444-L506",
-      "Client privileges": "docs/documentation/simulation_capabilities/Variable-Server.md#L12-L19",
+      "Client privileges and runtime tools": "docs/documentation/simulation_capabilities/Variable-Server.md#L12-L31",
       "Tools that use the hostname": "docs/documentation/simulation_capabilities/Variable-Server.md#L86-L93",
       "Address selection": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L88",
       "Startup": "trick_source/sim_services/VariableServer/VariableServer_init.cpp#L5-L22",
@@ -552,7 +552,7 @@
       "Copy and write decisions": "trick_source/sim_services/VariableServer/VariableServerSession_copy_and_write_modes.cpp#L11-L119",
       "Freeze timing": "trick_source/sim_services/VariableServer/VariableServerSession_freeze_init.cpp#L8-L15",
       "Session loop": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L102-L122",
-      "Time stamp": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L16-L31"
+      "Timestamp": "trick_source/sim_services/VariableServer/VariableServerSession_copy_sim_data.cpp#L16-L31"
     }
   },
   "variable-server-messages": {

@@ -85,7 +85,7 @@ _GROUPS = {
         "After installing instrumentation": ("instrument_job_remove",),
         "After both jobs are registered, before execution": ("add_depends_on_job",),
         "Inside a running job": ("get_curr_job",),
-        "After job registration. If job_name is empty, call only from a running job.": (
+        "After job registration (only in a running job if job_name is empty)": (
             "get_job_cycle",
         ),
         # Executive_add_jobs_to_queue constructs thread records. create_threads
@@ -165,7 +165,7 @@ _GROUPS = {
         # Reduced checkpoints can also clear existing values during a read.
         "Before restoring saved values": ("clear_all_vars",),
         "After the last use of local allocations, before restore": ("reset_memory",),
-        "During restore, replacing local allocations": ("init_from_checkpoint",),
+        "During a restore that replaces local allocations": ("init_from_checkpoint",),
         "Before using the restored values": (
             "read_checkpoint",
             "read_checkpoint_from_string",
@@ -189,7 +189,7 @@ _GROUPS = {
     "Trick::DataRecordGroup::": {
         "After group construction": ("get_group_name",),
         # Registration queues the jobs. Group init resolves names, sizes the
-        # buffers, writes headers and computes the initial sampling schedule.
+        # buffers, writes headers, and computes the initial sampling schedule.
         "Before group registration": ("set_job_class", "set_phase", "set_thread"),
         "Before group initialization": (
             "add_variable",
@@ -208,7 +208,7 @@ _GROUPS = {
     },
     "Trick::DataRecordDispatcher::": {
         "Before opening log files": ("remove_files",),
-        "During a restore at startup, only if all registered groups need initialization": (
+        "During a startup restore, only if all registered groups need initialization": (
             "init_groups",
         ),
         "Input file before initialization jobs": ("add_group",),
@@ -246,7 +246,7 @@ _GROUPS = {
             "load_checkpoint",
         ),
         "While a load request is pending": ("get_load_file",),
-        "After load_checkpoint, in input.py, during Freeze mode, or in an end_of_frame job": (
+        "After load_checkpoint: in input.py, in Freeze mode, or in an end_of_frame job": (
             "load_checkpoint_job",
         ),
     },

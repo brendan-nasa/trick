@@ -3,10 +3,10 @@
   "in_job": "Pointer to the scheduled copy job in the Variable Server simulation object.",
   "in_session": "Pointer to the client session to register.",
   "in_vst": "Pointer to the thread that handles the client session.",
-  "ip": "Dotted-decimal IPv4 address or IPv4 network in CIDR notation. Use a prefix length from 0 to 32.",
+  "ip": "Dotted-decimal IPv4 address or IPv4 network in CIDR notation. For a network, use an integer prefix length from 0 through 32.",
   "mcast_address": "Numeric IPv4 multicast group address. Do not pass a hostname.",
   "on_off": "True to enable the server or false to disable it. The default is false.",
   "port": "Local port number. Pass 0 to let the operating system select an available port.",
-  "source_address": "Local IPv4 address or hostname to bind. An empty string, localhost, and the machine’s hostname select all local interfaces. Do not pass a null pointer.",
+  "source_address": "Local IPv4 address or hostname to bind. An empty string, localhost, and the machine’s hostname select all local interfaces. The address 127.0.0.1 selects only the loopback interface for TCP but all local interfaces for UDP and multicast. Do not pass a null pointer.",
   "thread_id": "POSIX thread ID of the thread that handles the client session."
 }

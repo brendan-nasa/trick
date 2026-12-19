@@ -1,5 +1,5 @@
 // Index only the authored body, independent of the active view, Internals
-// setting and whether the reader has already highlighted this example.
+// setting, and whether the reader has already highlighted this example.
 function articleText(body) {
   const parts = [];
   function visit(node) {

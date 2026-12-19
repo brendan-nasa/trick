@@ -55,7 +55,7 @@
   --serif: ui-serif, serif;
   --mono: var(--system-mono);
 }
-.loading main > :not(#home), .loading footer { display: none }
+.loading main > :not(#home), .loading footer, .loading-route :is(main, footer) { display: none }
 .sr-only, .skip:not(:focus) {
   position: absolute; width: 1px; height: 1px; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -74,7 +74,11 @@ body {
 }
 code, pre, th, td, .links, details a { overflow-wrap: anywhere }
 a { color: var(--link); text-decoration: none; text-underline-offset: 3px }
-a:hover, :is(p, li, td, .crumb) a { text-decoration: underline }
+/* Directory and source rows are navigation, not inline links in prose. */
+a:hover, :where(p:not(.source), li:not(.directory > li, .sources > li), dd, th, td, .crumb) a { text-decoration: underline }
+:where(p:not(.source), li:not(.directory > li, .sources > li), dd, th, td, .crumb) a:hover {
+  color: color-mix(in srgb, var(--link) 70%, var(--ink));
+}
 .primary, .brand, .search, .filters, .links, .preferences, .switch { display: flex; align-items: center; gap: 14px }
 header {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
@@ -95,7 +99,9 @@ header {
   margin-top: 6px; font-size: .8125rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.primary { grid-column: 1 / -1; flex-wrap: wrap; font-size: .9375rem; gap: 10px 22px }
+.primary { grid-column: 1 / -1; font-size: .9375rem; gap: 18px }
+#services { display: flex; flex-wrap: wrap; gap: 8px 18px }
+#services-toggle { display: none }
 .primary [aria-current] { text-decoration: underline; text-decoration-thickness: 2px }
 .primary a, .links a, footer a, .crumb a, .quick-links a, details .source a {
   display: inline-block; min-height: 24px; min-width: 24px; line-height: max(24px, 1.5em);
@@ -129,26 +135,26 @@ button:hover { background: var(--block) }
 }
 .search { border: 1px solid var(--muted); padding: 10px 14px; border-radius: 5px; color: var(--muted) }
 .search:focus-within { outline: 2px solid var(--link); outline-offset: 2px }
-#filter-toggle, #clear-filters {
+#filter-toggle, #services-toggle, #clear-filters {
   border: none; padding: 0 4px; min-height: 24px; font-size: .875rem; color: var(--link);
 }
 #filter-toggle { white-space: nowrap }
-#filter-toggle::after {
+#filter-toggle::after, #services-toggle::after {
   content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 2px 3px 9px;
   border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg);
 }
-#filter-toggle[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0 }
+:is(#filter-toggle, #services-toggle)[aria-expanded="true"]::after { transform: rotate(225deg); margin-bottom: 0 }
 #query { color: var(--ink); outline: none; border: none; flex: 1; min-width: 0 }
 input::placeholder { color: var(--muted) }
 kbd { padding: 0 7px; cursor: default; background: var(--block) }
-main { margin-top: 30px }
+main { margin-top: 14px }
 h1, h2 { margin: 30px 0 12px }
 h2 { font-size: 1.4375rem }
 h1 code { font-size: 1.12em }
 h2 small { font-size: .875rem; font-weight: 400; margin-left: 8px }
 p { margin: 10px 0 16px }
 .site-notice {
-  margin: 14px 0 0; padding: 8px 12px; border-left: 3px solid var(--link);
+  margin: 0 0 30px; padding: 8px 12px; border-left: 3px solid var(--link);
   background: var(--block); font-size: .875rem;
 }
 .list, .directory { border-top: 1px solid var(--line) }
@@ -165,7 +171,7 @@ p { margin: 10px 0 16px }
 .directory-entry {
   display: grid; grid-template-columns: var(--label) minmax(0, 1fr) auto;
   grid-template-areas: "name description count";
-  gap: var(--gap); align-items: baseline; padding: 11px 0 4px; text-decoration: none;
+  gap: var(--gap); align-items: baseline; padding: 11px 0 4px;
 }
 .directory-entry:only-child { padding-bottom: 11px }
 .directory-entry strong { grid-area: name; font-weight: 600 }
@@ -177,8 +183,7 @@ p { margin: 10px 0 16px }
   font-size: .875rem;
 }
 .directory .quick-links { padding-left: calc(var(--label) + var(--gap)) }
-.quick-links a { line-height: 1.75; text-decoration: none }
-.quick-links a:hover { text-decoration: underline }
+.quick-links a { line-height: 1.75 }
 .directory a:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
 .row {
   display: grid; grid-template-columns: 5.875rem minmax(0, 37ch) 1fr; align-items: baseline;
@@ -193,9 +198,9 @@ body:has(#internal:checked) :is(.internal-hint, .external) { display: none }
   body.with-internals :is(.internal-hint, .external) { display: none }
 }
 .notice { color: var(--muted); border-left: 3px solid var(--muted); padding-left: 10px }
-article section, #licenses section { scroll-margin-top: 18px }
-tr[id] { scroll-margin-top: 18px }
-tr[id]:target { outline: 2px solid var(--link); outline-offset: -2px }
+article section, #licenses section, tr[id] { scroll-margin-top: 18px }
+tr[id]:is(:target, :focus-within) { outline: 2px solid var(--link); outline-offset: -2px }
+tr[id] > th[tabindex="-1"]:focus { outline: none }
 .row:hover, .directory-entry:hover, summary:hover { background: var(--block); text-decoration: none }
 main :is(h1, h2, section)[tabindex="-1"]:focus { outline: none }
 .row:hover > code, .directory-entry:hover strong { text-decoration: underline }
@@ -211,7 +216,7 @@ article h1 { margin: 18px 0 8px }
 .sources li { border-bottom: 1px solid var(--line); padding-block: 7px }
 .sources a { min-width: 0; font-size: .9375rem; overflow-wrap: anywhere }
 .sources code { display: block; color: var(--ink); font-size: .875rem }
-.copy { flex: none; font-size: .8125rem; min-height: 28px; padding: 3px 8px; color: var(--link); white-space: normal }
+.copy { flex: none; font-size: .8125rem; min-height: 28px; max-width: 18ch; padding: 3px 8px; color: var(--link); white-space: normal }
 .code-block { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; background: var(--block) }
 .code-block > .copy { margin: 10px 10px 0 0 }
 .syntax .copy { margin: 0 0 0 8px }
@@ -237,13 +242,15 @@ table, .directory-entry small, #count { font-variant-numeric: tabular-nums }
 .numeric, .samples :is(th, td) { text-align: right }
 th, td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top }
 th { background: var(--block); font-weight: 600 }
+th[scope="row"] { background: inherit; font-weight: 500 }
+.stacked-links a { display: block; min-height: 24px; line-height: max(24px, 1.5em) }
 .parameters th:first-child { width: 20% }
 .parameters th:nth-child(2) { width: 23% }
 .links, .filters { flex-wrap: wrap }
 pre + .links, .code-block + .links { margin-top: 16px }
 .filters { margin-top: 12px; gap: 8px }
 #kind-help { margin-bottom: 16px }
-#kind-help th[scope="row"] { width: 22%; background: inherit; font-weight: 500 }
+#kind-help th[scope="row"] { width: 22% }
 #kind-description { margin: 8px 0; color: var(--ink) }
 .show-internals { color: var(--link); margin-inline-start: 6px }
 .deprecated-label { border-left: 3px solid var(--muted); padding-left: 10px; font-size: .875rem }
@@ -358,12 +365,18 @@ footer code { margin-left: auto }
   .choices input:checked + .choice-preview::after { border-color: CanvasText }
   .choices input:focus-visible + .choice-preview { outline-color: Highlight }
 }
+@media (max-width: 58em) {
+  .primary { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px }
+  .primary > a { justify-self: start }
+  #services-toggle { display: block; font-size: inherit; padding-left: 0 }
+  #services { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start }
+  #services-toggle[aria-expanded="false"] + #services { display: none }
+}
 @media (max-width: 56.25em) {
   .row { grid-template-columns: 6.25rem 1fr; row-gap: 2px }
   .row span { grid-column: 2 }
 }
 @media (max-width: 50em) {
-  .primary { display: grid; grid-template-columns: repeat(3, auto); overflow-wrap: anywhere }
   .directory-entry {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: "name count" "description description"; row-gap: 2px;
@@ -377,14 +390,17 @@ footer code { margin-left: auto }
   .version, .search kbd { display: none }
   .brand, h1, h2 { font-size: 1.25rem }
   .brand svg { width: 30px; height: 30px }
-  header, .primary, .brand, .search { gap: 7px }
+  header, .brand, .search { gap: 7px }
+  header { padding: 14px 0 12px }
+  .site-notice { margin-bottom: 18px }
+  #home h1 { margin-top: 18px }
   .appearance-panel { width: min(24rem, 100vw - 48px); padding: 12px }
   .search { padding: 9px 7px }
   .row { grid-template-columns: minmax(0, 1fr) fit-content(42%); padding: 10px 0 }
   .row small { grid-area: 1 / 2 }
   .row span { grid-column: 1 / -1 }
   .row.operation { grid-template-columns: 1fr }
-  .primary { font-size: .875rem; justify-content: space-between }
+  .primary { font-size: .875rem }
   .directory-entry small { max-width: 42vw }
   .quick-links { column-gap: 14px }
   .syntax { grid-template-columns: 1fr; row-gap: 6px }
@@ -393,7 +409,6 @@ footer code { margin-left: auto }
   summary small { float: none; display: block; margin-left: 18px }
 }
 @media (max-width: 31.25em) {
-  .primary { grid-template-columns: 1fr 1fr }
   .inventory-heading { grid-template-columns: 1fr }
   .code-block { grid-template-columns: minmax(0, 1fr) }
   .code-block .copy { justify-self: end; margin: 0 8px 8px }

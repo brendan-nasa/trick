@@ -13,13 +13,13 @@ opens the library with lazy symbol resolution and keeps the handle in
 <p>Each node in <code>REF2::address_path</code> is an <code>ADDRESS_NODE</code>.
 Its <code>operator_</code> selects which member of the <code>ADDRESS_OPERAND</code>
 union, if any, <a href="#global-follow_address_path"><code>follow_address_path</code></a> reads.</p>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Saved address path types and members">
   <thead><tr><th scope="col">Type</th><th scope="col">Members</th></tr></thead>
   <tbody>
     {% for name, fields in page.records.items() %}
     <tr>
-      <td><code>{{ name }}</code></td>
+      <th scope="row"><code>{{ name }}</code></th>
       <td>{% for field in fields %}<code>{{ field.signature }}</code>{% if not loop.last %}, {% endif %}{% endfor %}</td>
     </tr>
     {% endfor %}

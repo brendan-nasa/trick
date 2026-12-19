@@ -1,0 +1,65 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "formatter": { "enabled": false },
+  "linter": {
+    "rules": {
+      "correctness": { "noUndeclaredVariables": "error" }
+    }
+  },
+  "overrides": [
+    {
+      // index.html includes these files as classic scripts in one global scope.
+      "includes": ["templates/*.js"],
+      "javascript": {
+        "globals": [
+          "preference", "root", "internal", "groups", "pages", "sourceBase",
+          "appearance", "articleText", "highlightText", "sourceLink",
+          "prepareArticle", "observeTables", "element", "announce", "formatCode",
+          "buildIndex", "lookup", "resultRecords", "requirementLabel"
+        ]
+      },
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedVariables": {
+              "level": "error",
+              "options": {
+                "ignore": {
+                  "function": [
+                    "setupAppearance", "articleText", "highlightText", "prepareArticle",
+                    "observeTables", "buildIndex", "requirementLabel"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      // test_generate.py prepends article-text.js and lookup.js to the Node tests.
+      "includes": ["test_lookup.js"],
+      "javascript": {
+        "globals": [
+          "articleText", "buildIndex", "lookup", "matchesFilters",
+          "requirementLabel", "resultRecords", "searchEntry"
+        ]
+      }
+    },
+    {
+      // Browser assertions check visible text, not hidden alternatives.
+      "includes": ["test_browser.html"],
+      "linter": { "rules": { "performance": { "useDomNodeTextContent": "off" } } }
+    },
+    {
+      // Responsive styles reset more specific rules; print overrides screen styles.
+      "includes": ["templates/*.css"],
+      "linter": {
+        "rules": {
+          "style": { "noDescendingSpecificity": "off" },
+          "complexity": { "noImportantStyles": "off" }
+        }
+      }
+    }
+  ]
+}

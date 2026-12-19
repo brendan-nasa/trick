@@ -38,7 +38,7 @@ the new log contains the final sample once, without repeating the 0.125 s row.</
 <h2>Restart comparison <small>RK4</small></h2>
 <p>For the <a href="#integration">constant-acceleration example</a>, expect
 the same final values with or without a restart.</p>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="RK4 results with and without a restart">
   <thead><tr><th scope="col">State</th><th scope="col" class="numeric">Time (s)</th><th scope="col" class="numeric">Position (m)</th><th scope="col" class="numeric">Velocity (m/s)</th><th scope="col" class="numeric">Passes</th></tr></thead>
   <tbody>
@@ -49,7 +49,7 @@ the same final values with or without a restart.</p>
 </table>
 </div>
 <h2>When to save <small><code>input.py</code></small></h2>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Checkpoint calls and output files by save time">
   <thead><tr><th scope="col">When</th><th scope="col">Call</th><th scope="col">File in the output directory</th></tr></thead>
   <tbody>
@@ -58,7 +58,7 @@ the same final values with or without a restart.</p>
     <tr><td>Initialization, phase 1</td><td><a href="#checkpoint-set_pre_init_checkpoint"><code>trick.checkpoint_pre_init(True)</code></a></td><td><code>chkpnt_pre_init</code></td></tr>
     <tr><td>Initialization, phase 65535</td><td><a href="#checkpoint-set_post_init_checkpoint"><code>trick.checkpoint_post_init(True)</code></a></td><td><code>chkpnt_post_init</code></td></tr>
     <tr><td>Shutdown, phase 0</td><td><a href="#checkpoint-set_end_checkpoint"><code>trick.checkpoint_end(True)</code></a></td><td><code>chkpnt_end</code></td></tr>
-    <tr><td>Every 2 s</td><td><a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period(2.0)</code></a><br>
+    <tr><td>Every 2 s</td><td class="stacked-links"><a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period(2.0)</code></a>
     <a href="#checkpoint-set_safestore_enabled"><code>trick.checkpoint_safestore(True)</code></a></td><td><code>chkpnt_safestore</code> (replaced)</td></tr>
   </tbody>
 </table>

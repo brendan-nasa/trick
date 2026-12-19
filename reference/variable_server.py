@@ -82,6 +82,16 @@ def add_pages(entries, pages):
     operations.add_pages(
         SERVICE, entries, pages, extra_functions=SERVICE.read("commands.json")
     )
+    # These headers describe some getters as setters or as unrelated flags.
+    # Use the reviewed operation for each binding, not a shared guide's lead.
+    for row in entries:
+        page = pages.get(row.get("page"))
+        if page and (
+            page.get("service") == SERVICE.slug
+            or (row["kind"] == "class" and row["page"] == SERVICE.slug)
+        ):
+            for variant in row.get("overloads", [row]):
+                variant["summary"] = page["summary"]
     operations.constants(
         entries,
         pages,

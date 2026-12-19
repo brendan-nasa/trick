@@ -43,7 +43,7 @@ def _algorithms(entries, pages):
     if values.keys() != techniques.keys():
         raise ValueError("Algorithm coverage does not match Integrator_type")
     index = []
-    for name in sorted(values, key=values.get):
+    for name in sorted(values, key=values.__getitem__):
         doc = techniques[name]
         slug = "algorithm-" + name
         index.append(slug)

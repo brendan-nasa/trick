@@ -24,6 +24,6 @@ sample can therefore indicate a name that no longer resolves after restart.</p>
 {% for owner, signatures in page.declarations.items() %}
 <details>
   <summary><code>{{ owner }}</code></summary>
-  <pre data-language="C++">{{ signatures|join(';\n') }};</pre>
+  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
 </details>
 {% endfor %}

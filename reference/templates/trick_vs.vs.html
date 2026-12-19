@@ -9,7 +9,8 @@ print("enabled:", server.get_enabled())
 print("accepting:", server.get_allow_connections())
 print("loopback listed:", server.check_ip("127.0.0.1"))
 print("port:", trick.var_server_get_port())</pre>
-<p>The first two flags default to false. For a new TCP session, the listener
+<p>In Trick 25.1 and later, the first two flags default to <code>False</code>.
+For a new TCP session, the listener
 checks both flags, and the session checks the client’s IPv4 address.
 <a href="#global-var_allow_connections"><code>trick.var_allow_connections()</code></a>
 sets both flags and adds <code>127.0.0.1</code> to the allow list.
@@ -35,10 +36,15 @@ the request, not the outcome.</p>
 listener.set_broadcast(False)
 print("broadcast:", listener.get_broadcast())</pre>
 <p><a href="#variable-server-get_listen_thread"><code>get_listen_thread()</code></a>
-returns the default listener. Broadcasting defaults to on. Announcements include the host, port, input path,
-and <a href="#global-var_server_set_user_tag">user tag</a> even if clients cannot
+returns the default listener. By default, the listener sends multicast
+announcements with the host, port, input path, and
+<a href="#global-var_server_set_user_tag">user tag</a> even if clients cannot
 connect. If you turn off both broadcasting and the server before initialization,
 Trick does not start the default listener thread.</p>
+<p>Turning off broadcasts on the default listener does not affect additional
+TCP listeners. Each listener you start with
+<a href="#variable-server-create_tcp_socket"><code>create_tcp_socket()</code></a>
+sends its own multicast announcements.</p>
 <p>On Linux, <code>trick.var_server_cpu_set(cpu)</code> adds a CPU to the
 listener’s affinity mask. Call it before initialization. New TCP sessions
 copy the mask. The call returns <code>-1</code> for an out-of-range CPU on

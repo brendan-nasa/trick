@@ -11,11 +11,14 @@ import re
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from functools import cache
 from pathlib import Path
 
+from records import Record
 
-def _llvm_config():
+
+def _llvm_config() -> Path:
     home = os.environ.get("LLVM_HOME")
     path = str(Path(home) / "bin") if home else os.environ.get("PATH", os.defpath)
     if config := shutil.which("llvm-config", path=path):
@@ -39,7 +42,7 @@ def _llvm_config():
     )
 
 
-def _bindings(lib):
+def _bindings(lib: Path):
     # Homebrew ships the same pure Python bindings for multiple Python minors.
     # Prefer the selected LLVM's bindings over an unrelated clang on sys.path.
     version = f"python{sys.version_info.major}.{sys.version_info.minor}"
@@ -59,7 +62,7 @@ def _bindings(lib):
     parent = sys.modules.get("clang")
     package_path = getattr(parent, "__path__", None)
     if bundled:
-        if package_path is None:
+        if parent is None or package_path is None:
             sys.path.insert(0, str(bundled))
         else:
             parent.__path__ = [str(bundled / "clang"), *package_path]
@@ -76,7 +79,7 @@ def _bindings(lib):
         ) from error
     finally:
         if bundled:
-            if package_path is None:
+            if parent is None or package_path is None:
                 sys.path.pop(0)
             else:
                 parent.__path__ = package_path
@@ -112,7 +115,7 @@ def _clang():
     return cindex, resources
 
 
-def _arguments(root, cpp):
+def _arguments(root: Path, cpp: bool) -> list[str]:
     _, resources = _clang()
     return [
         "-std=c++17" if cpp else "-std=c11",
@@ -124,7 +127,7 @@ def _arguments(root, cpp):
     ]
 
 
-def _parse(root, headers, cpp, diagnostics):
+def _parse(root: Path, headers: list[str], cpp: bool, diagnostics: list[str] | None):
     cindex, _ = _clang()
     includes = "".join(
         f'#include "{name}"\n' for name in headers if cpp or name.endswith(".h")
@@ -148,7 +151,7 @@ def _parse(root, headers, cpp, diagnostics):
     return unit
 
 
-def wrappers(root):
+def wrappers(root: Path) -> dict[str, str]:
     """Only associate a C entry point when its docs and actual call agree."""
     cindex, _ = _clang()
     index = cindex.Index.create()
@@ -213,15 +216,9 @@ _SUMMARIES = {
     "REF2::num_index_left": "Number of array dimensions still to index in the selected variable or member.",
     "ALLOC_INFO::id": "Identifier assigned when Trick registers the allocation.",
     "ATTRIBUTES_tag::units": "Units of measurement for the field.",
+    "ATTRIBUTES_tag::mods": "Bit flags for C++ references, static members, unitless fields (--), and deprecated variables. For a reference, bits 3–8 store its width.",
     "TRICK_NO_ERROR": "The reference operation succeeded.",
     "Trick::CommandLineArguments::create_path": "Create the directory and any missing parent directories. Returns 0 on success and 1 on failure.",
-    "Trick::VariableServer": "Manage client access to simulation variables. The server and incoming connections are off by default.",
-    "Trick::VariableServer::set_enabled": "Enable or disable the variable server. Enabling it alone does not allow connections.",
-    "var_server_set_enabled": "Enable or disable the variable server. Enabling it alone does not allow connections.",
-    "var_allow_connections": "Enable the variable server and allow incoming connections. Use only in a trusted environment, before initialization.",
-    "var_disable_connections": "Disable the variable server and stop accepting new connections.",
-    "var_server_get_port": "Returns the variable server’s listening port.",
-    "var_add": "Add a variable to the current client’s list, optionally specifying the units to report.",
     "MonteCarloMaster": "Generate input files for individual Monte Carlo runs.",
     "mc_set_enabled": "Enable or disable Monte Carlo scheduling.",
     "mc_set_num_runs": "Set the number of runs in the Monte Carlo scheduler.",
@@ -233,20 +230,20 @@ _SUMMARIES = {
     "Trick::MessageHSFile": "When enabled, this subscriber writes messages at levels 0–99 to the send_hs log.",
     "message_publish": "Publish a formatted message at the specified level.",
     "message_subscribe": "Register a message subscriber with the publisher. Only enabled subscribers receive messages.",
-    "open_custom_message_file": "Opens a log for one message level. Omit level or pass -1 to assign one automatically. Returns the level, or -1 if the custom message manager is unavailable. The return value does not confirm that the file opened.",
+    "open_custom_message_file": "Open a log for one message level. Omit level or pass -1 to assign one automatically. Returns the level, or -1 if the custom message manager is unavailable. The return value does not confirm that the file opened.",
     "Trick::RealtimeSync::enable": "Request synchronization of simulation time with the real-time clock.",
     "Trick::RealtimeSync::disable": "Request that the simulation stop synchronizing with the real-time clock.",
     "is_real_time": "Returns 1 if real-time synchronization is active or 0 if it is inactive or unavailable.",
 }
 
 
-def _summary(text):
+def _summary(text: str) -> str:
     """Drop developer notes, including those appended to a useful brief."""
     text = re.split(r"(?i)[@\\]?\b(?:TODO|FIXME)\b|\bOBSOLETE\?", text, maxsplit=1)[0]
     return " ".join(text.split())
 
 
-def _docs(cursor, data, name):
+def _docs(cursor, data: bytes, name: str) -> dict[str, str]:
     raw = cursor.raw_comment or ""
     brief = cursor.brief_comment or ""
     # A trailing ICG annotation can hide the preceding Doxygen description.
@@ -275,20 +272,26 @@ def _docs(cursor, data, name):
     return docs
 
 
-def _walk(parent, files, language, prefix="", in_class=False):
+def _walk(
+    parent,
+    files: dict[str, tuple[str, bytes]],
+    language: str,
+    prefix: str = "",
+    in_class: bool = False,
+) -> Iterator[Record]:
     for cursor in parent.get_children():
         tag = cursor.kind.name
-        kind = _KINDS.get(tag)
-        if not kind and tag not in {"NAMESPACE", "LINKAGE_SPEC", "UNEXPOSED_DECL"}:
+        if tag not in _KINDS and tag not in {
+            "NAMESPACE",
+            "LINKAGE_SPEC",
+            "UNEXPOSED_DECL",
+        }:
             continue
         location = cursor.location
         if not location.file or location.file.name not in files:
             continue
         if cursor.access_specifier.name in {"PRIVATE", "PROTECTED"}:
             continue
-        if kind == "method" and not in_class:
-            continue  # Out-of-line definition; use the class declaration.
-
         source, data = files[location.file.name]
         name = cursor.spelling
         if tag == "NAMESPACE":
@@ -302,6 +305,9 @@ def _walk(parent, files, language, prefix="", in_class=False):
             yield from _walk(cursor, files, linkage, prefix, in_class)
             continue
 
+        kind = _KINDS[tag]
+        if kind == "method" and not in_class:
+            continue  # Out-of-line definition; use the class declaration.
         record = kind in {"class", "struct", "union"}
         if record or kind == "enum":
             if not cursor.is_definition():
@@ -325,7 +331,7 @@ def _walk(parent, files, language, prefix="", in_class=False):
         if in_class:
             kind = {"function": "method", "variable": "member"}.get(kind, kind)
 
-        entry = dict(
+        entry = Record(
             kind=kind,
             name=prefix + name,
             source=source,
@@ -394,7 +400,7 @@ def _walk(parent, files, language, prefix="", in_class=False):
         yield entry
 
 
-def inventory(root: Path, diagnostics=None):
+def inventory(root: Path, diagnostics: list[str] | None = None) -> Iterator[Record]:
     """Yield current headers and public declarations."""
     root = root.resolve()
     include = root / "include"
@@ -410,7 +416,7 @@ def inventory(root: Path, diagnostics=None):
         text = data.decode(errors="replace")
         source = path.relative_to(root).as_posix()
         name = path.relative_to(include).as_posix()
-        entry = {
+        entry: Record = {
             "kind": "header",
             "name": name,
             "source": source,

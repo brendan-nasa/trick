@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trick-reference"
+version = "0.1.0"
+description = "Generate the offline Trick API reference from a Trick checkout"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "Jinja2>=3.1,<4",
+    "MarkupSafe>=2.1,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "djlint==1.54.9",
+    "html5lib==1.1",
+    "ruff==0.17.8",
+    "ty==1.5.0",
+]
+
+[tool.setuptools]
+# Install the dependencies, not top-level modules like `memory` or `native`.
+# The generator reads Trick sources and templates relative to this checkout.
+packages = []
+
+[tool.ruff]
+preview = true
+extend-exclude = ["build"]
+
+[tool.ruff.per-file-target-version]
+# Trick runs these scripts with its embedded Python, not the generator's venv.
+"probe/*.py" = "py37"
+
+[tool.ruff.lint]
+extend-select = ["I", "B", "C4", "SIM", "UP"]
+
+[tool.djlint]
+profile = "jinja"
+
+[tool.ty.src]
+exclude = ["build"]
+
+[tool.ty.terminal]
+error-on-warning = true
+
+# These imports only exist with the selected LLVM installation or in the
+# generated simulation. Keep all other checks enabled in both environments.
+[[tool.ty.overrides]]
+include = ["native.py"]
+analysis.allowed-unresolved-imports = ["clang"]
+
+[[tool.ty.overrides]]
+include = ["probe/*.py"]
+analysis.allowed-unresolved-imports = ["trick"]

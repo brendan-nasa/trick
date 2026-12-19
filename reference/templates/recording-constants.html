@@ -1,10 +1,10 @@
 <h2><code>{{ enum }}</code></h2>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="{{ enum }} constants and behavior">
   <thead><tr><th scope="col">Constant</th><th scope="col" class="numeric">Value</th><th scope="col">Behavior</th></tr></thead>
   <tbody>
     {% for name, value in page.constants[enum].items() %}
-    <tr><td><code>{{ name }}</code></td><td class="numeric">{{ value }}</td><td>{{ page.descriptions[name]|prose }}</td></tr>
+    <tr><th scope="row"><code>{{ name }}</code></th><td class="numeric">{{ value }}</td><td>{{ page.descriptions[name]|prose }}</td></tr>
     {% endfor %}
   </tbody>
 </table>

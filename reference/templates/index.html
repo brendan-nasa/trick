@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Look up Trick simulation services, job classes, Python bindings, and C and C++ declarations.">
 <title>Trick Reference</title>
 <style>
 {% for family, faces, notice in fonts %}
@@ -20,6 +21,10 @@
 <noscript><style>
   .js-only, .preferences, .internal-hint, .show-internals, a[href^="#inventory"], .external { display: none !important }
   body .internal, body .internal-hint ~ * { display: revert !important }
+  #services { display: flex !important }
+  .table-scroll table { table-layout: fixed }
+  .table-scroll :is(th, td, code, a) { overflow-wrap: anywhere !important; white-space: normal !important }
+  .parameters th:last-child { min-width: 0 }
 </style></noscript>
 <script>
 // Sandboxed previews and some file: browsers disallow persistent storage.
@@ -33,7 +38,7 @@ function preference(name, value) {
   }
 }
 const root = document.documentElement;
-root.classList.add('loading');
+root.classList.add(location.hash && location.hash !== '#home' ? 'loading-route' : 'loading');
 {% include "appearance.js" %}
 </script>
 <body>
@@ -43,8 +48,8 @@ root.classList.add('loading');
 {% macro count(public, total) -%}
 <b class="external">{{ format_count(public) }}</b><b class="internal">{{ format_count(total) }}</b>
 {%- endmacro %}
-<a class="skip js-only" href="#query">Skip to search</a>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip js-only" data-jump="query" href="#query">Skip to search</a>
+<a class="skip" data-jump="main" href="#main">Skip to content</a>
 <header>
   <a href="#home" class="brand" id="top">
     {% include "trick-flag.svg" %}
@@ -86,13 +91,18 @@ root.classList.add('loading');
         <label class="menu-option"><input type="checkbox" name="highlight" autocomplete="off"> Syntax highlighting</label>
         <code class="type-sample" aria-hidden="true">trick.<span class="call">stop</span>(<span class="number">1.0</span>)</code>
         <label class="menu-option"><input type="checkbox" name="shortcut" autocomplete="off"> Use / to focus search</label>
-        <label class="menu-option"><input type="checkbox" name="localSources" autocomplete="off"> Open sources in the local checkout</label>
-        <p class="note">Local links work from <code>reference/build/index.html</code> in the Trick checkout.</p>
+        <label class="menu-option"><input type="checkbox" name="localSources" autocomplete="off" aria-describedby="local-help"> Open sources in the local checkout</label>
+        <p class="note" id="local-help">Open <code>reference/build/index.html</code> in the Trick checkout.
+        Your browser may download a local file or ignore the line number.
+        Use <strong>Copy path</strong> to jump to the line in your editor.</p>
       </div>
     </details>
   </div>
   <nav class="primary" aria-label="Primary">
-    {% for key in services %}<a href="#{{ key }}">{{ pages[key].category }}</a>{% endfor %}
+    <button type="button" class="js-only" id="services-toggle" aria-expanded="false" aria-controls="services">Services</button>
+    <div id="services">
+      {% for key in services %}<a href="#{{ key }}">{{ pages[key].category }}</a>{% endfor %}
+    </div>
     <a href="#inventory">Inventory</a>
   </nav>
 </header>
@@ -120,9 +130,8 @@ root.classList.add('loading');
     </div>
     <p id="kind-description" hidden></p>
   </div>
+  <p id="search-help" class="sr-only">Press Return, Enter, or Down Arrow to focus the first match. Press Escape to clear the query.</p>
 </div>
-<p class="site-notice" role="note"><strong>Work in progress.</strong> Documentation is being added for more Trick interfaces.</p>
-<p id="search-help" class="sr-only">Press Down Arrow or Enter to focus the first match. Escape clears the query.</p>
 <p id="feedback" class="sr-only" role="status" aria-atomic="true"></p>
 <script>
 const internal = document.getElementById('internal');
@@ -130,6 +139,7 @@ internal.checked = preference('internals') === 'true';
 setupAppearance(document.getElementById('appearance'), internal);
 </script>
 <main id="main" tabindex="-1">
+  <p class="site-notice" role="note"><strong>Work in progress.</strong> Documentation is being added for more Trick interfaces.</p>
   <p id="topic-hint" hidden>This topic covers internal Trick operations.
     <button type="button" class="show-internals">Show internals</button></p>
   {% include "home.html" %}
@@ -204,7 +214,7 @@ setupAppearance(document.getElementById('appearance'), internal);
       For example, <a href="#recording-modes"><code>DR_Freq</code></a> is an enum,
       <code>Trick::DR_Always</code> is one of its enumerators, and Python exposes
       that value as the constant <code>trick.DR_Always</code>.</p>
-      <div class="table-scroll" tabindex="0">
+      <div class="table-scroll">
       <table aria-label="Inventory kinds and examples">
         <thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th><th scope="col">Example</th></tr></thead>
         <tbody>
@@ -227,7 +237,7 @@ setupAppearance(document.getElementById('appearance'), internal);
   {% include "licenses.html" %}
 </main>
 <footer>
-  <a href="#top">Back to top</a>
+  <a data-jump="top" href="#top">Back to top</a>
   <a href="#home">Trick Reference</a>
   <a href="#licenses">Licenses</a>
   <code>{{ version }}</code>

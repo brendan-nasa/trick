@@ -2,13 +2,31 @@
 Add <code>$TRICK_HOME/share/trick/pymods</code> to <code>PYTHONPATH</code>
 for the client process only. If the simulation inherits that path, the client
 package can hide the simulation’s generated <code>trick</code> module.</p>
-<pre>PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
+<pre data-copy="Shell command">PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
 <p>Follow the <a href="#variable-server">local setup instructions</a>
 on a trusted host. Replace <code>7000</code> in both examples with the port
 that <a href="#global-var_server_get_port"><code>trick.var_server_get_port()</code></a>
 reports in the simulation after the server starts listening.
 The examples use the loopback address and assume the model exposes
 <code>motion.position</code> in m and <code>motion.velocity</code> in m/s.</p>
+
+<h2>Connect directly or find a simulation</h2>
+<p>If you know the host and port, use <code>VariableServer(hostname, port)</code>.
+The examples connect directly because the local setup turns off announcements
+for the default listener.</p>
+<p>To discover a run, use <code>trick.variable_server.find_simulation()</code>.
+The function listens for multicast announcements on <code>224.3.14.15:9265</code>
+and tries to connect to the host and port in the first matching announcement.
+The <code>host</code> and <code>port</code> arguments filter announcements;
+they do not bypass discovery. Without a match, the function waits indefinitely
+unless you specify a <code>timeout</code>.</p>
+<p>An announcement does not grant access. Even on the same machine, connecting
+by the announced hostname can give the client a source address other than
+<code>127.0.0.1</code>. For local access, connect directly to the loopback
+address. If you need to use the hostname, check the
+<a href="#trick_vs.vs">listener address and allow list</a>. The listener must
+accept connections at the resolved address, and the allow list must include
+the client’s source address when address checks are on.</p>
 
 <h2>Read one value or a batch</h2>
 <pre data-language="Python" data-example>from trick.variable_server import Variable, VariableServer, VariableServerError
@@ -39,9 +57,10 @@ By contrast, <code>get_value()</code> omits the units request by default.</p>
 
 <h2>Subscribe to updates</h2>
 <p><code>VariableServer</code> opens two TCP connections to the same port.
-The synchronous channel (<code>SYNC</code>) starts with periodic sends paused.
-Leave it paused for blocking requests and replies. The asynchronous channel
-(<code>ASYNC</code>) delivers periodic updates to a background thread.
+The synchronous channel (<code>VariableServer.Channel.SYNC</code>) starts with
+periodic sends paused. Leave it paused for blocking requests and replies.
+The asynchronous channel (<code>VariableServer.Channel.ASYNC</code>) delivers
+periodic updates to a background thread.
 <code>add_variables()</code> first reads the new variables synchronously,
 then subscribes to them. Only the periodic updates trigger the sample callback.</p>
 <pre data-language="Python" data-example>from queue import Empty, SimpleQueue
@@ -107,8 +126,12 @@ the callback stops the thread without invoking the error callbacks.</p>
 <p>Use <code>set_value()</code> only for fields that permit input. It sends
 <a href="#global-var_set"><code>var_set</code></a> without waiting for confirmation.
 Read the field back to check the result. Assigning to <code>Variable.value</code>
-changes only the local copy. Use trusted names, units, and values because the
-client inserts them directly into commands.</p>
+changes only the local copy.</p>
+<p>Use only trusted names, units, and values. The client inserts them directly
+into a Python command. It encloses strings in double quotation marks without
+escaping their contents. Avoid strings that contain double quotation marks,
+backslashes, or line breaks. These characters can change the value, alter
+the command, or cause a syntax error.</p>
 
 <h2>Python API</h2>
 <p>The table omits the <code>trick.variable_server.</code> prefix. Call
@@ -116,7 +139,11 @@ methods on the connected client. Use <code>VariableServer.Channel</code> and
 <code>VariableServer.CopyMode</code> to specify channels and copy modes. Leave
 <a href="#variable-server-messages">reply handling</a> on the asynchronous
 channel to the sampling thread.</p>
-<div class="table-scroll" tabindex="0">
+<p>If you use <code>send()</code> to request a text reply, <code>readline()</code>
+expects an integer indicator, a tab, and the reply text on one line ending
+with a newline. It cannot parse binary replies or the space-separated
+<code>VS_STDIO</code> header for redirected output.</p>
+<div class="table-scroll">
 <table aria-label="Python variable server client API">
   <thead><tr><th scope="col">Declaration</th><th scope="col">Behavior</th></tr></thead>
   <tbody>

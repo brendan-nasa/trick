@@ -14,11 +14,17 @@
 <p class="note">The step size <em>h</em> is in seconds. The subscripts <em>n</em> and
 <em>n</em> + 1 mark the start and end of the step, respectively.</p>
 {% endif %}
-{% if page.er7 is defined %}<h2>ER7 build</h2><p>{{ page.er7|prose }}</p>{% endif %}
+{% if page.er7 is defined %}
+<h2>ER7 build</h2>
+<p>{{ page.er7|prose }}</p>
+{% endif %}
 {% if page.name == 'ABM_Method' %}
 <p>Only native builds include <code>counter</code>, <code>primed</code>, and <code>stored_data</code>.</p>
 {% endif %}
-{% if page.example is defined %}<h2>Example <small>input.py</small></h2><pre class="example" data-language="Python">{{ page.example }}</pre>{% endif %}
+{% if page.example is defined %}
+<h2>Example <small>input.py</small></h2>
+<pre class="example" data-language="Python">{{ page.example }}</pre>
+{% endif %}
 {% if page.declarations is defined %}
 <h2>Native interface</h2>
 {% if page.kind == 'Loop' %}

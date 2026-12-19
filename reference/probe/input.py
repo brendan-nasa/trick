@@ -41,7 +41,7 @@ if trick.var_set("motion.position", 0.0) or trick.var_get("motion.position") != 
 
 
 # Check both directions across the two Python spellings, without invoking
-# arbitrary methods (some control threads, signal handling or shutdown).
+# arbitrary methods (some control threads, signal handling, or shutdown).
 scheduler.set_software_frame(0.125)
 if not math.isclose(trick.exec_get_software_frame(), 0.125):
     raise RuntimeError("The C wrapper did not see the Executive's software frame")

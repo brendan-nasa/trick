@@ -29,11 +29,8 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y clang-format cpanminus pipx maven
+          sudo apt-get install -y clang-format cpanminus python3-venv maven
           sudo cpanm --notest Perl::Tidy
-          # Preview lint rules and formatting can change between releases.
-          pipx install ruff==0.17.8
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Check clang-format on changed C/C++ lines
         if: ${{ !cancelled() }}
@@ -102,7 +99,7 @@ jobs:
           fi
           echo "All changed Perl files are correctly formatted."
 
-      - name: Check Python style and lint the Trick Reference
+      - name: Check Python style and type-check the Trick Reference
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -114,15 +111,27 @@ jobs:
             BASE=$(git merge-base origin/master HEAD)
           fi
 
+          python3 -m venv "$RUNNER_TEMP/style-venv"
+          . "$RUNNER_TEMP/style-venv/bin/activate"
+          python -m pip install './reference[dev]'
+
           # Check the reference once with its own rules, including README examples.
           FAILED=0
-          if [ "${{ github.event_name }}" != "pull_request" ] || ! git diff --quiet "$BASE" -- reference; then
+          if [ "${{ github.event_name }}" != "pull_request" ] || ! git diff --quiet "$BASE" -- reference .github/workflows/_style.yml; then
             if ! ruff check reference; then
               echo "::error::Run ruff check --fix reference and address any remaining violations."
               FAILED=1
             fi
             if ! ruff format --check --diff reference; then
               echo "::error::To fix, run: ruff format reference"
+              FAILED=1
+            fi
+            if ! ty check --project reference; then
+              echo "::error::Run ty check --project reference and fix the reported type errors."
+              FAILED=1
+            fi
+            if ! ty check --project reference --python-version 3.7 reference/probe; then
+              echo "::error::Check probe compatibility with Trick's embedded Python."
               FAILED=1
             fi
           fi

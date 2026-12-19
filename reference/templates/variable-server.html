@@ -6,9 +6,15 @@
   <a href="#variable-server/1">All operations</a>
 </div>
 <p>Use the Variable Server for a live display or an interactive test. To keep
-samples for later analysis, use <a href="#recording">Data Recording</a>.
-The default simulation includes <a href="#trick_vs.vs"><code>trick_vs.vs</code></a>
-but does not accept clients until you turn on access.</p>
+samples for later analysis, use <a href="#recording">Data Recording</a>.</p>
+<p>In Trick 25.1 and later, the server
+(<a href="#trick_vs.vs"><code>trick_vs.vs</code></a>) and incoming connections
+are off by default. Without access, external scripts and Trick’s runtime GUIs
+cannot connect. The affected tools include the Sim Control Panel, Trick View,
+Events/Malfunctions Trick View, and strip charts.</p>
+<p>Turn on access in <code>input.py</code> before initialization. Calling
+<a href="#variable-server-set_enabled"><code>trick.var_server_set_enabled(1)</code></a>
+alone does not allow connections.</p>
 <p class="notice"><strong>Use a trusted host.</strong> A connected client can run
 Python as the user who started the simulation. Even a loopback listener can
 accept other users on the same host. Leave access off if you do not need it.</p>
@@ -30,7 +36,10 @@ trick.exec_set_freeze_command(True)</pre>
     <p>Use <code>127.0.0.1</code>, not <code>localhost</code>. The
     <a href="#global-var_server_set_source_address">source address setter</a>
     treats <code>localhost</code> as a request to listen on all interfaces.
-    Turning off announcements is separate from restricting connections.</p>
+    <code>set_broadcast(False)</code> turns off multicast announcements only
+    for the default listener. Each
+    <a href="#variable-server-create_tcp_socket">additional TCP listener</a>
+    still announces the simulation, even if it listens only on loopback.</p>
   </li>
   <li>
     <p>Start the simulation. Save this script as <code>client.py</code> on the same host:</p>
@@ -44,7 +53,7 @@ with VariableServer("127.0.0.1", 7000) as client:
     <p>After initialization, run the script in another terminal. Set
     <code>PYTHONPATH</code> only for the client so its package does not hide
     the simulation’s generated <code>trick</code> module:</p>
-    <pre>PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
+    <pre data-copy="Shell command">PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
     <p>For a position of 1.25 m, the client prints <code>125.0 cm</code>.
     The <code>with</code> block closes the client. It does not resume the
     simulation. To request Run mode, call <code>client.freeze(False)</code>
@@ -52,7 +61,7 @@ with VariableServer("127.0.0.1", 7000) as client:
   </li>
 </ol>
 <h2>Where to make a call</h2>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Where Variable Server calls run">
   <thead><tr><th scope="col">Task</th><th scope="col">Where</th><th scope="col">Example</th></tr></thead>
   <tbody>

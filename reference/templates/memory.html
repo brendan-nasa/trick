@@ -1,8 +1,16 @@
+<div class="links">
+  <a href="#memory-types">Declaration strings and types</a>
+  <a href="#memory-allocation"><code>ALLOC_INFO</code></a>
+  <a href="#memory-reference"><code>REF2</code></a>
+  <a href="#memory-errors">Error codes</a>
+  <a href="#memory-macros">Macros</a>
+  <a href="#memory/1">All operations</a>
+</div>
 <p>Use <a href="#trick_mm.mm"><code>trick_mm.mm</code></a> in an input file,
 <code>trick_MM</code> in C++, or the <code>TMM_*</code> functions in C.
 All three interfaces use the same Memory Manager. Trick allows only one instance per process.</p>
 <h2>Who owns the storage?</h2>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Registration and release by storage owner">
   <thead><tr><th scope="col">Storage</th><th scope="col">Registration and release</th></tr></thead>
   <tbody>
@@ -25,10 +33,3 @@ if samples is not None:
     # 3 elements, not bytes
     print(trick_mm.mm.get_size(samples))
     trick_mm.mm.delete_var("samples")</pre>
-<div class="links">
-  <a href="#memory-types">Declaration strings and types</a>
-  <a href="#memory-allocation"><code>ALLOC_INFO</code></a>
-  <a href="#memory-reference"><code>REF2</code></a>
-  <a href="#memory-errors">Error codes</a>
-  <a href="#memory-macros">Macros</a>
-</div>

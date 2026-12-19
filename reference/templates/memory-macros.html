@@ -11,7 +11,7 @@ void resize_samples(void) {
         mm_free(samples);
     }
 }</pre>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Memory allocation macros">
   <thead><tr><th scope="col">Macro</th><th scope="col">Effect</th></tr></thead>
   <tbody>
@@ -29,6 +29,6 @@ attribute initializer. <code>TRICK_MM_INTERFACE</code> also adds public allocati
 deallocation operators. Put it inside the class definition. Both macros expand to nothing
 when SWIG reads the header.</p>
 <p>For example, <code>TRICK_MM_INTERFACE(Ball, Ball)</code> registers storage from
-the class's allocation operators as external. Match ordinary <code>new</code> and
-<code>new[]</code> with the class's <code>delete</code> and <code>delete[]</code>,
+the class’s allocation operators as external. Match ordinary <code>new</code> and
+<code>new[]</code> with the class’s <code>delete</code> and <code>delete[]</code>,
 not <code>mm_free</code>.</p>

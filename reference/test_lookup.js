@@ -44,6 +44,39 @@ for (const [query, slug] of Object.entries({
   'VS_COPY_SCHEDULED': 'variable-server-modes', 'trick.VS_SEND_ONCE': 'variable-server-messages',
   '#include "trick/variable_server_proto.h"': 'variable-server',
 })) assert.equal(find(query).matches[0]?.slug, slug, query);
+{
+  const python = [{id: 'interface', value: 'Python'}];
+  for (const [query, anchor] of Object.entries({
+    'VariableServer.CopyMode': 'VariableServer.CopyMode',
+    'variableserver.copymode': 'VariableServer.CopyMode',
+    'VariableServer.Channel': 'VariableServer.Channel',
+    'Message.Indicator': 'Message.Indicator',
+    'Variable.value': 'Variable.value',
+    'variableservererror': 'VariableServerError',
+    'vs.GET_VALUE()': 'VariableServer.get_value',
+    'client.get_value("motion.position")': 'VariableServer.get_value',
+    'trick.variable_server.VariableServer.GET_VALUE': 'VariableServer.get_value',
+  })) {
+    for (const filters of [[], python]) {
+      const entry = find(query, filters).matches[0];
+      assert.equal(entry?.slug, 'variable-server-client', query);
+      const {records, member} = resultRecords(entry, filters, query);
+      assert.equal(member?.anchor, anchor, query);
+      assert(records.includes(member), query);
+    }
+  }
+  const client = find('trick.variable_server').matches[0];
+  for (const query of ['trick.variable_server', 'variable server', 'sampling thread', 'vs.get']) {
+    assert.equal(resultRecords(client, [], query).member, undefined, query);
+    assert.equal(resultRecords(client, python, query).member, undefined, query);
+  }
+  const methods = [{id: 'kind', value: 'method'}];
+  const row = resultRecords(client, methods, 'VariableServer.Channel');
+  assert.equal(row.member, undefined);
+  assert(row.records.length && row.records.every(r => r.kind === 'method'));
+  assert.equal(find('VariableServer').matches[0].slug, 'variable-server');
+  assert.equal(resultRecords(client, [], 'variable server').representative, undefined);
+}
 assert(find('Trick::VariableServerSession::var_add').hiddenExact);
 assert.equal(find('Trick::VariableServerSession::var_add', [], true).matches[0].slug,
   'variable-server-internals');
@@ -68,6 +101,27 @@ for (const query of ['Monte Carlo', 'montecarlo', 'monte_carlo']) {
 nearTop('monte carlo runs', 5, 'mc_get_num_runs');
 nearTop('events', 4, 'trick.new_event', 'trick.add_event', 'dynamic_event', 'REGULA_FALSI');
 nearTop('input events', 3, 'trick.new_event', 'trick.add_event', 'Trick::IPPythonEvent');
+for (const query of ['Input events', 'Python events']) {
+  for (const language of [undefined, 'Python', 'C++']) {
+    const {matches, filters} = find(query, language ? [{id: 'interface', value: language}] : []);
+    for (const name of ['new_event', 'add_event', 'add_read']) {
+      const entry = matches.find(e => e.group.some(r => r.name === `trick.${name}`));
+      const {records, representative} = resultRecords(entry, filters, query);
+      assert.equal(representative?.name, language === 'C++' ? `ippython_${name}` : `trick.${name}`, query);
+      assert.deepEqual(records, entry.group.filter(r => !language || r.interface === language));
+      assert(records.includes(representative));
+      assert(!entry.spellings.has(query) && !entry.spellings.has(query.toLowerCase()));
+    }
+  }
+}
+for (const [query, expected] of [
+  ['real time', 'real_time_enable'], ['ippython_new_event', 'ippython_new_event'],
+  ['Trick::RealtimeSync::enable()', 'Trick::RealtimeSync::enable'],
+]) {
+  const entry = find(query).matches[0];
+  const {representative} = resultRecords(entry, [], query);
+  assert.equal(representative?.name || entry.name, expected, query);
+}
 nearTop('integration events', 2, 'dynamic_event', 'REGULA_FALSI');
 nearTop('messages', 4, 'message_publish', 'message_subscribe', 'open_custom_message_file', 'send_hs');
 nearTop('send_hs', 2, 'send_hs', 'Trick::MessageHSFile');

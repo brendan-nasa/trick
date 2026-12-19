@@ -8,8 +8,11 @@ import ast
 import re
 import subprocess
 from collections import defaultdict
+from collections.abc import Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+from records import Record, Symbol
 
 SWIG = Path("trick_source/trick_swig")
 DEFAULTS = Path("share/trick/sim_objects/default_trick_sys.sm")
@@ -21,7 +24,7 @@ SWIG_HELPERS = ("swig_double", "swig_int", "swig_ref")
 INTERNAL = {"new_cvar_list", "combine_cvars", "VarWriteStdio", "noswig_excepthook"}
 
 
-def _proxy(root, module):
+def _proxy(root: Path, module: str) -> ast.Module:
     # Mirror trick_source/trick_swig/Makefile. Include the optional HDF5 type
     # (no HDF5 installation needed); use the native, not ER7, integrators.
     with TemporaryDirectory() as out:
@@ -49,7 +52,7 @@ def _proxy(root, module):
         return ast.parse(Path(out, f"{module}.py").read_bytes())
 
 
-def _code(path):
+def _code(path: Path) -> str:
     # Preserve line numbers when removing C/C++ comments.
     return re.sub(
         r"//[^\n]*|/\*.*?\*/",
@@ -59,7 +62,7 @@ def _code(path):
     )
 
 
-def _locations(root, helper=None):
+def _locations(root: Path, helper: str | None = None):
     """Best-effort source links only. Never enumerate API from this index."""
     headers = root / "include/trick"
     locations = {}
@@ -91,7 +94,7 @@ def _locations(root, helper=None):
                     r"|%template\((\w+)\)|^\s*}\s*(\w+)\s*;",
                     text,
                 )
-                if match:
+                if match and match.lastindex is not None:
                     locations.setdefault(("class", match[match.lastindex]), here)
                 if match := re.match(r"%trick_cast_as\([^,]+,\s*(\w+)\)", text):
                     locations["function", "castAs" + match[1]] = here
@@ -110,7 +113,7 @@ def _locations(root, helper=None):
     return locations
 
 
-def _scope(body):
+def _scope(body: list[ast.stmt]) -> Iterator[ast.stmt]:
     """Include both branches of guarded definitions without entering a new scope."""
     for node in body:
         if isinstance(node, ast.If):
@@ -120,7 +123,7 @@ def _scope(body):
             yield node
 
 
-def _definitions(body, owner=None):
+def _definitions(body: list[ast.stmt], owner: str | None = None):
     """Visit module/class scope, including guarded shortcuts, never locals."""
     for node in _scope(body):
         if isinstance(node, ast.ClassDef):
@@ -143,7 +146,9 @@ def _definitions(body, owner=None):
             yield node, "member" if owner else "constant", node.targets[0].id, owner
 
 
-def _instance_aliases(tree, instances):
+def _instance_aliases(
+    tree: ast.Module, instances: dict[str, list[str]]
+) -> dict[tuple[str, str], list[str]]:
     """Include inherited paths, e.g. trick_message.mcout.set_enabled."""
     classes = {c.name: c for c in _scope(tree.body) if isinstance(c, ast.ClassDef)}
     aliases = defaultdict(list)
@@ -163,7 +168,7 @@ def _instance_aliases(tree, instances):
     return aliases
 
 
-def _signature(node):
+def _signature(node: ast.stmt) -> str | None:
     if isinstance(node, ast.ClassDef):
         for method in _scope(node.body):
             if isinstance(method, ast.FunctionDef) and method.name == "__init__":
@@ -174,7 +179,13 @@ def _signature(node):
         return f"({args})"
 
 
-def _python(tree, module, source=None, locations=None, aliases=None):
+def _python(
+    tree: ast.Module,
+    module: str,
+    source: str | None = None,
+    locations=None,
+    aliases: dict[tuple[str, str], list[str]] | None = None,
+) -> Iterator[Record]:
     for node, kind, name, owner in _definitions(tree.body):
         if name.startswith("_") or name == "thisown":
             continue
@@ -182,9 +193,10 @@ def _python(tree, module, source=None, locations=None, aliases=None):
         if module == "trick" and outer in SWIG_HELPERS:
             continue
         qualified = ".".join(filter(None, (module, owner, name)))
-        row = {"interface": "Python", "kind": kind, "name": qualified}
+        symbol: Symbol = {"interface": "Python", "kind": kind, "name": qualified}
         if module == "trick" and outer in INTERNAL:
-            row["status"] = "internal"
+            symbol["status"] = "internal"
+        row: Record
         if locations is not None:
             if owner:
                 anchor = locations.get(("class", outer))
@@ -192,14 +204,14 @@ def _python(tree, module, source=None, locations=None, aliases=None):
                     continue  # SWIG library types, e.g. std::string
                 here = locations.get((anchor[0], kind, name), anchor)
                 if aliases and (owner, name) in aliases:
-                    row["aliases"] = aliases[owner, name]
+                    symbol["aliases"] = aliases[owner, name]
             else:
                 if kind == "constant" and not isinstance(node.value, ast.Attribute):
                     continue
                 here = locations.get((kind, name))
                 if not here:
                     continue
-            row["source"], row["line"] = here
+            row = {**symbol, "source": here[0], "line": here[1]}
             if owner or kind == "class":
                 tag = locations.get((row["source"], "tag", owner or name))
                 if tag:
@@ -207,7 +219,9 @@ def _python(tree, module, source=None, locations=None, aliases=None):
             if (owner or name) == "DRHDF5":
                 row["requires"] = "HDF5"
         else:
-            row.update(source=source, line=node.lineno)
+            if source is None:
+                raise ValueError("Expected a source path or SWIG location index")
+            row = {**symbol, "source": source, "line": node.lineno}
             if isinstance(node, ast.Assign) and not owner:
                 target = ast.unparse(node.value)
                 if not target.startswith(("trick.", "top.cvar.")):
@@ -296,9 +310,9 @@ def _default_path(kind, name, cls, line, guards):
     )
 
 
-def inventory(root: Path):
+def inventory(root: Path) -> Iterator[Record]:
     """Yield source-backed bindings and default object paths, unsorted."""
-    instances = defaultdict(list)
+    instances: defaultdict[str, list[str]] = defaultdict(list)
     yield from _defaults(root, instances)
     tree = _proxy(root, "sim_services")
     yield from _python(
@@ -311,7 +325,8 @@ def inventory(root: Path):
         for row in _python(
             _proxy(root, helper), f"trick.{helper}", locations=_locations(root, helper)
         ):
-            yield dict(row, status="internal")
+            row["status"] = "internal"
+            yield row
     # libexec/trick/pm/swig_make.pm re-exports shortcuts and exception, but
     # unit_test and the external variable server client are separate modules.
     for source, module in (

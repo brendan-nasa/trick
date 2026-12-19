@@ -1,5 +1,5 @@
 // Add controls only to the page being read. Keep them outside <pre> so
-// selecting code, copying it and searching it all use the same text.
+// selecting code, copying it, and searching it all use the same text.
 function copyButton(target, label, description, text = target.textContent) {
   const button = element('button', label);
   button.type = 'button';
@@ -27,8 +27,9 @@ function copyButton(target, label, description, text = target.textContent) {
       const selection = window.getSelection();
       selection.removeAllRanges();
       selection.addRange(range);
-      setLabel('Use Ctrl+C or ⌘C');
-      announce('Selected. Press Control C or Command C to copy.');
+      const shortcut = 'Press Command-C or Control-C';
+      setLabel(shortcut);
+      announce(`Selected. ${shortcut} to copy.`);
       button.addEventListener('blur', () => setLabel(label), {once: true});
     }
   });
@@ -58,33 +59,40 @@ function prepareArticle(article) {
   article.dataset.ready = 'true';
   article.querySelectorAll('pre').forEach(pre => {
     formatCode(pre);
-    if (!pre.matches('[data-example], [data-language="S_define"], .syntax pre, .example')) return;
+    if (!pre.matches('[data-copy], [data-example], [data-language="S_define"], .syntax pre, .example')) return;
     const container = element('div', '');
     container.className = 'code-block';
     pre.before(container);
-    container.append(pre, copyButton(pre, 'Copy', `${pre.dataset.language} code`));
+    container.append(pre, copyButton(pre, 'Copy', pre.dataset.copy || `${pre.dataset.language} code`));
   });
   article.querySelectorAll('.sources a').forEach(sourceLink);
 }
 
-// Only scrollable tables need a keyboard stop. Recheck on page changes,
-// zoom, font loading and disclosure expansion.
-if ('ResizeObserver' in window) {
-  const observer = new ResizeObserver(entries => {
-    for (const {target} of entries) {
-      const box = target.closest('.table-scroll');
-      if (box.scrollWidth > box.clientWidth) {
-        box.tabIndex = 0;
-        box.setAttribute('role', 'region');
-        box.setAttribute('aria-label', box.querySelector('table').getAttribute('aria-label'));
-      } else {
-        for (const attr of ['tabindex', 'role', 'aria-label']) box.removeAttribute(attr);
-      }
+// Only the active view needs observation. Both the viewport and the table
+// can change size independently (zoom, font loading, or a disclosure).
+function updateTable(box) {
+  if (box.scrollWidth > box.clientWidth) {
+    box.tabIndex = 0;
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', 'Scroll horizontally');
+  } else {
+    for (const attr of ['tabindex', 'role', 'aria-label']) box.removeAttribute(attr);
+  }
+}
+
+const tableObserver = 'ResizeObserver' in window && new ResizeObserver(entries => {
+  for (const {target} of entries) updateTable(target.closest('.table-scroll'));
+});
+
+function observeTables(section) {
+  if (tableObserver) tableObserver.disconnect();
+  for (const box of section.querySelectorAll('.table-scroll')) {
+    if (tableObserver) {
+      tableObserver.observe(box);
+      tableObserver.observe(box.querySelector('table'));
+    } else {
+      updateTable(box);
     }
-  });
-  for (const box of document.querySelectorAll('.table-scroll')) {
-    observer.observe(box);
-    observer.observe(box.querySelector('table'));
   }
 }
 

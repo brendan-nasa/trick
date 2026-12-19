@@ -2,13 +2,13 @@
 Request a mode change with <a href="#executive-set_exec_command"><code>set_exec_command()</code></a>.
 The mode changes only when the Executive processes the command in its scheduling loop.</p>
 <h2>Values <small><code>trick/sim_mode.h</code></small></h2>
-<div class="table-scroll" tabindex="0">
+<div class="table-scroll">
 <table aria-label="Simulation mode and command constants">
   <thead><tr><th scope="col">Type</th><th scope="col">C / C++</th><th scope="col">Python</th><th scope="col" class="numeric">Value</th></tr></thead>
   <tbody>
   {% for type, constants in page.constants.items() %}
     {% for name, value in constants.items() %}
-    <tr><td><code>{{ type }}</code></td><td><code>{{ name }}</code></td><td><code>trick.{{ name }}</code></td><td class="numeric">{{ value }}</td></tr>
+    <tr><td><code>{{ type }}</code></td><th scope="row"><code>{{ name }}</code></th><td><code>trick.{{ name }}</code></td><td class="numeric">{{ value }}</td></tr>
     {% endfor %}
   {% endfor %}
   </tbody>

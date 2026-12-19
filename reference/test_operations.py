@@ -2,6 +2,7 @@ import unittest
 
 import checkpoint
 import operations
+from records import Record
 
 
 class OperationSyntaxTest(unittest.TestCase):
@@ -90,7 +91,7 @@ class OperationSyntaxTest(unittest.TestCase):
 
 class CheckpointDeclarationsTest(unittest.TestCase):
     def setUp(self):
-        self.fields = [
+        self.fields: list[Record] = [
             {
                 "name": "Trick::CheckPointRestart::" + name,
                 "source": "include/trick/CheckPointRestart.hh",

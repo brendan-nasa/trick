@@ -9,7 +9,7 @@
   },
   "add_variable": {
     "summary": "Append a column to the log.",
-    "operation": "Before initialization, name a scalar or an indexed element. The optional second argument renames the column without converting units. If you give a field in meters the alias 'ft', Trick still records meters. At initialization, Trick drops invalid columns with a warning. These include unknown names, whole arrays, bare containers, strings, and structures. The native REF2 overload skips name and type checks. On success, the group keeps and later frees the reference, not the model data.",
+    "operation": "Before initialization, name a scalar or an indexed element. The optional second argument renames the column without converting units. If you give a field in meters the alias \"ft\", Trick still records meters. At initialization, Trick drops invalid columns with a warning. These include unknown names, whole arrays, bare containers, strings, and structures. The native REF2 overload skips name and type checks. On success, the group keeps and later frees the reference, not the model data.",
     "returns": "0 when the group queues the column. A return value of 0 does not confirm that Trick can resolve the name. The REF2 overload returns -1 for a null reference or missing attributes.",
     "example": "group.add_variable('ball.obj.state.output.position[0]', 'x')",
     "related": ["remove_variable", "remove_all_variables", "add_change_variable", "init"],
@@ -46,7 +46,7 @@
   },
   "set_phase": {
     "summary": "Order sampling relative to other jobs in the same class.",
-    "operation": "Set the phase before adding the group to the Executive. The default is 60000. Choose a higher phase than the jobs that update the values you want to sample.",
+    "operation": "Set the phase before adding the group to the Executive. The default is 60,000. Choose a higher phase than the jobs that update the values you want to sample.",
     "returns": "Always 0.",
     "example": "group.set_phase(61000)",
     "related": ["set_job_class", "set_thread"],
@@ -63,7 +63,7 @@
     "topic": "Group setup"
   },
   "set_cycle": {
-    "summary": "Replace the primary sampling period, initially 0.1 seconds.",
+    "summary": "Replace the primary sampling period, initially 0.1 s.",
     "operation": "Set the period before initialization. The setter updates the first rate and the sampling job but leaves the group's cycle field and any additional rates unchanged. Use a positive whole number of time tics. A period that rounds to zero tics can cause division by zero in the setter.",
     "returns": "0 without validating the period. Normal initialization checks whether the schedule is achievable.",
     "example": "group.set_cycle(0.01)",
@@ -73,7 +73,7 @@
   },
   "add_cycle": {
     "summary": "Add another sampling period for the same columns.",
-    "operation": "Add periods before initialization. Trick samples whenever a period is due. If several periods coincide, Trick samples only once. The primary period stays at 0.1 seconds unless you change the period with set_cycle. Never pass a period that rounds to zero tics.",
+    "operation": "Add periods before initialization. Trick samples whenever a period is due. If several periods coincide, Trick samples only once. The primary period stays at 0.1 s unless you change it with set_cycle. Never pass a period that rounds to zero tics.",
     "returns": "0 without validating the period.",
     "example": "group.set_cycle(0.02)\ngroup.add_cycle(0.03)",
     "related": ["set_cycle", "data_record"],
@@ -288,7 +288,7 @@
   },
   "call_function": {
     "summary": "Dispatch an Executive job by its ID within the group.",
-    "operation": "The sampling job uses the current simulation time. The end-of-frame job requests a write without forcing one. Other IDs select initialization, checkpoint preparation or cleanup, restart, and shutdown. Trick skips initialization if the group is already initialized.",
+    "operation": "The sampling job uses the current simulation time. The end-of-frame job requests a write without forcing one. Other IDs select initialization, checkpoint preparation, post-checkpoint cleanup, restart, and shutdown. Trick skips initialization if the group is already initialized.",
     "returns": "The selected job's result, 0 for cleanup or skipped initialization, or -1 for an unknown ID.",
     "related": ["data_record", "write_data", "call_function_double"],
     "source": "trick_source/sim_services/DataRecord/DataRecordGroup.cpp#L130-L167",

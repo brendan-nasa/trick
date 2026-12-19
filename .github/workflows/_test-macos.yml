@@ -71,7 +71,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/reference-venv"
           . "$RUNNER_TEMP/reference-venv/bin/activate"
-          python3 -m pip install -r reference/requirements.txt
+          python3 -m pip install ./reference
           LLVM_HOME="$(brew --prefix llvm)"
           CPATH="$(brew --prefix udunits)/include${CPATH:+:$CPATH}"
           export LLVM_HOME CPATH

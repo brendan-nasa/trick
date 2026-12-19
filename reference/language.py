@@ -6,26 +6,32 @@ the output of tools that may be from a different Trick installation.
 
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
+
+from records import Record
 
 DOCS = "docs/documentation/building_a_simulation"
 S_DEFINE = f"{DOCS}/Simulation-Definition-File.md"
 MODEL = f"{DOCS}/Model-Source-Code.md"
 PARSER = "libexec/trick/pm/parse_s_define.pm"
 CP = "bin/trick-CP"
-DERIVED_PATHS = {
+BUILD_SUMMARIES = {
     "TRICK_SIM_DIR": "trick-CP sets this to the directory containing S_define. Use trick-CP -C SIM_DIR to select it.",
     "TRICK_BUILD_DIR": "trick-CP sets this path prefix for generated files. It is empty for an in-place build. Use trick-CP -b BUILD_DIR to select a separate directory.",
+    "TRICK_GTE_EXT": "List the names of exported make variables, separated by spaces. Trick embeds their values in the simulation executable as defaults for variables that are unset at run time.",
 }
 
 
-def _entry(interface, kind, name, source, line, **details):
-    return dict(
+def _entry(
+    interface: str, kind: str, name: str, source: str, line: int, **details
+) -> Record:
+    return Record(
         interface=interface, kind=kind, name=name, source=source, line=line, **details
     )
 
 
-def _jobs(root, manual, parser):
+def _jobs(root: Path, manual: str, parser: str) -> Iterator[Record]:
     # Table SD_1 documents a subset of the actual scheduler registrations.
     descriptions = dict(
         re.findall(
@@ -39,7 +45,7 @@ def _jobs(root, manual, parser):
     reviewed = json.loads((root / "reference/integration/jobs.json").read_text("utf-8"))
     descriptions.update({name: doc["summary"] for name, doc in reviewed.items()})
 
-    def job(name, source, line):
+    def job(name: str, source: str, line: int) -> Record:
         row = _entry("S_define", "job class", name, source, line)
         if name in descriptions:
             row["summary"] = " ".join(descriptions[name].split())
@@ -77,7 +83,7 @@ def _jobs(root, manual, parser):
                 yield {**job(name, PARSER, line), "default_order": position}
 
 
-def _directives(manual, parser):
+def _directives(manual: str, parser: str) -> Iterator[Record]:
     # Identify the grammar by its placeholders, not the order of examples.
     blocks = re.finditer(
         r"^```[^\n]*\n(.*?)^```[ \t]*$", manual, re.MULTILINE | re.DOTALL
@@ -151,7 +157,7 @@ def _directives(manual, parser):
             )
 
 
-def _annotations(root):
+def _annotations(root: Path) -> Iterator[Record]:
     source = MODEL
     manual = (root / source).read_text("utf-8")
     for line, text in enumerate(manual.splitlines(), 1):
@@ -212,7 +218,7 @@ def _annotations(root):
             yield row
 
 
-def _environment(root, cp):
+def _environment(root: Path, cp: str) -> Iterator[Record]:
     # Some build variables (e.g. TRICK_EXCLUDE) have no trick-gte default.
     source = f"{DOCS}/Environment-Variables.md"
     manual = (root / source).read_text("utf-8")
@@ -236,7 +242,7 @@ def _environment(root, cp):
             yield _entry("Build", "environment variable", match[1], CP, line)
 
 
-def _make(root):
+def _make(root: Path) -> Iterator[Record]:
     # Also capture inputs that are only read, not assigned (e.g. user link
     # libraries). Prefer a definition over a reference for the source link.
     definitions = {}
@@ -297,7 +303,7 @@ def _make(root):
             )
 
 
-def _tools(root):
+def _tools(root: Path) -> Iterator[Record]:
     # Cite the checked-in help or version banner, not an installed executable.
     def tool(source, signature, summary, **details):
         name = signature.split()[0]
@@ -342,7 +348,7 @@ def _tools(root):
     )
 
 
-def _options(cp):
+def _options(cp: str) -> Iterator[Record]:
     # Use the CLI's own help rather than the separately maintained man page.
     documented = set()
     for item in re.finditer(
@@ -373,7 +379,7 @@ def _options(cp):
             yield row
 
 
-def inventory(root: Path):
+def inventory(root: Path) -> Iterator[Record]:
     """Yield review candidates with one-based source locations."""
     manual = (root / S_DEFINE).read_text("utf-8")
     parser = (root / PARSER).read_text("utf-8")
@@ -383,8 +389,8 @@ def inventory(root: Path):
     yield from _annotations(root)
     for variables in (_environment(root, cp), _make(root)):
         for row in variables:
-            if row["name"] in DERIVED_PATHS:
-                row["summary"] = DERIVED_PATHS[row["name"]]
+            if row["name"] in BUILD_SUMMARIES:
+                row["summary"] = BUILD_SUMMARIES[row["name"]]
             yield row
     yield from _tools(root)
     yield from _options(cp)

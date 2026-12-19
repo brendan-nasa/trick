@@ -2,13 +2,14 @@
   "set_enabled": {
     "summary": "Enable or disable the Variable Server without changing connection permission.",
     "call_phase": "In input.py before initialization or during a run",
-    "operation": "The server starts disabled. Enabling it alone does not allow new TCP connections. For a trusted local client, call trick.var_allow_connections() in input.py to set both flags and add 127.0.0.1 to the allow list.\n\nDisabling the server stops new sessions and disconnects existing clients the next time their sessions check the flag. Discovery broadcasts can continue even when the server is disabled.",
+    "operation": "In Trick 25.1 and later, the server and incoming connections are off by default. Enabling the server alone does not allow new TCP connections, even from Trick’s runtime GUIs. For a trusted local client, call trick.var_allow_connections() in input.py to set both flags and add 127.0.0.1 to the allow list.\n\nDisabling the server stops new sessions and disconnects existing clients the next time their sessions check the flag. Discovery broadcasts can continue even when the server is disabled.",
     "returns": "No value (None in Python).",
     "example": "trick.set_var_server_enabled(False)",
     "related": ["get_enabled", "set_allow_connections", "get_allow_connections"],
     "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L56-L65",
     "sources": {
       "Initial settings": "trick_source/sim_services/VariableServer/VariableServer.cpp#L13-L22",
+      "Trick 25.1 and runtime GUIs": "docs/documentation/simulation_capabilities/Variable-Server.md#L12-L31",
       "Local access": "trick_source/sim_services/VariableServer/var_server_ext.cpp#L587-L591",
       "New connections and broadcasts": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L228",
       "Active sessions": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L94-L107"
@@ -65,13 +66,14 @@
   "add_ip": {
     "summary": "Add an IPv4 address or network to the allow list.",
     "call_phase": "In input.py before clients connect",
-    "operation": "Add only addresses you trust to send Python commands to the simulation. Trick stores the string without validating it. Use a numeric address or a network with a valid prefix length. Adding the same string twice keeps one entry. Adding an address does not enable the server or allow connections.",
+    "operation": "Validate each address or network before calling add_ip(). Trick stores the string without checking it. For an IPv4 network, use an integer prefix length from 0 through 32. A malformed prefix can raise an unhandled exception when a client connects. A prefix length outside the valid range can cause undefined behavior during address matching.\n\nAdd only addresses you trust to send Python commands to the simulation. A prefix length of 0 matches every IPv4 address. Adding the same string twice keeps one entry. Adding an address does not enable the server or allow connections.",
     "returns": "No value (None in Python).",
     "example": "trick_vs.vs.add_ip('127.0.0.1')\nassert trick_vs.vs.check_ip('127.0.0.1')",
     "related": ["remove_ip", "check_ip", "get_ip_allowlist", "resolve_hostname"],
     "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L217-L223",
     "sources": {
-      "Address matching": "trick_source/sim_services/VariableServer/VariableServer.cpp#L233-L273"
+      "Address matching": "trick_source/sim_services/VariableServer/VariableServer.cpp#L233-L273",
+      "Session startup": "trick_source/sim_services/VariableServer/VariableServerSessionThread_loop.cpp#L29-L45"
     },
     "topic": "Access and startup"
   },
@@ -153,14 +155,17 @@
   "create_tcp_socket": {
     "summary": "Start an additional TCP listener without replacing the default listener.",
     "call_phase": "In input.py after configuring client access",
-    "operation": "Use 127.0.0.1 to bind the additional listener to the loopback interface. The name localhost selects all interfaces. The new listener starts immediately and uses the same access settings as the default listener. Check the simulation messages for the bound address and port.",
+    "caution": "Each additional TCP listener sends its own multicast announcements, even if you bind it to 127.0.0.1 and turn off broadcasting on the default listener. Announcements include the host, port, user name, process ID, and run paths.",
+    "operation": "Use 127.0.0.1 to bind the additional listener to the loopback interface. The name localhost selects all interfaces. The new listener starts immediately and shares the server’s access flags and allow list. Check the simulation messages for the bound address and port.",
     "returns": "0 even if the listener fails to initialize. Trick reports the failure in an error message.",
     "example": "trick_vs.vs.create_tcp_socket('127.0.0.1', 0)",
     "related": ["get_hostname", "set_allow_connections", "create_udp_socket"],
     "source": "trick_source/sim_services/VariableServer/VariableServer_open_additional_servers.cpp#L11-L35",
     "sources": {
       "Address and port selection": "trick_source/trick_utils/connection_handlers/TCPClientListener.cpp#L55-L101",
-      "Client access": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L183"
+      "Client access": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L169-L183",
+      "Broadcast default": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L20-L35",
+      "Multicast announcements": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L212-L228"
     },
     "topic": "Ports and connections"
   },
@@ -361,12 +366,16 @@
   "get_listen_thread": {
     "summary": "Access the default TCP listener thread.",
     "call_phase": "In input.py before initialization to configure announcements",
-    "operation": "Use the existing listener to control discovery broadcasts. Turning off broadcasts does not restrict which clients can connect. Additional TCP listeners have their own threads.",
+    "operation": "Call set_broadcast(False) on the default listener to stop its multicast announcements. This setting does not change which clients can connect or stop announcements from additional TCP listeners.",
     "returns": "A mutable reference to the server’s default listener thread in C++ or a proxy in Python.",
     "example": "listener = trick_vs.vs.get_listen_thread()\nlistener.set_broadcast(False)",
     "related": ["default_data", "init", "get_hostname", "create_tcp_socket"],
     "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L129-L131",
-    "sources": {"Broadcast setting": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L99-L105"},
+    "sources": {
+      "Broadcast setting": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L99-L105",
+      "Additional TCP listeners": "trick_source/sim_services/VariableServer/VariableServer_open_additional_servers.cpp#L26-L32",
+      "Broadcast default": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L20-L35"
+    },
     "topic": "Ports and connections"
   },
   "add_vst": {
@@ -586,15 +595,16 @@
     "status": "internal"
   },
   "shutdownConnections": {
-    "summary": "Coordinate pending connections before the Executive runs shutdown jobs.",
+    "summary": "Check for pending connections on the default TCP listener before the Executive runs shutdown jobs.",
     "call_phase": "At Executive shutdown, before the shutdown job queue",
-    "operation": "The default listener clears connection permission. If a connection is pending, the listener restores permission and waits for pending connections to finish. The shutdown job stops the session threads separately.",
+    "operation": "The default listener clears the server’s shared connection flag. If the default listener has pending connections, it restores the flag and waits for those connections to finish. It does not wait for pending connections on additional TCP listeners. The shutdown job stops all listeners and requests that session threads exit.",
     "returns": "No value.",
     "related": ["shutdown", "set_allow_connections", "get_listen_thread"],
     "source": "trick_source/sim_services/VariableServer/VariableServer.cpp#L28-L30",
     "sources": {
       "Executive shutdown": "trick_source/sim_services/Executive/Executive_shutdown.cpp#L67-L77",
-      "Pending connections": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L234-L244"
+      "Pending connections": "trick_source/sim_services/VariableServer/VariableServerListenThread.cpp#L234-L244",
+      "Listener and session shutdown": "trick_source/sim_services/VariableServer/VariableServer_shutdown.cpp#L21-L48"
     },
     "topic": "Server internals",
     "status": "internal"
@@ -602,7 +612,7 @@
   "shutdown": {
     "summary": "Stop listener threads and request that client sessions exit.",
     "call_phase": "In the shutdown job before the input processor shuts down",
-    "operation": "Trick cancels all listeners and asks session threads to finish their current commands. Trick polls the thread map for up to 5 seconds, joins the threads that stopped, and issues a warning for each thread it abandons.",
+    "operation": "Trick cancels all listeners and asks session threads to finish their current commands. Trick polls the thread map for up to 5 s, joins the threads that stopped, and issues a warning for each thread it abandons.",
     "returns": "Always 0, even if a session thread does not stop.",
     "related": ["shutdownConnections", "delete_vst", "~VariableServer"],
     "source": "trick_source/sim_services/VariableServer/VariableServer_shutdown.cpp#L21-L99",

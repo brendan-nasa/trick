@@ -9,7 +9,7 @@
   "in_cycle": "Sampling period in simulation seconds, a positive whole number of time tics.",
   "in_freq": "Rule for selecting samples: DR_Always, DR_Changes, or DR_Changes_Step.",
   "in_name": "Simulation variable name, including any member names and indices.",
-  "in_phase": "Phase of the sampling job, from 0 through 65535. Lower phases run first within a class.",
+  "in_phase": "Phase of the sampling job, from 0 through 65,535. Lower phases run first within a class.",
   "in_single_prec_only": "True to label doubles as floats and use reduced precision for ASCII output.",
   "in_thread_id": "Executive thread number from S_define. Zero selects the main thread.",
   "in_time": "Simulation time of the sample in seconds.",

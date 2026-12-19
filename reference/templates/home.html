@@ -43,6 +43,9 @@
       <a href="#inventory?q={{ topic|urlencode }}">{{ topic }}</a>
       {% endfor %}
     </div>
+    {% if coverage.clang_errors %}
+    <p class="notice">Some C and C++ declarations may be missing because Clang could not read all headers.</p>
+    {% endif %}
     {% set descriptions = {
       'Python': 'Functions, classes, constants, and shortcuts for input scripts.',
       'S_define': 'Simulation objects, job classes, directives, and switches.',
@@ -67,9 +70,6 @@
     <p class="note">The inventory groups related names from <span id="source-count">{{ count(public_records, coverage.total) }}</span>
     source records. A result can appear under more than one interface.
     Availability depends on your simulation’s build.</p>
-    {% if coverage.clang_errors %}
-    <p class="notice">Some C and C++ declarations may be missing because Clang could not read all headers.</p>
-    {% endif %}
   </div>
   <noscript>
     <p class="notice">Enable JavaScript to search and browse the inventory. All reference entries, including Trick internals, follow below.</p>

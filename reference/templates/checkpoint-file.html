@@ -2,7 +2,7 @@
 The file is neither a Python script nor a memory dump. Declarations create
 storage. Assignments set values and reconnect pointers. End each statement with <code>;</code>.</p>
 <h2>Update an existing object <small><code>updates.chk</code></small></h2>
-<pre data-language="C">// motion is already registered.
+<pre data-language="C" data-copy="Classic checkpoint">// motion is already registered.
 motion.position = 0.0625;
 motion.velocity = 0.5;</pre>
 <p>Use <a href="#memory-read_checkpoint"><code>read_checkpoint</code></a> to apply
@@ -15,7 +15,7 @@ To specify other compatible units, put them in braces before <code>=</code>.
 For example, <code>vehicle.speed {km/h} = 36;</code> stores 10 in a field
 that uses <code>m/s</code>.</p>
 <h2>Reconstruct an array and a pointer</h2>
-<pre data-language="C">double samples[3];
+<pre data-language="C" data-copy="Classic checkpoint">double samples[3];
 double *cursor;
 samples = {0, 4, 8};
 cursor = &amp;samples[1];</pre>
@@ -54,5 +54,5 @@ and restores the saved state before running <a href="#checkpoint-jobs">restart j
 The Memory Manager method <code>init_from_checkpoint</code> only resets memory
 and reads the checkpoint.</p>
 <p>Use an executable that provides compatible types and jobs. Reacquire cached
-addresses and reopen files in restart jobs because the checkpoint cannot recreate
+addresses and reopen files in restart jobs because the checkpoint cannot re-create
 an open stream. Trick restores <a href="#checkpoint-stl">STL containers</a> in a separate step.</p>

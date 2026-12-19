@@ -6,6 +6,7 @@ import json
 import re
 import subprocess
 from collections import Counter, defaultdict
+from collections.abc import Hashable, Iterable, Iterator
 from itertools import chain
 from pathlib import Path
 
@@ -21,6 +22,7 @@ import recording
 import recording_probe
 import variable_server
 import verify
+from records import Record
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -37,7 +39,7 @@ FONTS = {
 }
 
 
-def _fonts():
+def _fonts() -> Iterator[tuple[str, dict[str, str], str]]:
     for family, weights in FONTS.items():
         stem = family.lower().replace(" ", "-")
         folder = HERE / "fonts"
@@ -57,8 +59,8 @@ DEPRECATED = {
 }
 
 
-def git_version(root):
-    def git(*args):
+def git_version(root: Path) -> tuple[str, str]:
+    def git(*args: str) -> str:
         return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
 
     revision = git("rev-parse", "HEAD")
@@ -90,7 +92,7 @@ def git_version(root):
     return revision, f"{label} ({short})" if label else short
 
 
-def _overloads(rows):
+def _overloads(rows: list[Record]) -> Record:
     """One entry per qualified callable; retain each overload's own evidence."""
     declarations = {}
     for record in rows:
@@ -109,15 +111,21 @@ def _overloads(rows):
     if len(variants) == 1:
         return variants[0]
     first = variants[0]
-    entry = {key: first[key] for key in ("name", "interface", "kind", "source", "line")}
-    entry["overloads"] = variants
+    entry: Record = {
+        "name": first["name"],
+        "interface": first["interface"],
+        "kind": first["kind"],
+        "source": first["source"],
+        "line": first["line"],
+        "overloads": variants,
+    }
     if all(v.get("status") == "deprecated" for v in variants):
         entry["status"] = "deprecated"
     return entry
 
 
-def _group_native(records):
-    groups = defaultdict(list)
+def _group_native(records: Iterable[Record]) -> Iterator[Record]:
+    groups: defaultdict[tuple[str, str, str], list[Record]] = defaultdict(list)
     for row in records:
         if row["interface"] in ("C", "C++") and row["kind"] in ("function", "method"):
             groups[row["interface"], row["kind"], row["name"]].append(row)
@@ -127,11 +135,11 @@ def _group_native(records):
         yield _overloads(rows)
 
 
-def _location(row):
+def _location(row: Record) -> tuple[str, int]:
     return row["source"], row["line"]
 
 
-def _proxy_pairs(rows):
+def _proxy_pairs(rows: list[Record]) -> Iterator[tuple[int, int, tuple[str, int]]]:
     """Match a header-backed SWIG spelling to one qualified native declaration."""
     candidates = defaultdict(list)
     method_locations = set()
@@ -191,22 +199,24 @@ def _proxy_pairs(rows):
         yield i, j, _location(declaration)
 
 
-def catalog(records, pages, wrappers=None):
+def catalog(
+    records: Iterable[Record], pages, wrappers: dict[str, str] | None = None
+) -> list[Record]:
     links = {
         name: slug
         for slug, page in pages.items()
         for name in [page["name"], *page["aliases"]]
     }
-    entries = {}
+    entries: dict[tuple[str | int, ...], Record] = {}
     for record in _group_native(records):
         name = record["name"]
-        entry = {"scope": "trick", "status": "unreviewed", **record}
+        entry: Record = {"scope": "trick", "status": "unreviewed", **record}
         if name in links:
             entry["page"] = links[name]
         symbol = name.replace("::", ".").removeprefix("Trick.").removeprefix("trick.")
         if symbol in DEPRECATED:
             entry.update(status="deprecated", evidence=DEPRECATED[symbol])
-        # Merge docs, definitions and shortcuts by spelling on other surfaces.
+        # Merge docs, definitions, and shortcuts by spelling on other surfaces.
         key = (name.casefold(), name, entry["interface"], entry["kind"])
         if entry["interface"] in ("C", "C++", "C/C++"):
             key += (entry["source"], entry["line"], entry.get("signature", ""))
@@ -252,7 +262,7 @@ def catalog(records, pages, wrappers=None):
     return rows
 
 
-def _link_wrappers(rows, wrappers):
+def _link_wrappers(rows: list[Record], wrappers: dict[str, str]) -> None:
     """Link only spellings actually present in the native and SWIG inventories."""
     symbols = {(r["interface"], r["kind"], r["name"]): r for r in rows}
     for name, target in wrappers.items():
@@ -271,9 +281,9 @@ def _link_wrappers(rows, wrappers):
                 row["operation"] = target
 
 
-def search_groups(entries):
+def search_groups(entries: list[Record]) -> list[list[Record]]:
     """Keep related bindings together, C++ before C within each language."""
-    keys = [e.get("page") or e.get("operation") for e in entries]
+    keys: list[Hashable | None] = [e.get("page") or e.get("operation") for e in entries]
     for i, entry in enumerate(entries):
         if keys[i]:
             continue
@@ -308,19 +318,19 @@ def search_groups(entries):
             and not entries[j].get("operation")
         ):
             keys[i] = keys[j] = keys[j] or ("alias", j)
-    groups = defaultdict(list)
+    groups: defaultdict[Hashable, list[Record]] = defaultdict(list)
     for i, entry in enumerate(entries):
         key = keys[i] or i
         groups[key].append(entry)
 
-    def order(entry):
+    def order(entry: Record) -> tuple[bool, bool]:
         python = entry["interface"] == "Python"
         return python, entry["kind"] == "function"
 
     return [sorted(group, key=order) for group in groups.values()]
 
 
-def add_pages(entries, pages):
+def add_pages(entries: list[Record], pages) -> None:
     for module in MODULES:
         module.add_pages(entries, pages)
     phases.annotate(pages)
@@ -335,7 +345,7 @@ def add_pages(entries, pages):
             row["status"] = "reviewed"
 
 
-def coverage(entries):
+def coverage(entries: list[Record]):
     groups = search_groups(entries)
     return {
         "total": len(entries),
@@ -411,11 +421,13 @@ def _search_group(group):
 # code spellings, not ordinary words that happen to be method names.
 _CODE = re.compile(
     r"""
+    "(?:[^"\\\n]|\\.)*" |
     \b(?:
         log_<group>(?:\.\w+)? | log_\* | chkpnt_(?:<time>)? | trick-CP
         | [a-zA-Z_]\w*(?:(?:::|\.)[a-zA-Z_]\w*)+
-        | [a-zA-Z_]\w*_\w+ | \w*[a-z][A-Z][a-z]\w*
+        | [a-zA-Z_]\w*_\w+ | _[A-Z][A-Z0-9]* | \w*[a-z][A-Z][a-z]\w*
         | SIG[A-Z0-9]+ | NULL | nullptr | REF2 | DRAscii | DRBinary | DRHDF5
+        | (?:[Tt]rue|[Ff]alse)(?!-) | OSError | IOError | [a-zA-Z_]\w*=\.\.\.
         | printf | snprintf | bool | None | [a-zA-Z_]\w*(?=\()
     )(?!\w)(?:\([^()\n]*\))?
     """,
@@ -423,23 +435,27 @@ _CODE = re.compile(
 )
 
 
-def _prose(text):
+def _prose(text: str) -> str:
     """Escape the prose and the identifiers, including literal angle brackets."""
     from markupsafe import Markup
+
+    # Use typographic apostrophes in possessives, never inside code or examples.
+    def prose(start: int, end: int | None = None) -> str:
+        return re.sub(r"(?<=\w)'s\b", "’s", text[start:end])
 
     parts = []
     start = 0
     for match in _CODE.finditer(text):
         parts.extend((
-            text[start : match.start()],
+            prose(start, match.start()),
             Markup("<code>{}</code>").format(match[0]),
         ))
         start = match.end()
-    parts.append(text[start:])
+    parts.append(prose(start))
     return Markup("").join(parts)
 
 
-def render(data):
+def render(data) -> str:
     from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
     env = Environment(
@@ -487,10 +503,10 @@ def render(data):
     )
 
 
-def build_catalog(*, strict=False):
+def build_catalog(*, strict: bool = False):
     """Collect source data before running a simulation or writing any output."""
     pages = json.loads((HERE / "pages.json").read_text(encoding="utf-8"))
-    diagnostics = []
+    diagnostics: list[str] = []
     declarations = list(native.inventory(ROOT, diagnostics))
     if strict and diagnostics:
         raise SystemExit(
@@ -516,7 +532,7 @@ def build_catalog(*, strict=False):
     return entries, pages, report
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--verify",

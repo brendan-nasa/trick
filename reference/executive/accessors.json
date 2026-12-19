@@ -608,7 +608,7 @@
     "topic": "Diagnostics"
   },
   "get_trap_sigabrt": {
-    "summary": "Check whether Trick handles process aborts.",
+    "summary": "Check whether Trick handles SIGABRT.",
     "operation": "The flag records the last successful change to the SIGABRT handler. By default, Trick handles SIGABRT, including signals from failed assertions.",
     "returns": "True for Trick's SIGABRT handler, false for default handling.",
     "related": ["set_trap_sigabrt", "get_stack_trace"],
@@ -616,8 +616,8 @@
     "topic": "Diagnostics"
   },
   "set_trap_sigabrt": {
-    "summary": "Choose how the simulation handles process aborts.",
-    "operation": "Pass true to have Trick handle SIGABRT. Trick reports the abort and attempts the configured diagnostics before exiting. Pass false to restore the operating system's default action.",
+    "summary": "Choose whether the simulation handles SIGABRT.",
+    "operation": "By default, Trick reports the signal and attempts the configured diagnostics before exiting. Pass false to restore the operating system’s default action or true to reinstall the Trick handler.",
     "returns": "Always 0; a failed handler change leaves the flag unchanged and prints an error mislabeled SIGSEGV.",
     "example": "trick_sys.sched.set_trap_sigabrt(False)",
     "related": ["get_trap_sigabrt", "set_stack_trace", "set_attach_debugger"],

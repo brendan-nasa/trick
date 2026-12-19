@@ -82,11 +82,29 @@ function sourceTopic(source) {
   return topicName(words(header[1].replace(/_(?:proto|c_intf)$/, '')).join(' '));
 }
 
+// An anchor is a guide-local spelling, not a new global name. In particular,
+// the client class "VariableServer" shouldn't outrank the server topic.
+function nameForms(group, pageNames = []) {
+  const spellings = new Set(pageNames);
+  const short = [];
+  for (const record of group) {
+    spellings.add(record.name);
+    for (const alias of record.aliases || []) spellings.add(alias);
+    if (record.anchor) short.push(record.anchor);
+  }
+  for (const form of spellings) {
+    short.push(shortName(form));
+    if (form.startsWith('Trick::')) short.push(form.slice('Trick::'.length));
+  }
+  return {spellings, short, names: [...spellings, ...short].map(foldedName)};
+}
+
 function searchEntry(group, page, prose = page?.prose) {
   const name = page?.name || group[0].operation || group[0].name;
-  const spellings = new Set([name, ...(page?.aliases || [])]);
+  const pageNames = [name, ...(page?.aliases || [])];
   // An S_define placeholder is itself a name, not a member of another API.
-  if (group[0].kind === 'syntax' && /^<\w+>$/.test(name)) spellings.add(name.slice(1, -1));
+  if (group[0].kind === 'syntax' && /^<\w+>$/.test(name)) pageNames.push(name.slice(1, -1));
+  const {spellings, short, names} = nameForms(group, pageNames);
   const descriptions = [page?.summary, prose];
   const signatures = [];
   const sources = new Set();
@@ -99,12 +117,10 @@ function searchEntry(group, page, prose = page?.prose) {
   }
   for (const record of group) {
     record.status ??= 'unreviewed';
-    spellings.add(record.name);
     if (record.kind === 'header') {
       const path = record.name.toLowerCase();
       headers.push(path, shortName(path));
     }
-    for (const alias of record.aliases || []) spellings.add(alias);
     for (const v of record.overloads || [record]) {
       descriptions.push(v.summary);
       if (v.signature) signatures.push(v.signature);
@@ -114,17 +130,11 @@ function searchEntry(group, page, prose = page?.prose) {
       }
     }
   }
-  const forms = [...spellings];
-  const short = forms.map(shortName);
-  for (const form of forms) {
-    if (form.startsWith('Trick::')) short.push(form.slice('Trick::'.length));
-  }
-  const phrases = forms.map(words);
+  const phrases = [...spellings].map(words);
   const primary = words(shortName(name));
   const description = descriptions.join(' ');
   return {
-    group, name, slug: group[0].page, spellings, short, headers, sources: [...sources],
-    names: [...forms, ...short].map(foldedName),
+    group, name, slug: group[0].page, spellings, short, names, headers, sources: [...sources],
     primaryPhrase: ` ${primary.join(' ')} `,
     primaryLength: primary.length,
     tokens: [...new Set(phrases.flat())],
@@ -155,19 +165,32 @@ function matchesFilters(record, filters) {
   );
 }
 
-// Pages are ranked as a whole, but a filtered row must name a real spelling
-// from the selected interface/kind. Reuse the query ranking to choose among
-// several spellings, falling back to the page's own name for prose matches.
-function resultRecords(entry, filters, input) {
-  if (!filters.length) return {records: entry.group};
-  const records = entry.group.filter(r => matchesFilters(r, filters));
-  let representative;
-  if (input && !interfaceQuery.test(input) && records.length > 1) {
-    const choices = records.map(r => searchEntry([r]));
-    representative = lookup(choices, input, [], true).matches[0]?.group[0];
+function suggestedRecord(suggestions, records) {
+  for (const name of suggestions) {
+    const record = records.find(r => r.name === name);
+    if (record) return record;
   }
-  representative ??= records.find(r => r.name === entry.name) || records[0];
-  return {records, representative};
+}
+
+// Only an exact spelling can link to a declaration. Topic suggestions can
+// title a group of bindings, but shouldn't replace an authored page's label.
+function resultRecords(entry, filters, input) {
+  const records = filters.length ? entry.group.filter(r => matchesFilters(r, filters)) : entry.group;
+  const {spelling, text, suggestions} = parseQuery(input);
+  const member = records.find(r => r.anchor && nameForms([r]).names.includes(text));
+  let representative;
+  if (filters.length) {
+    // Reuse the query ranking among the spellings allowed by the filters.
+    representative = member;
+    if (!member && input && !interfaceQuery.test(input) && records.length > 1) {
+      const choices = records.map(r => searchEntry([r]));
+      representative = lookup(choices, input, [], true).matches[0]?.group[0];
+    }
+    representative ??= records.find(r => r.name === entry.name) || records[0];
+  } else if (!entry.slug && !entry.internal && suggestions && !entry.spellings.has(spelling)) {
+    representative = suggestedRecord(suggestions, records);
+  }
+  return {records, representative, member};
 }
 
 // A page may cover both portable and build-specific names (e.g. ABM
@@ -198,37 +221,42 @@ function parseInclude(input) {
   };
 }
 
-function lookup(index, input, filters, showInternal) {
+function parseQuery(input) {
   input = topicQueries.get(input.toLowerCase()) ?? input;
   // Only strip a call suffix from a name, not a literal syntax query like ICG: (No).
   const call = input.match(/^([@\w.:~]*\w)\s*\((.*)\)\s*;?$/s);
-  const include = parseInclude(input);
   const spelling = call && shortName(call[1]) !== 'operator' ? call[1] : input;
   const text = foldedName(spelling);
   const terms = words(spelling);
   const phrase = terms.join(' ');
+  // Don't turn a pasted call, qualified name, header, or option into a topic.
+  const topic = !call && /^[a-z][\w -]*$/i.test(input) && topicName(phrase);
+  return {input, call, spelling, text, terms, phrase, topic, suggestions: topics.get(topic)};
+}
+
+function lookup(index, query, filters, showInternal) {
+  const {input, call, spelling, text, terms, phrase, topic, suggestions} = parseQuery(query);
+  const include = parseInclude(input);
   const whole = ` ${phrase} `;
   const identifier = !/\s/.test(spelling);
   const symbol = /(?:^|::)(?:operator\W|~)/.test(text);
   const language = input.match(interfaceQuery);
   const qualified = identifier && spelling.match(/^([\w.:]+)(?:::|\.)(\w+)$/);
-  const constructor = qualified && shortName(qualified[1]) === qualified[2];
+  const isConstructor = qualified && shortName(qualified[1]) === qualified[2];
   const owner = qualified && ` ${words(qualified[1]).join(' ')} `;
   const member = qualified && ` ${words(qualified[2]).join(' ')} `;
   const argument = call?.[2].split(',')[0].trim();
   const compact = /\D\s+\d+$/.test(text) && terms.join('');
-  // Don't turn a pasted call, qualified name, header, or option into a topic.
-  const topic = !call && /^[a-z][\w -]*$/i.test(input) && topicName(phrase);
-  const suggestions = topics.get(topic);
   const featured = suggestions?.map(() => []);
   // Don't reduce syntax such as C<#> to a search for the letter C.
   const literalOnly = /^[#*@-]/.test(text) || (phrase.length === 1 && text !== phrase);
   // Require standalone tokens in prose: -8 isn't UTF-8, and -O2 isn't -O20.
-  const token = /^(?:--?|\*+|##?|@)\w+(?:-\w+)*$/.test(spelling) &&
-    new RegExp(`(?:^|[^\\w#*@-])${spelling.replaceAll('*', '\\*')}(?!\\w|-\\w)`,
-      spelling.startsWith('--') ? 'i' : '');
+  const token = /^(?:--?|\*+|##?|@)\w+(?:-\w+)*$/.test(spelling)
+    ? new RegExp(`(?:^|[^\\w#*@-])${spelling.replaceAll('*', '\\*')}(?!\\w|-\\w)`,
+      spelling.startsWith('--') ? 'i' : '')
+    : null;
   // 0–3 are exact spellings (including short names and folded case).
-  // Then prefer whole phrases, primary words, aliases, prefixes and prose.
+  // Then prefer whole phrases, primary words, aliases, prefixes, and prose.
   const ranks = Array.from({length: 10}, () => []);
   let hidden = 0, bestHidden = Infinity, bestPublic = Infinity;
 
@@ -254,9 +282,9 @@ function lookup(index, input, filters, showInternal) {
       return exact ? 1 : 2;
     }
     if (entry.names.includes(text)) return 3;
-    if ((!terms.length && !/^##?$/.test(text)) || symbol || constructor) return -1;
+    if ((!terms.length && !/^##?$/.test(text)) || symbol || isConstructor) return -1;
     if (literalOnly) {
-      if (token && token.test(entry.literal)) return 4;
+      if (token?.test(entry.literal)) return 4;
       return entry.names.some(s => s.startsWith(text)) ? 6 : -1;
     }
     // Distinguish a pasted example's selected argument from other examples
@@ -295,16 +323,16 @@ function lookup(index, input, filters, showInternal) {
     let score = rank(entry);
     // Keep exact names first, but put the topic's entry points ahead of
     // incidental short names (for example, fields called "units").
-    const position = suggestions && !entry.internal && (score < 0 || score > 1) ?
-      suggestions.findIndex(name => entry.group.some(r => r.name === name)) : -1;
-    if (position >= 0 && score < 0) score = 4;
+    const suggestion = suggestions && !entry.internal && (score < 0 || score > 1) &&
+      suggestedRecord(suggestions, entry.group);
+    if (suggestion && score < 0) score = 4;
     if (score < 0) continue;
     if (!showInternal && entry.internal) {
       hidden++;
       bestHidden = Math.min(bestHidden, score);
     } else {
       bestPublic = Math.min(bestPublic, score);
-      if (position >= 0) featured[position].push(entry);
+      if (suggestion) featured[suggestions.indexOf(suggestion.name)].push(entry);
       else ranks[score].push(entry);
     }
   }

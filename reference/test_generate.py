@@ -7,6 +7,7 @@ import subprocess
 import unittest
 from html import unescape
 from html.parser import HTMLParser
+from importlib.util import find_spec
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -33,6 +34,7 @@ from generate import (
     render,
     search_groups,
 )
+from records import Record
 from test_examples import check_native_example
 
 
@@ -130,6 +132,47 @@ class ReferenceTest(unittest.TestCase):
 
     def test_header_scan(self):
         self.assertEqual(self.report["clang_errors"], [])
+
+    @unittest.skipUnless(
+        find_spec("html5lib"), "HTML5 validation requires the dev extra"
+    )
+    def test_rendered_html5(self):
+        import html5lib
+
+        # The HTML5 parser treats <noscript> content differently in each mode.
+        for scripting in (False, True):
+            with self.subTest(scripting=scripting):
+                parser = html5lib.HTMLParser()
+                parser.parse(self.html, scripting=scripting)
+                self.assertEqual(parser.errors, [])
+
+    @unittest.skipUnless(shutil.which("node"), "script syntax checks require Node.js")
+    def test_rendered_scripts(self):
+        # Check the inline code, Jinja substitutions, and shared declarations
+        # together. Biome checks the individual sources before assembly.
+        scripts = re.findall(r"<script>(.*?)</script>", self.html, re.DOTALL)
+        self.assertTrue(scripts)
+        result = subprocess.run(
+            ["node", "--check"],
+            input="\n".join(scripts),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_incomplete_scan_warns_before_interface_counts(self):
+        html = render({
+            "revision": "abc",
+            "version": "test",
+            "entries": self.entries,
+            "coverage": self.report | {"clang_errors": ["missing header"]},
+            "pages": self.pages,
+        })
+        self.assertLess(
+            html.index("Clang could not read all headers"),
+            html.index('aria-label="Browse by interface"'),
+        )
 
     def test_verification_rejects_partial_header_scan(self):
         def incomplete(root, diagnostics):
@@ -246,6 +289,14 @@ class ReferenceTest(unittest.TestCase):
         self.assertTrue(self.site.tables)
         self.assertTrue(all(self.site.tables))
         self.assertNotRegex(self.html, r"<th\b(?![^>]*scope=)")
+        self.assertEqual(self.html.count('class="table-scroll"'), len(self.site.tables))
+        self.assertNotIn('class="table-scroll" tabindex=', self.html)
+        for table in re.findall(r"<table\b.*?</table>", self.html, re.DOTALL):
+            tag = table.partition(">")[0]
+            if 'class="parameters"' in tag or " constants" in tag or " fields" in tag:
+                self.assertEqual(
+                    table.count('<th scope="row">'), table.count("<tr>") - 1, tag
+                )
 
     def test_search_uses_rendered_articles(self):
         self.assertEqual(self.site.bodies.keys(), self.pages.keys())
@@ -294,6 +345,44 @@ class ReferenceTest(unittest.TestCase):
         self.assertIn("<code>std::string(&#34;&lt;x&gt;&#34;)</code>", html)
         self.assertIn("<code>SIGUSR2</code>, boolean, macOS, 1 GiB.", html)
         self.assertEqual(self.article_text(html), text)
+
+    def test_code_literals_and_prose_punctuation(self):
+        self.assertEqual(
+            _prose("The session's time and units."), "The session’s time and units."
+        )
+        self.assertEqual(
+            _prose("Message type. Variable name."), "Message type. Variable name."
+        )
+        self.assertEqual(_prose("false-position"), "false-position")
+        self.assertEqual(_prose('"<x>"'), "<code>&#34;&lt;x&gt;&#34;</code>")
+        for token in (
+            '"time"',
+            '"xx"',
+            '"--"',
+            "True",
+            "False",
+            "true",
+            "false",
+            "_SYNC",
+            "_ASYNC",
+            "Channel.SYNC",
+            "error.name",
+            "exception=...",
+            "OSError",
+            """f("model's value")""",
+        ):
+            self.assertEqual(unescape(str(_prose(token))), f"<code>{token}</code>")
+
+    def test_inventory_descriptions_are_plain_text(self):
+        for row in self.entries:
+            for variant in row.get("overloads", [row]):
+                self.assertNotIn("`", variant.get("summary", ""), row["name"])
+        summaries = {row["name"]: row.get("summary") for row in self.entries}
+        self.assertIn("reference", summaries["ATTRIBUTES_tag::mods"])
+        self.assertEqual(
+            summaries["ATTRIBUTES_tag::mods"], summaries["trick.ATTRIBUTES.mods"]
+        )
+        self.assertIn("exported make variables", summaries["TRICK_GTE_EXT"])
 
     def test_void_tags_preserve_excluded_blocks(self):
         tags = ("br", "wbr", "col", "img", "input", "hr", "source")
@@ -380,6 +469,9 @@ class ReferenceTest(unittest.TestCase):
             and p.get("status") not in {"internal", "deprecated"}
         }
         self.assertEqual(phases._BY_NAME.keys() - active, set())
+        for slug, page in self.pages.items():
+            if "call_phase" in page:
+                self.assertFalse(page["call_phase"].endswith("."), slug)
         for slug, timing in {
             "memory-is_hexfloat_checkpoint": "Input file or scheduled model job",
             "memory-set_hexfloat_checkpoint": "Before a checkpoint write",
@@ -417,24 +509,32 @@ class ReferenceTest(unittest.TestCase):
             )
 
     def test_merge_evidence_preserve_overloads(self):
-        function = {
+        function: Record = {
             "interface": "Python",
             "kind": "function",
             "name": "trick.exec_set_software_frame",
             "source": "wrapper",
             "line": 1,
         }
-        shortcut = dict(function, source="shortcut", aliases=["alias"])
-        method = dict(
-            function,
-            interface="C++",
-            kind="method",
-            name="Trick::Executive::set_software_frame",
-        )
-        wrapper = dict(function, interface="C", name="exec_set_software_frame")
-        proxy = dict(function, kind="method", name="trick.Executive.set_software_frame")
+        shortcut: Record = {**function, "source": "shortcut", "aliases": ["alias"]}
+        method: Record = {
+            **function,
+            "interface": "C++",
+            "kind": "method",
+            "name": "Trick::Executive::set_software_frame",
+        }
+        wrapper: Record = {
+            **function,
+            "interface": "C",
+            "name": "exec_set_software_frame",
+        }
+        proxy: Record = {
+            **function,
+            "kind": "method",
+            "name": "trick.Executive.set_software_frame",
+        }
         rows = catalog(
-            [function, shortcut, wrapper, method, dict(method, line=2), proxy],
+            [function, shortcut, wrapper, method, {**method, "line": 2}, proxy],
             self.pages,
             {wrapper["name"]: method["name"]},
         )
@@ -549,6 +649,11 @@ class ReferenceTest(unittest.TestCase):
 
     def test_variable_server_bindings_and_contexts(self):
         index = {row["name"]: row.get("page") for row in self.entries}
+        for row in self.entries:
+            page = self.pages.get(row.get("page"), {})
+            if page.get("service") == "variable-server":
+                for variant in row.get("overloads", [row]):
+                    self.assertEqual(variant["summary"], page["summary"], row["name"])
         for name in (
             "Trick::VariableServer::set_enabled",
             "var_server_set_enabled",

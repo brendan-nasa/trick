@@ -5,6 +5,16 @@ import bindings
 import language
 import native
 from generate import ROOT, catalog, search_groups
+from records import Record
+
+METHOD: Record = {
+    "interface": "C++",
+    "kind": "method",
+    "name": "Trick::Worker::run",
+    "source": "include/trick/Worker.hh",
+    "line": 1,
+}
+PROXY: Record = {**METHOD, "interface": "Python", "name": "trick.Worker.run"}
 
 
 class PairingTest(unittest.TestCase):
@@ -18,8 +28,8 @@ class PairingTest(unittest.TestCase):
             )
             self.assertEqual(group, [r for r in entries if r["name"] == name])
         env, make = [r for r in entries if r["name"] == "TRICK_CFLAGS"]
-        other = dict(make, kind="option")
-        different_case = dict(env, name=env["name"].lower())
+        other: Record = {**make, "kind": "option"}
+        different_case: Record = {**env, "name": env["name"].lower()}
         self.assertEqual(
             search_groups([env, make, other, different_case]),
             [[env, make], [other], [different_case]],
@@ -65,93 +75,79 @@ class PairingTest(unittest.TestCase):
         )
 
     def test_proxy_briefs_require_agreement(self):
-        method = {
-            "interface": "C++",
-            "kind": "method",
-            "name": "Trick::Worker::run",
-            "source": "include/trick/Worker.hh",
-            "line": 1,
-            "summary": "Run now.",
-        }
-        proxy = dict(method, interface="Python", name="trick.Worker.run", summary=None)
+        method: Record = {**METHOD, "summary": "Run now."}
         for variant, expected in (
             (None, None),
             ("Run later.", None),
             ("Run now.", "Run now."),
         ):
-            overload = dict(method, line=2, summary=variant)
-            ((_, binding),) = search_groups(catalog([method, overload, proxy], {}))
+            overload: Record = {**METHOD, "line": 2}
+            if variant is not None:
+                overload["summary"] = variant
+            ((_, binding),) = search_groups(catalog([method, overload, PROXY], {}))
             self.assertEqual(binding.get("summary"), expected)
-        documented = dict(proxy, summary="Python behavior.")
+        documented: Record = {**PROXY, "summary": "Python behavior."}
         ((_, binding),) = search_groups(catalog([method, documented], {}))
         self.assertEqual(binding["summary"], documented["summary"])
 
     def test_preserve_overloads_and_proxy_evidence(self):
-        method = {
-            "interface": "C++",
-            "kind": "method",
-            "name": "Trick::Worker::run",
-            "source": "include/trick/Worker.hh",
-            "line": 10,
-            "signature": "void run()",
+        method: Record = {**METHOD, "line": 10, "signature": "void run()"}
+        overload: Record = {**METHOD, "line": 15, "signature": "void run(int n)"}
+        proxy: Record = {
+            **PROXY,
+            "line": 15,
+            "signature": "trick.Worker.run(*args)",
+            "aliases": ["worker.run"],
+            "requires": "feature",
         }
-        overload = dict(method, line=15, signature="void run(int n)")
-        proxy = dict(
-            overload,
-            interface="Python",
-            name="trick.Worker.run",
-            signature="trick.Worker.run(*args)",
-            aliases=["worker.run"],
-            requires="feature",
-        )
         rows = catalog([proxy, method, overload], {})
         ((declaration, binding),) = search_groups(rows)
         self.assertEqual(declaration["overloads"], [method, overload])
-        for key, value in proxy.items():
-            self.assertEqual(binding[key], value)
+        self.assertEqual(binding, {**proxy, "scope": "trick", "status": "unreviewed"})
 
     def test_lookalikes_stay_separate(self):
-        method = {
-            "interface": "C++",
-            "kind": "method",
-            "name": "Trick::Worker::run",
-            "source": "include/trick/Worker.hh",
-            "line": 1,
-        }
-        proxy = dict(method, interface="Python", name="trick.Worker.run")
-        for other in (
-            dict(proxy, name="trick.Other.run"),
-            dict(proxy, name="trick.run", kind="function"),
-            dict(proxy, name="trick.Worker.Run"),
-            dict(proxy, kind="member"),
-            dict(proxy, source="include/trick/Other.hh"),
-            dict(proxy, source="share/trick/swig/shortcuts.py"),
-            dict(proxy, interface="S_define"),
-            dict(proxy, page="reviewed"),
-            dict(proxy, operation="wrapper"),
-        ):
+        lookalikes: list[Record] = [
+            {**PROXY, "name": "trick.Other.run"},
+            {**PROXY, "name": "trick.run", "kind": "function"},
+            {**PROXY, "name": "trick.Worker.Run"},
+            {**PROXY, "kind": "member"},
+            {**PROXY, "source": "include/trick/Other.hh"},
+            {**PROXY, "source": "share/trick/swig/shortcuts.py"},
+            {**PROXY, "interface": "S_define"},
+            {**PROXY, "page": "reviewed"},
+            {**PROXY, "operation": "wrapper"},
+        ]
+        for other in lookalikes:
             with self.subTest(other=other):
-                self.assertEqual(len(search_groups(catalog([method, other], {}))), 2)
+                self.assertEqual(len(search_groups(catalog([METHOD, other], {}))), 2)
         # Both global Worker and Trick::Worker could produce that spelling.
-        ambiguous = dict(method, name="Worker::run", line=2)
-        rows = catalog([method, ambiguous, dict(proxy, line=3)], {})
+        ambiguous: Record = {**METHOD, "name": "Worker::run", "line": 2}
+        rows = catalog([METHOD, ambiguous, {**PROXY, "line": 3}], {})
         self.assertEqual(len(search_groups(rows)), 3)
         self.assertEqual(next(r["line"] for r in rows if r["interface"] == "Python"), 3)
 
     def test_different_header_needs_evidence_of_a_scanner_collision(self):
-        function = {
+        function: Record = {
             "interface": "C",
             "kind": "function",
             "name": "run",
             "source": "include/trick/api.h",
             "line": 10,
         }
-        proxy = dict(
-            function, interface="Python", name="trick.run", source="include/trick/A.hh"
-        )
+        proxy: Record = {
+            **function,
+            "interface": "Python",
+            "name": "trick.run",
+            "source": "include/trick/A.hh",
+        }
         rows = catalog([function, proxy], {})
         self.assertEqual(len(search_groups(rows)), 2)
-        method = dict(proxy, interface="C++", name="Trick::A::run", kind="method")
+        method: Record = {
+            **METHOD,
+            "name": "Trick::A::run",
+            "source": proxy["source"],
+            "line": 10,
+        }
         rows = catalog([function, proxy, method], {})
         groups = [{r["name"] for r in group} for group in search_groups(rows)]
         self.assertIn({"run", "trick.run"}, groups)
