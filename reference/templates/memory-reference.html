@@ -1,14 +1,20 @@
-<p><a href="#memory-ref_attributes"><code>ref_attributes</code></a> resolves paths such as
-<code>ball1.state.output.position[0]</code>. If parsing or lookup fails, the function
-returns <code>NULL</code>. In C and C++, you own the <code>REF2</code> descriptor
-that the function returns on success. Its <code>attr</code> field describes the selected
-value. The lookup does not transfer ownership of the storage at <code>address</code>.</p>
-<p>If an indexed pointer may have changed, call
-<a href="#global-follow_address_path"><code>follow_address_path(ref)</code></a>
-and check the returned address for <code>NULL</code> before using it. The call
-does not update <code>ref-&gt;address</code> or recheck array bounds.</p>
-<p>For paths that use <code>-&gt;</code> or index an STL container, call
-<code>ref_attributes</code> again instead. The saved path cannot repeat those steps.</p>
+<p>
+  <a href="#memory-ref_attributes"><code>ref_attributes</code></a> resolves paths such as
+  <code>ball1.state.output.position[0]</code>. If parsing or lookup fails, the function
+  returns <code>NULL</code>. In C and C++, you own the <code>REF2</code> descriptor
+  that the function returns on success. Its <code>attr</code> field describes the selected
+  value. The lookup does not transfer ownership of the storage at <code>address</code>.
+</p>
+<p>
+  If an indexed pointer may have changed, call
+  <a href="#global-follow_address_path"><code>follow_address_path(ref)</code></a>
+  and check the returned address for <code>NULL</code> before using it. The call
+  does not update <code>ref-&gt;address</code> or recheck array bounds.
+</p>
+<p>
+  For paths that use <code>-&gt;</code> or index an STL container, call
+  <code>ref_attributes</code> again instead. The saved path cannot repeat those steps.
+</p>
 <h2>Cleanup <small>C</small></h2>
 <pre data-language="C" data-example>#include &lt;stdlib.h&gt;
 #include "trick/memorymanager_c_intf.h"
@@ -21,9 +27,11 @@ void inspect_sample(void) {
         free(ref);
     }
 }</pre>
-<p>Call <a href="#global-ref_free"><code>ref_free(ref)</code></a> once to release the
-descriptor’s contents. If <code>ref_attributes</code> allocated the descriptor,
-call <code>free(ref)</code> next to release the descriptor itself.
-Do not call <code>free</code> on a stack variable or on <code>ref-&gt;address</code>.</p>
+<p>
+  Call <a href="#global-ref_free"><code>ref_free(ref)</code></a> once to release the
+  descriptor’s contents. If <code>ref_attributes</code> allocated the descriptor,
+  call <code>free(ref)</code> next to release the descriptor itself.
+  Do not call <code>free</code> on a stack variable or on <code>ref-&gt;address</code>.
+</p>
 {% include "fields.html" %}
 {% include "constants.html" %}

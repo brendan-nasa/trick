@@ -1,42 +1,57 @@
 <h2>{{ page.phase }} <small><code>S_define</code></small></h2>
-{% if page.name == 'instrumentation' %}
-<pre data-language="S_define">("instrumentation") model.trace(curr_job);</pre>
-<p>The Executive recognizes the job but does not queue it for periodic execution.
-Attach it with <a href="#executive-instrument_job_before"><code>instrument_job_before</code></a>
-or <a href="#executive-instrument_job_after"><code>instrument_job_after</code></a>.
-In this example, <code>curr_job</code> is the instrumentation job.
-Its <code>sup_class_data</code> points to the job being observed.</p>
-{% elif page.name == 'malfunction' %}
-<pre data-language="S_define">("malfunction") model.inject_fault();</pre>
-<p>Declare an event-only job once, without a cycle. The Executive does not
-put it in a scheduling queue. Refer to the job by name with
-<code>event.action_job()</code> or <code>event.condition_job()</code>.
-For a condition, assign the model’s result to <code>trick_ret</code>.</p>
-{% elif page.name == 'integ_loop' or page.name.startswith('system_') or page.name in ['input_processor', 'input_processor_run', 'data_record'] %}
-<p>Trick supplies this job class for simulation services. To check which jobs your simulation
-uses, open <a href="#executive-write_s_job_execution"><code>S_job_execution</code></a> in the output directory.</p>
+{% if page.name == "instrumentation" %}
+  <pre data-language="S_define">("instrumentation") model.trace(curr_job);</pre>
+  <p>
+    The Executive recognizes the job but does not queue it for periodic execution.
+    Attach it with <a href="#executive-instrument_job_before"><code>instrument_job_before</code></a>
+    or <a href="#executive-instrument_job_after"><code>instrument_job_after</code></a>.
+    In this example, <code>curr_job</code> is the instrumentation job.
+    Its <code>sup_class_data</code> points to the job being observed.
+  </p>
+{% elif page.name == "malfunction" %}
+  <pre data-language="S_define">("malfunction") model.inject_fault();</pre>
+  <p>
+    Declare an event-only job once, without a cycle. The Executive does not
+    put it in a scheduling queue. Refer to the job by name with
+    <code>event.action_job()</code> or <code>event.condition_job()</code>.
+    For a condition, assign the model’s result to <code>trick_ret</code>.
+  </p>
+{% elif page.name == "integ_loop" or page.name.startswith("system_") or page.name in ["input_processor", "input_processor_run", "data_record"] %}
+  <p>
+    Trick supplies this job class for simulation services. To check which jobs your simulation
+    uses, open <a href="#executive-write_s_job_execution"><code>S_job_execution</code></a> in the output directory.
+  </p>
 {% elif page.cycle %}
-<pre data-language="S_define">(0.01, "{{ page.name }}") model.update();</pre>
-<p>The first argument is the cycle in seconds. This example schedules 100 calls per
-second of {{ 'freeze' if page.phase == 'Freeze' else 'simulation' }} time.</p>
+  <pre data-language="S_define">(0.01, "{{ page.name }}") model.update();</pre>
+  <p>
+    The first argument is the cycle in seconds. This example schedules 100 calls per
+    second of {{ 'freeze' if page.phase == 'Freeze' else 'simulation' }} time.
+  </p>
 {% else %}
-<pre data-language="S_define">("{{ page.name }}") model.update();</pre>
-<p>Omit the cycle. {% if 'automatic' in page.name %}The job must set its own next call time.
-{% else %}The Executive dispatches the job at the corresponding phase or event.{% endif %}</p>
+  <pre data-language="S_define">("{{ page.name }}") model.update();</pre>
+  <p>Omit the cycle. {% if "automatic" in page.name %}The job must set its own next call time.
+  {% else %}The Executive dispatches the job at the corresponding phase or event.{% endif %}</p>
 {% endif %}
 {% if page.order %}
-<h2>Default class order</h2>
-<p>The Executive checks this class at position {{ page.order }} in the default order.
-It runs only the jobs due on the current pass.</p>
-<div class="links">
-  {% for key in pages.executive.jobs.Scheduled %}
-    {% if key == slug %}<strong aria-current="page"><code>{{ page.name }}</code></strong>{% else %}<a href="#{{ key }}"><code>{{ pages[key].name }}</code></a>{% endif %}
-  {% endfor %}
-</div>
-<p>In <code>S_define</code>, <a href="#job-class-order"><code>job_class_order</code></a>
-replaces the default list. If you omit an ordinary class such as <code>sensor</code>
-or <code>scheduled</code>, the Executive skips its jobs in the scheduled loop.</p>
-{% elif page.phase == 'Freeze' %}
-<p>The <a class="internal" href="#executive-freeze_loop">freeze loop</a><span class="external">freeze loop</span> uses a
-<a href="#executive-set_freeze_frame">separate frame</a>. Simulation time does not advance.</p>
+  <h2>Default class order</h2>
+  <p>
+    The Executive checks this class at position {{ page.order }} in the default order.
+    It runs only the jobs due on the current pass.
+  </p>
+  <div class="links">
+    {% for key in pages.executive.jobs.Scheduled %}
+      {% if key == slug %}<strong aria-current="page"><code>{{ page.name }}</code></strong>{% else %}<a href="#{{ key }}"><code>{{ pages[key].name }}</code></a>{% endif %}
+    {% endfor %}
+  </div>
+  <p>
+    In <code>S_define</code>, <a href="#job-class-order"><code>job_class_order</code></a>
+    replaces the default list. If you omit an ordinary class such as <code>sensor</code>
+    or <code>scheduled</code>, the Executive skips its jobs in the scheduled loop.
+  </p>
+{% elif page.phase == "Freeze" %}
+  <p>
+    The <a class="internal"
+           href="#executive-freeze_loop">freeze loop</a><span class="external">freeze loop</span> uses a
+    <a href="#executive-set_freeze_frame">separate frame</a>. Simulation time does not advance.
+  </p>
 {% endif %}

@@ -6,25 +6,44 @@
   <a href="#memory-macros">Macros</a>
   <a href="#memory/1">All operations</a>
 </div>
-<p>Use <a href="#trick_mm.mm"><code>trick_mm.mm</code></a> in an input file,
-<code>trick_MM</code> in C++, or the <code>TMM_*</code> functions in C.
-All three interfaces use the same Memory Manager. Trick allows only one instance per process.</p>
+<p>
+  Use <a href="#trick_mm.mm"><code>trick_mm.mm</code></a> in an input file,
+  <code>trick_MM</code> in C++, or the <code>TMM_*</code> functions in C.
+  All three interfaces use the same Memory Manager. Trick allows only one instance per process.
+</p>
 <h2>Who owns the storage?</h2>
 <div class="table-scroll">
-<table aria-label="Registration and release by storage owner">
-  <thead><tr><th scope="col">Storage</th><th scope="col">Registration and release</th></tr></thead>
-  <tbody>
-    <tr><td>Trick-owned</td><td><a href="#memory-declare_var"><code>declare_var</code></a> allocates storage.
-      <a href="#memory-delete_var"><code>delete_var</code></a> removes the record and frees the storage.</td></tr>
-    <tr><td>Model-owned</td><td><a href="#memory-declare_extern_var"><code>declare_extern_var</code></a> registers existing storage.
-      Call <a href="#memory-delete_extern_var"><code>delete_extern_var</code></a> before moving or releasing the storage.
-      Trick removes the record without freeing the storage.</td></tr>
-  </tbody>
-</table>
+  <table aria-label="Registration and release by storage owner">
+    <thead>
+      <tr>
+        <th scope="col">Storage</th>
+        <th scope="col">Registration and release</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Trick-owned</td>
+        <td>
+          <a href="#memory-declare_var"><code>declare_var</code></a> allocates storage.
+          <a href="#memory-delete_var"><code>delete_var</code></a> removes the record and frees the storage.
+        </td>
+      </tr>
+      <tr>
+        <td>Model-owned</td>
+        <td>
+          <a href="#memory-declare_extern_var"><code>declare_extern_var</code></a> registers existing storage.
+          Call <a href="#memory-delete_extern_var"><code>delete_extern_var</code></a> before moving or releasing the storage.
+          Trick removes the record without freeing the storage.
+        </td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<p><a href="#memory-clear_var">Clearing</a> keeps the allocation registered.
-<a href="#memory-resize_array">Resizing</a> a Trick-owned array frees the old storage
-on success. Update all pointers into the array only after the resize succeeds.</p>
+<p>
+  <a href="#memory-clear_var">Clearing</a> keeps the allocation registered.
+  <a href="#memory-resize_array">Resizing</a> a Trick-owned array frees the old storage
+  on success. Update all pointers into the array only after the resize succeeds.
+</p>
 <h2>Quick lookup <small><code>input.py</code></small></h2>
 <pre data-language="Python" data-example>samples = trick.TMM_declare_var_s(
     "double samples[3]"

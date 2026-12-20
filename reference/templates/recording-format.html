@@ -1,53 +1,67 @@
-{% if slug == 'DRAscii' %}
-<p class="notice"><strong>Set the delimiter and <code>printf</code> formats before initialization.</strong>
-At initialization, <code>DRAscii</code> chooses the filename extension, writes the column
-headings, and allocates a fixed buffer for one row. Later changes can mix formats
-in the same file. The writer does not update the headings, rename the file, or
-resize the buffer.</p>
+{% if slug == "DRAscii" %}
+  <p class="notice">
+    <strong>Set the delimiter and <code>printf</code> formats before initialization.</strong>
+    At initialization, <code>DRAscii</code> chooses the filename extension, writes the column
+    headings, and allocates a fixed buffer for one row. Later changes can mix formats
+    in the same file. The writer does not update the headings, rename the file, or
+    resize the buffer.
+  </p>
 {% endif %}
 <h2>Example <small><code>input.py</code></small></h2>
 <pre class="example" data-language="Python">{{ page.example }}</pre>
 <p>{{ page.operation|prose }}</p>
-{% if slug == 'DRAscii' %}
-<h2>Delimiter and numeric formats</h2>
-<p>For tab-separated text with scientific notation, insert these calls before
-<a href="#recording-dispatcher-add_group"><code>trick.add_data_record_group</code></a>:</p>
-<pre data-language="Python" data-example>group.set_delimiter("\t")
+{% if slug == "DRAscii" %}
+  <h2>Delimiter and numeric formats</h2>
+  <p>
+    For tab-separated text with scientific notation, insert these calls before
+    <a href="#recording-dispatcher-add_group"><code>trick.add_data_record_group</code></a>:
+  </p>
+  <pre data-language="Python" data-example>group.set_delimiter("\t")
 group.set_ascii_float_format("%.8e")
 group.set_ascii_double_format("%.16e")</pre>
-<p>The writer allocates <code>25 × N</code> bytes for the entire row, where
-<code>N</code> counts all columns, including simulation time. The widest possible
-row must fit, including all formatted values, <code>N − 1</code> delimiters, and
-one terminating null byte. The writer adds the newline separately.</p>
-<p>For each floating-point field, the writer passes one value to <code>snprintf</code>
-as a <code>double</code>, even for a <code>float</code> column. Use one floating-point
-conversion that requires no extra arguments. A <code>printf</code> field width sets
-a minimum, not a maximum.
-Count the bytes in the formatted output, including padding, signs, and exponents.
-<code>snprintf</code> can truncate a value. The writer appends delimiters without
-checking the remaining space, so a long row can overrun the buffer.</p>
-<p>The writer does not quote or escape fields. Choose a delimiter that does not
-appear in names, aliases, units, or values.</p>
+  <p>
+    The writer allocates <code>25 × N</code> bytes for the entire row, where
+    <code>N</code> counts all columns, including simulation time. The widest possible
+    row must fit, including all formatted values, <code>N − 1</code> delimiters, and
+    one terminating null byte. The writer adds the newline separately.
+  </p>
+  <p>
+    For each floating-point field, the writer passes one value to <code>snprintf</code>
+    as a <code>double</code>, even for a <code>float</code> column. Use one floating-point
+    conversion that requires no extra arguments. A <code>printf</code> field width sets
+    a minimum, not a maximum.
+    Count the bytes in the formatted output, including padding, signs, and exponents.
+    <code>snprintf</code> can truncate a value. The writer appends delimiters without
+    checking the remaining space, so a long row can overrun the buffer.
+  </p>
+  <p>
+    The writer does not quote or escape fields. Choose a delimiter that does not
+    appear in names, aliases, units, or values.
+  </p>
 {% endif %}
 <h2>File layout</h2>
 <p>{{ page.layout|prose }}</p>
 <h2>Format-specific interface <small><code>trick/{{ slug }}.hh</code></small></h2>
-<p>Use the named constructor. The <a href="#recording">group interface</a>
-provides variable selection, timing, and buffering for every format.</p>
-{% if slug == 'DRBinary' %}
-<p>Use the <a href="#memory-types"><code>TRICK_TYPE</code></a> codes and sizes from the embedded header.
-Each row in this example contains three <code>double</code> values and occupies 24 bytes.</p>
-{% elif slug == 'DRHDF5' %}
-<p>After shutdown, read a single variable alongside time from the output directory:</p>
-<pre data-language="Python" data-example>import h5py
+<p>
+  Use the named constructor. The <a href="#recording">group interface</a>
+  provides variable selection, timing, and buffering for every format.
+</p>
+{% if slug == "DRBinary" %}
+  <p>
+    Use the <a href="#memory-types"><code>TRICK_TYPE</code></a> codes and sizes from the embedded header.
+    Each row in this example contains three <code>double</code> values and occupies 24 bytes.
+  </p>
+{% elif slug == "DRHDF5" %}
+  <p>After shutdown, read a single variable alongside time from the output directory:</p>
+  <pre data-language="Python" data-example>import h5py
 
 with h5py.File("log_motion_h5.h5", "r") as log:
     time = log["sys.exec.out.time"][:]
     position = log["motion.position"][:]</pre>
 {% endif %}
 {% for member, signatures in page.declarations.items() %}
-<div{% if member.startswith(('format_specific_', '~')) %} class="internal"{% endif %}>
-  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
-  <p>{{ page.methods.get(member, page.get('members', {}).get(member))|prose }}</p>
-</div>
+  <div{% if member.startswith(('format_specific_', '~')) %} class="internal"{% endif %}>
+    <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+    <p>{{ page.methods.get(member, page.get('members', {}).get(member))|prose }}</p>
+  </div>
 {% endfor %}

@@ -1,21 +1,37 @@
-<p>Pass a technique and the total scalar state count to the loop’s
-<a href="#integration-loop"><code>getIntegrator</code></a> method.
-For example, one position and one velocity require two slots.
-The native pass counts exclude extra passes for event corrections.</p>
+<p>
+  Pass a technique and the total scalar state count to the loop’s
+  <a href="#integration-loop"><code>getIntegrator</code></a> method.
+  For example, one position and one velocity require two slots.
+  The native pass counts exclude extra passes for event corrections.
+</p>
 <div class="table-scroll">
-<table aria-label="Integration techniques and native stepping">
-  <thead><tr><th scope="col" class="numeric">ID</th><th scope="col">Technique</th><th scope="col">Native stepping</th></tr></thead>
-  <tbody>
-  {% for key in page.techniques %}
-    {% set item = pages[key] %}
-    <tr><td class="numeric">{{ item.value }}</td><td><a href="#{{ key }}"><code>{{ item.name }}</code></a><br>{{ item.title }}</td><td>{{ item.stages }}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+  <table aria-label="Integration techniques and native stepping">
+    <thead>
+      <tr>
+        <th scope="col" class="numeric">ID</th>
+        <th scope="col">Technique</th>
+        <th scope="col">Native stepping</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for key in page.techniques %}
+        {% set item = pages[key] %}
+        <tr>
+          <td class="numeric">{{ item.value }}</td>
+          <td>
+            <a href="#{{ key }}"><code>{{ item.name }}</code></a><br>{{ item.title }}
+          </td>
+          <td>{{ item.stages }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 <h2>Build selection</h2>
-<p><code>USE_ER7_UTILS_INTEGRATORS</code> selects the ER7 adapters at build time.
-Both builds use the same selector names, but stage timing, history, and available fields can differ.
-The signatures in this reference come from the native configuration.
-ER7 omits <code>load_state_element</code>, <code>Integrator.state_origin</code>, and
-the native ABM fields <code>counter</code>, <code>primed</code>, and <code>stored_data</code>.</p>
+<p>
+  <code>USE_ER7_UTILS_INTEGRATORS</code> selects the ER7 adapters at build time.
+  Both builds use the same selector names, but stage timing, history, and available fields can differ.
+  The signatures in this reference come from the native configuration.
+  ER7 omits <code>load_state_element</code>, <code>Integrator.state_origin</code>, and
+  the native ABM fields <code>counter</code>, <code>primed</code>, and <code>stored_data</code>.
+</p>

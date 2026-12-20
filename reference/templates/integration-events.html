@@ -1,7 +1,9 @@
-<p>Keep a separate <code>REGULA_FALSI</code> descriptor for each event.
-Use <code>mode</code> to specify the crossing direction. The estimator stores the
-observed direction in <code>function_slope</code>. Set <code>error_tol</code>
-in the units of the residual, not as a time tolerance.</p>
+<p>
+  Keep a separate <code>REGULA_FALSI</code> descriptor for each event.
+  Use <code>mode</code> to specify the crossing direction. The estimator stores the
+  observed direction in <code>function_slope</code>. Set <code>error_tol</code>
+  in the units of the residual, not as a time tolerance.
+</p>
 <h2>Increasing crossing <small>input.py · estimator only</small></h2>
 <pre data-language="Python" data-example>event = trick.REGULA_FALSI()
 event.mode = trick.Increasing
@@ -14,9 +16,11 @@ event.error = 1.0
 trick.regula_falsi(0.25, event)    # -0.125 s: step back
 event.error = 0.0
 trick.regula_falsi(0.125, event)   # 0 s: fire</pre>
-<p>In a model, return the signed offset from a <a href="#job-dynamic_event"><code>dynamic_event</code></a>
-job. A negative initial offset requests a search. At zero, apply the change and
-<a href="#global-reset_regula_falsi">reset the estimator</a>. <code>BIG_TGO</code>
-is a sentinel of 1000.0 s, not a predicted crossing time.</p>
+<p>
+  In a model, return the signed offset from a <a href="#job-dynamic_event"><code>dynamic_event</code></a>
+  job. A negative initial offset requests a search. At zero, apply the change and
+  <a href="#global-reset_regula_falsi">reset the estimator</a>. <code>BIG_TGO</code>
+  is a sentinel of 1000.0 s, not a predicted crossing time.
+</p>
 {% include "constants.html" %}
 {% include "fields.html" %}

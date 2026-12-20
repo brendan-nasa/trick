@@ -1,31 +1,39 @@
 <h2>Current integrator</h2>
-<p>Before each integration job, the scheduler sets <code>trick_curr_integ</code>
-to the job’s own integrator or the loop default. The C stepping functions use
-that pointer. On the first pass, the scheduler sets <code>time</code> to the
-interval start, <code>dt</code> to its duration in seconds, and
-<code>target_integ_time</code> to its end. Native RK4 saves the start in
-<code>time_0</code> and updates <code>time</code> on the final pass.</p>
+<p>
+  Before each integration job, the scheduler sets <code>trick_curr_integ</code>
+  to the job’s own integrator or the loop default. The C stepping functions use
+  that pointer. On the first pass, the scheduler sets <code>time</code> to the
+  interval start, <code>dt</code> to its duration in seconds, and
+  <code>target_integ_time</code> to its end. Native RK4 saves the start in
+  <code>time_0</code> and updates <code>time</code> on the final pass.
+</p>
 <h2>Workspace</h2>
-<p><code>num_state</code> counts scalar components. The integrator holds their
-values in <code>state</code>. Native <code>state_origin</code> holds model
-addresses for <a href="#integration-state_reset"><code>state_reset()</code></a>.
-<code>intermediate_step</code> selects the row of <code>deriv</code> or
-<code>deriv2</code> to load before a pass and the row of <code>state_ws</code>
-to unload afterward.</p>
-<p><code>first_step_deriv</code> and <code>last_step_deriv</code> request derivative
-evaluations. <code>is_2nd_order_ODE_technique</code> marks a second-order technique.
-<code>use_deriv2</code> tells the native second-order array helper to load
-accelerations separately. <code>verbosity</code> controls diagnostics.</p>
-<p>With <code>TRICK_VER</code> defined and <code>TEST</code> undefined,
-<code>INTEG_NEW</code>, <code>INTEG_ALLOC</code>, and <code>INTEG_FREE</code>
-use the Trick Memory Manager. Otherwise, they use <code>new</code>,
-<code>calloc</code>, and <code>free</code>, respectively.</p>
+<p>
+  <code>num_state</code> counts scalar components. The integrator holds their
+  values in <code>state</code>. Native <code>state_origin</code> holds model
+  addresses for <a href="#integration-state_reset"><code>state_reset()</code></a>.
+  <code>intermediate_step</code> selects the row of <code>deriv</code> or
+  <code>deriv2</code> to load before a pass and the row of <code>state_ws</code>
+  to unload afterward.
+</p>
+<p>
+  <code>first_step_deriv</code> and <code>last_step_deriv</code> request derivative
+  evaluations. <code>is_2nd_order_ODE_technique</code> marks a second-order technique.
+  <code>use_deriv2</code> tells the native second-order array helper to load
+  accelerations separately. <code>verbosity</code> controls diagnostics.
+</p>
+<p>
+  With <code>TRICK_VER</code> defined and <code>TEST</code> undefined,
+  <code>INTEG_NEW</code>, <code>INTEG_ALLOC</code>, and <code>INTEG_FREE</code>
+  use the Trick Memory Manager. Otherwise, they use <code>new</code>,
+  <code>calloc</code>, and <code>free</code>, respectively.
+</p>
 {% for slug, methods in page.dispatch.items() %}
-<h2>{{ pages[slug].name }} dispatch</h2>
-{% for method in methods.values() %}
-{% for signature in method.signatures %}
-<pre data-language="C++">{{ signature|replace('(', '(<wbr>'|safe) }};</pre>
-{% endfor %}
-<p>{{ method.description|prose }}</p>
-{% endfor %}
+  <h2>{{ pages[slug].name }} dispatch</h2>
+  {% for method in methods.values() %}
+    {% for signature in method.signatures %}
+      <pre data-language="C++">{{ signature|replace('(', '(<wbr>'|safe) }};</pre>
+    {% endfor %}
+    <p>{{ method.description|prose }}</p>
+  {% endfor %}
 {% endfor %}

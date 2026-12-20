@@ -3,29 +3,43 @@
 ("post_checkpoint")    model.finish_save();
 ("preload_checkpoint") model.before_load();
 ("restart")            model.after_load();</pre>
-<p>Register these noncyclic jobs in the constructor of your simulation object.
-Substitute your own model methods.</p>
+<p>
+  Register these noncyclic jobs in the constructor of your simulation object.
+  Substitute your own model methods.
+</p>
 <h2>Save</h2>
-<p>In a <code>checkpoint</code> job, prepare the values to save. Do not call
-<a href="#checkpoint-checkpoint"><code>checkpoint()</code></a> from the job.
-The call runs the same job recursively. By default, when a sample and a scheduled
-save are due at the same time, Trick runs <code>data_record</code> jobs before
-<a href="#job-system_checkpoint"><code>system_checkpoint</code></a> jobs.</p>
-<p>In a <code>post_checkpoint</code> job, release temporary storage. A
-<a href="#checkpoint-set_cpu_num">forked writer</a> can still be writing its copy.
-Before using the file, <a href="#memory-get_checkpoint_write_state">check the write result</a>.</p>
+<p>
+  In a <code>checkpoint</code> job, prepare the values to save. Do not call
+  <a href="#checkpoint-checkpoint"><code>checkpoint()</code></a> from the job.
+  The call runs the same job recursively. By default, when a sample and a scheduled
+  save are due at the same time, Trick runs <code>data_record</code> jobs before
+  <a href="#job-system_checkpoint"><code>system_checkpoint</code></a> jobs.
+</p>
+<p>
+  In a <code>post_checkpoint</code> job, release temporary storage. A
+  <a href="#checkpoint-set_cpu_num">forked writer</a> can still be writing its copy.
+  Before using the file, <a href="#memory-get_checkpoint_write_state">check the write result</a>.
+</p>
 <h2>Restart</h2>
-<p>In a <code>preload_checkpoint</code> job, close files and release external resources
-while the old state is still available. If the <a href="#checkpoint-load_checkpoint_job">load job</a>
-cannot find the checkpoint, neither load hook runs.</p>
-<p>In a <code>restart</code> job, reacquire pointers and reopen files. Trick runs
-the job after restoring memory (including <a href="#checkpoint-stl">STL members</a>
-by default) and applying any output redirection. Use the restored simulation time.
-If you restart during input processing, the Executive skips normal initialization
-jobs. Include any setup the model still needs in the restart job.</p>
-<p>Use a separate, empty output directory to preserve old logs. The default recording
-dispatcher deletes <code>log_*</code> before recording groups reopen their files.</p>
+<p>
+  In a <code>preload_checkpoint</code> job, close files and release external resources
+  while the old state is still available. If the <a href="#checkpoint-load_checkpoint_job">load job</a>
+  cannot find the checkpoint, neither load hook runs.
+</p>
+<p>
+  In a <code>restart</code> job, reacquire pointers and reopen files. Trick runs
+  the job after restoring memory (including <a href="#checkpoint-stl">STL members</a>
+  by default) and applying any output redirection. Use the restored simulation time.
+  If you restart during input processing, the Executive skips normal initialization
+  jobs. Include any setup the model still needs in the restart job.
+</p>
+<p>
+  Use a separate, empty output directory to preserve old logs. The default recording
+  dispatcher deletes <code>log_*</code> before recording groups reopen their files.
+</p>
 <h2>Job order</h2>
-<p>Within each job class, Trick runs lower phases first. For jobs in the same
-phase, Trick sorts by simulation object ID and then by job ID. Check
-<code>S_job_execution</code> for the order in your simulation.</p>
+<p>
+  Within each job class, Trick runs lower phases first. For jobs in the same
+  phase, Trick sorts by simulation object ID and then by job ID. Check
+  <code>S_job_execution</code> for the order in your simulation.
+</p>

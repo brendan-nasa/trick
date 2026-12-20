@@ -1,10 +1,12 @@
 <h2>Declare a loop <small>S_define</small></h2>
 <pre data-language="S_define">Motion motion;
 IntegLoop motion_loop (0.125) motion;</pre>
-<p>The period is in seconds. List one or more simulation objects separated by commas.
-The parser also accepts <code>integrate</code> in place of <code>IntegLoop</code>.
-The directive declares the loop. The model calls
-<a href="#integration-integrate"><code>integrate()</code></a> to advance the state by one pass.</p>
+<p>
+  The period is in seconds. List one or more simulation objects separated by commas.
+  The parser also accepts <code>integrate</code> in place of <code>IntegLoop</code>.
+  The directive declares the loop. The model calls
+  <a href="#integration-integrate"><code>integrate()</code></a> to advance the state by one pass.
+</p>
 <h2>Register jobs <small>inside the Motion constructor</small></h2>
 <pre data-language="S_define">("derivative") derivatives();
 ("integration") trick_ret = step(
@@ -13,32 +15,60 @@ The directive declares the loop. The model calls
 ("post_integration") completed();</pre>
 <p>In <code>input.py</code>, select the algorithm before initialization:</p>
 <pre data-language="Python" data-example>motion_loop.getIntegrator(trick.Runge_Kutta_4, 2)</pre>
-<p>In the <a href="#integration">two-state model</a>, the integration job returns
-1, 2, 3, and then 0 for each RK4 interval. The scheduler supplies the step duration.
-Do not set a cycle time on individual derivative or integration jobs.</p>
+<p>
+  In the <a href="#integration">two-state model</a>, the integration job returns
+  1, 2, 3, and then 0 for each RK4 interval. The scheduler supplies the step duration.
+  Do not set a cycle time on individual derivative or integration jobs.
+</p>
 <h2>Execution order</h2>
 <div class="table-scroll">
-<table aria-label="Job execution order in an integration loop">
-  <thead><tr><th scope="col">Job class</th><th scope="col">When it runs</th></tr></thead>
-  <tbody>
-    <tr><td><a href="#job-pre_integration"><code>pre_integration</code></a></td><td>Once before the loop advances the state.</td></tr>
-    <tr><td><a href="#job-derivative"><code>derivative</code></a></td><td>Before each pass that needs fresh rates.</td></tr>
-    <tr><td><a href="#job-integration"><code>integration</code></a></td><td>Once per pass. The loop repeats the derivative and integration jobs until the step finishes.</td></tr>
-    <tr><td><a href="#job-dynamic_event"><code>dynamic_event</code></a></td><td>After the step. A crossing can trigger additional passes.</td></tr>
-    <tr><td><a href="#job-post_integration"><code>post_integration</code></a></td><td>After events and an optional final derivative evaluation.</td></tr>
-  </tbody>
-</table>
+  <table aria-label="Job execution order in an integration loop">
+    <thead>
+      <tr>
+        <th scope="col">Job class</th>
+        <th scope="col">When it runs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a href="#job-pre_integration"><code>pre_integration</code></a></td>
+        <td>Once before the loop advances the state.</td>
+      </tr>
+      <tr>
+        <td><a href="#job-derivative"><code>derivative</code></a></td>
+        <td>Before each pass that needs fresh rates.</td>
+      </tr>
+      <tr>
+        <td><a href="#job-integration"><code>integration</code></a></td>
+        <td>Once per pass. The loop repeats the derivative and integration jobs until the step finishes.</td>
+      </tr>
+      <tr>
+        <td><a href="#job-dynamic_event"><code>dynamic_event</code></a></td>
+        <td>After the step. A crossing can trigger additional passes.</td>
+      </tr>
+      <tr>
+        <td><a href="#job-post_integration"><code>post_integration</code></a></td>
+        <td>After events and an optional final derivative evaluation.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<p>The Executive dispatches the <a href="#job-integ_loop"><code>integ_loop</code></a> job at the target time.
-At the start of the first step, the Executive clock already reads 0.125 s,
-but the model state still represents 0 s.
-Use <a href="#global-get_integ_time"><code>get_integ_time()</code></a> to read the integrator’s clock.</p>
+<p>
+  The Executive dispatches the <a href="#job-integ_loop"><code>integ_loop</code></a> job at the target time.
+  At the start of the first step, the Executive clock already reads 0.125 s,
+  but the model state still represents 0 s.
+  Use <a href="#global-get_integ_time"><code>get_integ_time()</code></a> to read the integrator’s clock.
+</p>
 <h2>One period or several?</h2>
-<p>Use <a href="#loop-IntegLoopSimObject"><code>IntegLoopSimObject</code></a> for one period.
-Its <a href="#loop-IntegLoopScheduler"><code>integ_sched</code></a> member manages job queues and loop membership.
-For a shared state with several sampling periods, declare a
-<a href="#loop-MultiDtIntegLoopSimObject"><code>MultiDtIntegLoopSimObject</code></a> explicitly.</p>
-<p>If your model uses <a href="#job-dynamic_event">dynamic events</a> to locate zero
-crossings, use a single-period <code>IntegLoop</code>. The
-<a href="#loop-MultiDtIntegLoopScheduler">multi-rate scheduler</a> can use the wrong
-end time when correcting a step.</p>
+<p>
+  Use <a href="#loop-IntegLoopSimObject"><code>IntegLoopSimObject</code></a> for one period.
+  Its <a href="#loop-IntegLoopScheduler"><code>integ_sched</code></a> member manages job queues and loop membership.
+  For a shared state with several sampling periods, declare a
+  <a href="#loop-MultiDtIntegLoopSimObject"><code>MultiDtIntegLoopSimObject</code></a> explicitly.
+</p>
+<p>
+  If your model uses <a href="#job-dynamic_event">dynamic events</a> to locate zero
+  crossings, use a single-period <code>IntegLoop</code>. The
+  <a href="#loop-MultiDtIntegLoopScheduler">multi-rate scheduler</a> can use the wrong
+  end time when correcting a step.
+</p>

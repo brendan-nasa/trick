@@ -1,21 +1,27 @@
 <h2>Format an assignment target</h2>
-<p>The abstract agent stores the target of an assignment in <code>leftside_stack</code>.
-To build <code>motion.samples[2]</code>, push the base name, the member name, and
-the array index. The corresponding <code>VarNameElementType</code> tags are
-<code>BASE_NAME</code> (0), <code>ELEM_NAME</code> (1), and <code>ARRAY_INDEX</code> (2).
-Pop each element as you return to its parent.</p>
+<p>
+  The abstract agent stores the target of an assignment in <code>leftside_stack</code>.
+  To build <code>motion.samples[2]</code>, push the base name, the member name, and
+  the array index. The corresponding <code>VarNameElementType</code> tags are
+  <code>BASE_NAME</code> (0), <code>ELEM_NAME</code> (1), and <code>ARRAY_INDEX</code> (2).
+  Pop each element as you return to its parent.
+</p>
 <h2>Classic format</h2>
-<p><code>write_decl</code> declares an allocation. <code>assign_rvalue</code>
-uses the current name, attributes, and address to write a value. The Classic agent
-checks checkpoint I/O permissions, omits nil values in reduced mode, and writes
-symbolic references for pointers to registered storage. The line limits affect
-how the agent formats arrays, not how many elements the agent saves.</p>
-<p><code>restore</code> parses a stream. Check
-<a href="#memory-get_checkpoint_restore_state"><code>get_checkpoint_restore_state()</code></a>
-for errors in declarations or assignments.
-The agent does not rebuild job queues. Use the
-<a href="#checkpoint-load_checkpoint">checkpoint controller</a> for a simulation restart.</p>
+<p>
+  <code>write_decl</code> declares an allocation. <code>assign_rvalue</code>
+  uses the current name, attributes, and address to write a value. The Classic agent
+  checks checkpoint I/O permissions, omits nil values in reduced mode, and writes
+  symbolic references for pointers to registered storage. The line limits affect
+  how the agent formats arrays, not how many elements the agent saves.
+</p>
+<p>
+  <code>restore</code> parses a stream. Check
+  <a href="#memory-get_checkpoint_restore_state"><code>get_checkpoint_restore_state()</code></a>
+  for errors in declarations or assignments.
+  The agent does not rebuild job queues. Use the
+  <a href="#checkpoint-load_checkpoint">checkpoint controller</a> for a simulation restart.
+</p>
 {% for owner, signatures in page.declarations.items() %}
-<h2>{{ owner }} <small>C++</small></h2>
-<pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+  <h2>{{ owner }} <small>C++</small></h2>
+  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
 {% endfor %}

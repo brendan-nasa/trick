@@ -7,82 +7,150 @@
   <a href="#checkpoint/1">All operations</a>
 </div>
 <h2>Save and resume <small>two separate runs</small></h2>
-<p>Use the same simulation executable for both runs. Set the
-<a href="#integration-loop">motion loop</a> interval to 0.125 s.
-Before the second run, create an empty, writable <code>RUN_resumed</code> directory.</p>
-<p class="notice">On restart, the default
-<a href="#recording-dispatcher-remove_files">recording dispatcher</a> deletes
-<code>log_*</code> in the active output directory. Redirect output to
-<code>RUN_resumed</code> to preserve the first run’s logs. Trick also writes
-subsequent checkpoints in the new directory.</p>
+<p>
+  Use the same simulation executable for both runs. Set the
+  <a href="#integration-loop">motion loop</a> interval to 0.125 s.
+  Before the second run, create an empty, writable <code>RUN_resumed</code> directory.
+</p>
+<p class="notice">
+  On restart, the default
+  <a href="#recording-dispatcher-remove_files">recording dispatcher</a> deletes
+  <code>log_*</code> in the active output directory. Redirect output to
+  <code>RUN_resumed</code> to preserve the first run’s logs. Trick also writes
+  subsequent checkpoints in the new directory.
+</p>
 <dl class="syntax">
-  <dt>First run</dt><dd><pre data-language="Python" data-example># RUN_initial/input.py
+  <dt>First run</dt>
+  <dd>
+    <pre data-language="Python" data-example># RUN_initial/input.py
 motion_loop.getIntegrator(<wbr>trick.Runge_Kutta_4, 2)
 trick.checkpoint(0.125)
-trick.stop(0.25)</pre></dd>
-  <dt>Next run</dt><dd><pre data-language="Python" data-example># restart.py
+trick.stop(0.25)</pre>
+  </dd>
+  <dt>Next run</dt>
+  <dd>
+    <pre data-language="Python" data-example># restart.py
 trick.load_checkpoint(<wbr>"RUN_initial/chkpnt_0.125000", "RUN_resumed")
 trick.load_checkpoint_job()
-trick.stop(0.25)</pre></dd>
+trick.stop(0.25)</pre>
+  </dd>
 </dl>
-<p>The first run saves a checkpoint at 0.125 s and continues to 0.25 s.
-The numeric argument to <a href="#checkpoint-checkpoint"><code>trick.checkpoint</code></a>
-specifies an <strong>absolute simulation time</strong>, not a delay.</p>
-<p>In the second run, <a href="#checkpoint-load_checkpoint"><code>trick.load_checkpoint</code></a>
-queues the request. <a href="#checkpoint-load_checkpoint_job"><code>trick.load_checkpoint_job()</code></a>
-loads the checkpoint during input processing, so the Executive skips normal initialization.
-Without the second call, Trick checks for a pending request at the end of a frame or during freeze.</p>
-<p>The second run resumes at 0.125 s and takes one more step to reach 0.25 s.
-If you set up the <a href="#recording">0.125 s recording group</a> in the first run,
-the new log contains the final sample once, without repeating the 0.125 s row.</p>
+<p>
+  The first run saves a checkpoint at 0.125 s and continues to 0.25 s.
+  The numeric argument to <a href="#checkpoint-checkpoint"><code>trick.checkpoint</code></a>
+  specifies an <strong>absolute simulation time</strong>, not a delay.
+</p>
+<p>
+  In the second run, <a href="#checkpoint-load_checkpoint"><code>trick.load_checkpoint</code></a>
+  queues the request. <a href="#checkpoint-load_checkpoint_job"><code>trick.load_checkpoint_job()</code></a>
+  loads the checkpoint during input processing, so the Executive skips normal initialization.
+  Without the second call, Trick checks for a pending request at the end of a frame or during freeze.
+</p>
+<p>
+  The second run resumes at 0.125 s and takes one more step to reach 0.25 s.
+  If you set up the <a href="#recording">0.125 s recording group</a> in the first run,
+  the new log contains the final sample once, without repeating the 0.125 s row.
+</p>
 <h2>Restart comparison <small>RK4</small></h2>
-<p>For the <a href="#integration">constant-acceleration example</a>, expect
-the same final values with or without a restart.</p>
+<p>
+  For the <a href="#integration">constant-acceleration example</a>, expect
+  the same final values with or without a restart.
+</p>
 <div class="table-scroll">
-<table aria-label="RK4 results with and without a restart">
-  <thead><tr><th scope="col">State</th><th scope="col" class="numeric">Time (s)</th><th scope="col" class="numeric">Position (m)</th><th scope="col" class="numeric">Velocity (m/s)</th><th scope="col" class="numeric">Passes</th></tr></thead>
-  <tbody>
-    {% for label, cycle in [('Restored', 1), ('Resumed', 2), ('Uninterrupted', 2)] %}
-    <tr><td>{{ label }}</td>{% for value in motion_samples[cycle] %}<td class="numeric">{{ value }}</td>{% endfor %}<td class="numeric">{{ 4 * cycle }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
+  <table aria-label="RK4 results with and without a restart">
+    <thead>
+      <tr>
+        <th scope="col">State</th>
+        <th scope="col" class="numeric">Time (s)</th>
+        <th scope="col" class="numeric">Position (m)</th>
+        <th scope="col" class="numeric">Velocity (m/s)</th>
+        <th scope="col" class="numeric">Passes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for label, cycle in [('Restored', 1), ('Resumed', 2), ('Uninterrupted', 2)] %}
+        <tr><td>{{ label }}</td>{% for value in motion_samples[cycle] %}<td class="numeric">{{ value }}</td>{% endfor %}<td class="numeric">{{ 4 * cycle }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
 <h2>When to save <small><code>input.py</code></small></h2>
 <div class="table-scroll">
-<table aria-label="Checkpoint calls and output files by save time">
-  <thead><tr><th scope="col">When</th><th scope="col">Call</th><th scope="col">File in the output directory</th></tr></thead>
-  <tbody>
-    <tr><td>Now</td><td><a href="#checkpoint-checkpoint"><code>trick.checkpoint("baseline")</code></a></td><td><code>baseline</code></td></tr>
-    <tr><td>At 5 s</td><td><a href="#checkpoint-checkpoint"><code>trick.checkpoint(5.0)</code></a></td><td><code>chkpnt_5.000000</code></td></tr>
-    <tr><td>Initialization, phase 1</td><td><a href="#checkpoint-set_pre_init_checkpoint"><code>trick.checkpoint_pre_init(True)</code></a></td><td><code>chkpnt_pre_init</code></td></tr>
-    <tr><td>Initialization, phase 65535</td><td><a href="#checkpoint-set_post_init_checkpoint"><code>trick.checkpoint_post_init(True)</code></a></td><td><code>chkpnt_post_init</code></td></tr>
-    <tr><td>Shutdown, phase 0</td><td><a href="#checkpoint-set_end_checkpoint"><code>trick.checkpoint_end(True)</code></a></td><td><code>chkpnt_end</code></td></tr>
-    <tr><td>Every 2 s</td><td class="stacked-links"><a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period(2.0)</code></a>
-    <a href="#checkpoint-set_safestore_enabled"><code>trick.checkpoint_safestore(True)</code></a></td><td><code>chkpnt_safestore</code> (replaced)</td></tr>
-  </tbody>
-</table>
+  <table aria-label="Checkpoint calls and output files by save time">
+    <thead>
+      <tr>
+        <th scope="col">When</th>
+        <th scope="col">Call</th>
+        <th scope="col">File in the output directory</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Now</td>
+        <td><a href="#checkpoint-checkpoint"><code>trick.checkpoint("baseline")</code></a></td>
+        <td><code>baseline</code></td>
+      </tr>
+      <tr>
+        <td>At 5 s</td>
+        <td><a href="#checkpoint-checkpoint"><code>trick.checkpoint(5.0)</code></a></td>
+        <td><code>chkpnt_5.000000</code></td>
+      </tr>
+      <tr>
+        <td>Initialization, phase 1</td>
+        <td><a href="#checkpoint-set_pre_init_checkpoint"><code>trick.checkpoint_pre_init(True)</code></a></td>
+        <td><code>chkpnt_pre_init</code></td>
+      </tr>
+      <tr>
+        <td>Initialization, phase 65535</td>
+        <td><a href="#checkpoint-set_post_init_checkpoint"><code>trick.checkpoint_post_init(True)</code></a></td>
+        <td><code>chkpnt_post_init</code></td>
+      </tr>
+      <tr>
+        <td>Shutdown, phase 0</td>
+        <td><a href="#checkpoint-set_end_checkpoint"><code>trick.checkpoint_end(True)</code></a></td>
+        <td><code>chkpnt_end</code></td>
+      </tr>
+      <tr>
+        <td>Every 2 s</td>
+        <td class="stacked-links">
+          <a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period(2.0)</code></a>
+          <a href="#checkpoint-set_safestore_enabled"><code>trick.checkpoint_safestore(True)</code></a>
+        </td>
+        <td><code>chkpnt_safestore</code> (replaced)</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<p class="notice">On the first call to
-<a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period</code></a>,
-an interval that spans a fractional number of software frames can cause integer overflow.
-Choose a positive whole number of frames after conversion to tics.</p>
-<p>At startup, set the <a href="#exec_set_software_frame">software frame</a>,
-set the safestore period, and then enable recurring writes:</p>
+<p class="notice">
+  On the first call to
+  <a href="#checkpoint-set_safestore_time"><code>trick.checkpoint_safestore_period</code></a>,
+  an interval that spans a fractional number of software frames can cause integer overflow.
+  Choose a positive whole number of frames after conversion to tics.
+</p>
+<p>
+  At startup, set the <a href="#exec_set_software_frame">software frame</a>,
+  set the safestore period, and then enable recurring writes:
+</p>
 <pre data-language="Python" data-example>trick.exec_set_software_frame(0.25)
 trick.checkpoint_safestore_period(2.0)
 trick.checkpoint_safestore(True)</pre>
-<p>The 2 s period spans eight frames. Trick schedules the first write at 2 s
-of simulation time, even if the run starts at 1 s. For a nonzero start, choose
-a period that places the first write in the future.</p>
+<p>
+  The 2 s period spans eight frames. Trick schedules the first write at 2 s
+  of simulation time, even if the run starts at 1 s. For a nonzero start, choose
+  a period that places the first write in the future.
+</p>
 <h2>Save selected objects</h2>
 <pre data-language="Python" data-example>trick.checkpoint_objects("motion_only", "motion")
 if not trick.TMM_get_checkpoint_write_state():
     raise RuntimeError("Checkpoint write failed")</pre>
-<p>Separate the names of registered objects with commas and no spaces.
-Trick includes the objects’ dependencies. A selection can omit the Executive
-and job state that Trick needs for a restart. By default, even a
-selective checkpoint contains <code>clear_all_vars();</code>. For a targeted update, use
-<a href="#checkpoint-file">assignments without a global clear</a> instead.</p>
-<p>After an immediate write, <a href="#memory-get_checkpoint_write_state">check the write result</a>
-even if the call returned zero. For a scheduled write, wait until the job runs.</p>
+<p>
+  Separate the names of registered objects with commas and no spaces.
+  Trick includes the objects’ dependencies. A selection can omit the Executive
+  and job state that Trick needs for a restart. By default, even a
+  selective checkpoint contains <code>clear_all_vars();</code>. For a targeted update, use
+  <a href="#checkpoint-file">assignments without a global clear</a> instead.
+</p>
+<p>
+  After an immediate write, <a href="#memory-get_checkpoint_write_state">check the write result</a>
+  even if the call returned zero. For a scheduled write, wait until the job runs.
+</p>

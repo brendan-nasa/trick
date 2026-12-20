@@ -1,29 +1,55 @@
 <h2>Access</h2>
 <dl class="syntax">
-  <dt><code>S_define</code></dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
-  <dt>C++</dt><dd><pre data-language="C++" data-example>#include "trick/MemoryManager.hh"
+  <dt><code>S_define</code></dt>
+  <dd>
+    <pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre>
+  </dd>
+  <dt>C++</dt>
+  <dd>
+    <pre data-language="C++" data-example>#include "trick/MemoryManager.hh"
 bool has_samples() {
     return trick_MM-&gt;var_exists("samples");
-}</pre></dd>
-  <dt>Python</dt><dd><pre data-language="Python" data-example>trick_mm.mm.var_exists("samples")
-trick.TMM_var_exists("samples")</pre></dd>
+}</pre>
+  </dd>
+  <dt>Python</dt>
+  <dd>
+    <pre data-language="Python" data-example>trick_mm.mm.var_exists("samples")
+trick.TMM_var_exists("samples")</pre>
+  </dd>
 </dl>
-<p>The default system creates <code>trick_mm</code> unless <code>TRICK_NO_MEMORY_MANAGER</code>
-is defined. Its <code>mm</code> member is the <a href="#memory">Memory Manager</a>.
-Use the instance directly, not <code>trick.trick_mm</code>.</p>
-<p><code>trick.var_exists</code> is a Variable Server command. Use
-<a href="#memory-var_exists"><code>trick.TMM_var_exists</code></a> to check whether the Memory Manager has registered a name.</p>
+<p>
+  The default system creates <code>trick_mm</code> unless <code>TRICK_NO_MEMORY_MANAGER</code>
+  is defined. Its <code>mm</code> member is the <a href="#memory">Memory Manager</a>.
+  Use the instance directly, not <code>trick.trick_mm</code>.
+</p>
+<p>
+  <code>trick.var_exists</code> is a Variable Server command. Use
+  <a href="#memory-var_exists"><code>trick.TMM_var_exists</code></a> to check whether the Memory Manager has registered a name.
+</p>
 <h2>Settings</h2>
 <div class="table-scroll">
-<table aria-label="trick_mm.mm settings">
-  <thead><tr><th scope="col">Member</th><th scope="col">Meaning</th></tr></thead>
-  <tbody>
-    <tr><td><code>debug_level</code></td><td>Diagnostic verbosity. Use <a href="#memory-set_debug_level"><code>set_debug_level</code></a> to update the Memory Manager and its checkpoint agents together.</td></tr>
-    <tr><td><code>restore_stls_default</code></td><td>Default for restoring STL containers from checkpoints. Initially true.</td></tr>
-  </tbody>
-</table>
+  <table aria-label="trick_mm.mm settings">
+    <thead>
+      <tr>
+        <th scope="col">Member</th>
+        <th scope="col">Meaning</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>debug_level</code></td>
+        <td>Diagnostic verbosity. Use <a href="#memory-set_debug_level"><code>set_debug_level</code></a> to update the Memory Manager and its checkpoint agents together.</td>
+      </tr>
+      <tr>
+        <td><code>restore_stls_default</code></td>
+        <td>Default for restoring STL containers from checkpoints. Initially true.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 <h2>Python shortcuts</h2>
-<p><a href="#memory-declare_extern_var"><code>trick.mm_declare_ext_var</code></a> and
-<a href="#memory-read_checkpoint_from_string"><code>trick.read_checkpoint_from_string</code></a>
-bind directly to the corresponding methods when the default object is present.</p>
+<p>
+  <a href="#memory-declare_extern_var"><code>trick.mm_declare_ext_var</code></a> and
+  <a href="#memory-read_checkpoint_from_string"><code>trick.read_checkpoint_from_string</code></a>
+  bind directly to the corresponding methods when the default object is present.
+</p>

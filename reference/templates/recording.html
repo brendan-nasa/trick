@@ -5,15 +5,17 @@
   <a href="#recording/4">Run controls</a>
 </div>
 <h2>Choose a format</h2>
-<p>The group class selects the output format. The optional C++
-<code>DR_Type</code> argument controls which jobs Trick schedules.</p>
+<p>
+  The group class selects the output format. The optional C++
+  <code>DR_Type</code> argument controls which jobs Trick schedules.
+</p>
 <div class="list">
   {% for name in page.formats %}
-  <a class="row" href="#{{ name }}">
-    <small>{{ {'DRAscii': '.csv / .txt', 'DRBinary': '.trk', 'DRHDF5': '.h5'}[name] }}</small>
-    <code>{{ name }}{% if name == 'DRHDF5' %} <small>optional</small>{% endif %}</code>
-    <span>{{ pages[name].summary|prose }}</span>
-  </a>
+    <a class="row" href="#{{ name }}">
+      <small>{{ {'DRAscii': '.csv / .txt', 'DRBinary': '.trk', 'DRHDF5': '.h5'}[name] }}</small>
+      <code>{{ name }}{% if name == "DRHDF5" %} <small>optional</small>{% endif %}</code>
+      <span>{{ pages[name].summary|prose }}</span>
+    </a>
   {% endfor %}
 </div>
 <h2>Record a trajectory <small>input.py</small></h2>
@@ -24,33 +26,54 @@ group.add_variable("motion.position")
 group.add_variable("motion.velocity")
 if trick.add_data_record_group(group, trick.DR_No_Buffer) != 0:
     raise RuntimeError("Could not register flight")</pre>
-<p>Use a unique group name. Replace the two <a href="#recording-add_variable">variable paths</a>
-with paths to scalar fields or indexed elements in your simulation. At initialization,
-Trick resolves the names, warns about invalid columns, and drops those columns.
-Trick adds <code>sys.exec.out.time</code> as the first column automatically.</p>
-<p>Configure and <a href="#recording-dispatcher-add_group">register the group</a>
-before initialization. Set <code>group.thisown = False</code> so Python does not
-delete the group while Trick uses it. A return value of <code>0</code> from
-<code>trick.add_data_record_group</code> does not confirm that the Executive
-scheduled the group’s jobs. Look for <code>log_flight.csv</code> and
-<code>log_flight.header</code> in the simulation output directory.</p>
-<p class="notice">Save logs you need before rerunning or restarting. The default dispatcher
-<a href="#recording-dispatcher-remove_files">deletes all <code>log_*</code> entries</a>
-in the output directory.</p>
+<p>
+  Use a unique group name. Replace the two <a href="#recording-add_variable">variable paths</a>
+  with paths to scalar fields or indexed elements in your simulation. At initialization,
+  Trick resolves the names, warns about invalid columns, and drops those columns.
+  Trick adds <code>sys.exec.out.time</code> as the first column automatically.
+</p>
+<p>
+  Configure and <a href="#recording-dispatcher-add_group">register the group</a>
+  before initialization. Set <code>group.thisown = False</code> so Python does not
+  delete the group while Trick uses it. A return value of <code>0</code> from
+  <code>trick.add_data_record_group</code> does not confirm that the Executive
+  scheduled the group’s jobs. Look for <code>log_flight.csv</code> and
+  <code>log_flight.header</code> in the simulation output directory.
+</p>
+<p class="notice">
+  Save logs you need before rerunning or restarting. The default dispatcher
+  <a href="#recording-dispatcher-remove_files">deletes all <code>log_*</code> entries</a>
+  in the output directory.
+</p>
 <h2>Expected samples <small>RK4 · 0.125 s</small></h2>
-<p>In the <a href="#integration">integration example</a>, the model starts
-at rest at 0 m and accelerates at 2 m/s². Compare your log with these values:</p>
+<p>
+  In the <a href="#integration">integration example</a>, the model starts
+  at rest at 0 m and accelerates at 2 m/s². Compare your log with these values:
+</p>
 <div class="table-scroll">
-<table class="samples" aria-label="Expected trajectory samples at 0.125 s intervals">
-  <thead><tr><th scope="col"><code>sys.exec.out.time</code> (s)</th><th scope="col"><code>motion.position</code> (m)</th><th scope="col"><code>motion.velocity</code> (m/s)</th></tr></thead>
-  <tbody>{% for row in motion_samples %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
-</table>
+  <table class="samples"
+         aria-label="Expected trajectory samples at 0.125 s intervals">
+    <thead>
+      <tr>
+        <th scope="col"><code>sys.exec.out.time</code> (s)</th>
+        <th scope="col"><code>motion.position</code> (m)</th>
+        <th scope="col"><code>motion.velocity</code> (m/s)</th>
+      </tr>
+    </thead>
+    <tbody>{% for row in motion_samples %}<tr>{% for value in row %}<td>{{ value }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
 </div>
 <details>
   <summary><code>DataRecordGroup</code> fields</summary>
-  <p>Use the methods below to configure the group. If you assign fields directly,
-  the schedule and buffer sizes may no longer match the settings.</p>
-  {% with in_disclosure = true %}{% include "fields.html" %}{% endwith %}
+  <p>
+    Use the methods below to configure the group. If you assign fields directly,
+    the schedule and buffer sizes may no longer match the settings.
+  </p>
+  {% with in_disclosure = true %}
+    {% include "fields.html" %}
+  {% endwith %}
 </details>
-<p class="note">In the index, <code>group</code> is one recording group and
-<code>drd</code> is <a href="#trick_data_record.drd"><code>trick_data_record.drd</code></a>.</p>
+<p class="note">
+  In the index, <code>group</code> is one recording group and
+  <code>drd</code> is <a href="#trick_data_record.drd"><code>trick_data_record.drd</code></a>.
+</p>

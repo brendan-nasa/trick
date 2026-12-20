@@ -1,47 +1,63 @@
 <h2>Automatic checkpointing <small>Model header</small></h2>
-<p>Declare the Standard Template Library (STL) container as a member of a class
-or struct that the <a href="#memory">Memory Manager</a> recognizes, such as a
-model in a simulation object. With normal checkpoint I/O permissions,
-<code>trick-ICG</code> generates the callbacks. You do not need extra jobs.</p>
+<p>
+  Declare the Standard Template Library (STL) container as a member of a class
+  or struct that the <a href="#memory">Memory Manager</a> recognizes, such as a
+  model in a simulation object. With normal checkpoint I/O permissions,
+  <code>trick-ICG</code> generates the callbacks. You do not need extra jobs.
+</p>
 <pre data-language="C++" data-example>#include &lt;vector&gt;
 
 struct Sensor {
     std::vector&lt;double&gt; raw_data;
 };</pre>
-<p>Store the container by value. Automatic checkpointing does not support a
-standalone STL allocation, a pointer to a container, or a C array of containers.
-Use element types that Trick recognizes and that support copy assignment.
-<code>trick-ICG</code> can disable checkpoint I/O if template arguments are
-<code>const</code> or inaccessible or if the copy assignment operator is
-nonpublic or deleted.</p>
+<p>
+  Store the container by value. Automatic checkpointing does not support a
+  standalone STL allocation, a pointer to a container, or a C array of containers.
+  Use element types that Trick recognizes and that support copy assignment.
+  <code>trick-ICG</code> can disable checkpoint I/O if template arguments are
+  <code>const</code> or inaccessible or if the copy assignment operator is
+  nonpublic or deleted.
+</p>
 <h2>Supported types</h2>
-<p>Trick supports <code>std::array</code>, <code>vector</code>, <code>list</code>,
-<code>deque</code>, <code>set</code>, <code>multiset</code>, <code>map</code>,
-<code>multimap</code>, <code>pair</code>, <code>stack</code>, <code>queue</code>,
-and <code>priority_queue</code>. Include <code>&lt;utility&gt;</code> for <code>std::pair</code>
-and <code>&lt;queue&gt;</code> for both queue types.
-Keep the same <code>std::array</code> length when saving and restoring.</p>
-<p>The checkpoint helpers do not support <code>std::forward_list</code> or the
-unordered containers <code>std::unordered_map</code>, <code>std::unordered_multimap</code>,
-<code>std::unordered_set</code>, and <code>std::unordered_multiset</code>.</p>
-<p>You can nest supported containers directly, as in a vector of vectors.
-When saving a vector of model objects, Trick omits STL members inside those
-objects. Store pointers to separately registered objects instead.</p>
+<p>
+  Trick supports <code>std::array</code>, <code>vector</code>, <code>list</code>,
+  <code>deque</code>, <code>set</code>, <code>multiset</code>, <code>map</code>,
+  <code>multimap</code>, <code>pair</code>, <code>stack</code>, <code>queue</code>,
+  and <code>priority_queue</code>. Include <code>&lt;utility&gt;</code> for <code>std::pair</code>
+  and <code>&lt;queue&gt;</code> for both queue types.
+  Keep the same <code>std::array</code> length when saving and restoring.
+</p>
+<p>
+  The checkpoint helpers do not support <code>std::forward_list</code> or the
+  unordered containers <code>std::unordered_map</code>, <code>std::unordered_multimap</code>,
+  <code>std::unordered_set</code>, and <code>std::unordered_multiset</code>.
+</p>
+<p>
+  You can nest supported containers directly, as in a vector of vectors.
+  When saving a vector of model objects, Trick omits STL members inside those
+  objects. Store pointers to separately registered objects instead.
+</p>
 <h2>Restart</h2>
-<p>By default, Trick restores eligible members before running <code>restart</code>
-jobs. Automatic restoration supports legacy STL names. If you call
-<code>restore_stl</code> directly, use the names from the saved checkpoint
-because the helper does not retry with legacy names.</p>
-<p>To disable automatic restoration, pass the checkpoint path and a second argument
-of zero to <a href="#checkpoint-load_checkpoint"><code>load_checkpoint_stls</code></a>.
-Trick still runs explicit jobs. The setting applies to subsequent loads.
-Pass a nonzero flag to enable automatic restoration again.</p>
+<p>
+  By default, Trick restores eligible members before running <code>restart</code>
+  jobs. Automatic restoration supports legacy STL names. If you call
+  <code>restore_stl</code> directly, use the names from the saved checkpoint
+  because the helper does not retry with legacy names.
+</p>
+<p>
+  To disable automatic restoration, pass the checkpoint path and a second argument
+  of zero to <a href="#checkpoint-load_checkpoint"><code>load_checkpoint_stls</code></a>.
+  Trick still runs explicit jobs. The setting applies to subsequent loads.
+  Pass a nonzero flag to enable automatic restoration again.
+</p>
 <h2>Manual jobs <small><code>trick/checkpoint_stl.hh</code></small></h2>
-<p>For custom handling, exclude the member from automatic checkpoint I/O.
-The example uses one recorder and a full <a href="#checkpoint">checkpoint</a>.
-Selecting only the recorder can omit the separately allocated array.
-Choose unique, stable names for each instance. Direct calls use both strings
-as supplied, so use simple identifiers rather than dotted paths.</p>
+<p>
+  For custom handling, exclude the member from automatic checkpoint I/O.
+  The example uses one recorder and a full <a href="#checkpoint">checkpoint</a>.
+  Selecting only the recorder can omit the separately allocated array.
+  Choose unique, stable names for each instance. Direct calls use both strings
+  as supplied, so use simple identifiers rather than dotted paths.
+</p>
 <pre data-language="C++" data-example>#include "trick/checkpoint_stl.hh"
 #include &lt;list&gt;
 
@@ -55,23 +71,29 @@ struct Recorder {
         restore_stl(samples, "recorder", "samples");
     }
 };</pre>
-<p>For a <code>Recorder recorder;</code> member, register these jobs in the
-constructor of the simulation object in <code>S_define</code>:</p>
+<p>
+  For a <code>Recorder recorder;</code> member, register these jobs in the
+  constructor of the simulation object in <code>S_define</code>:
+</p>
 <pre data-language="S_define">("checkpoint")      recorder.save();
 ("post_checkpoint") recorder.cleanup();
 ("restart")         recorder.restore();</pre>
-<p>Before the write, <code>checkpoint_stl</code> copies the samples into a
-temporary array named <code>recorder_samples</code>. After the write,
-<code>delete_stl</code> removes the temporary allocation without deleting
-the live list or recursively deleting nested arrays.</p>
-<p>On restart, <code>restore_stl</code> rebuilds the list and deletes the saved
-array. An empty list produces no array. Clear the list before restoring it
-because <code>restore_stl</code> leaves the destination unchanged if the array
-is missing. A return value of zero does not confirm that the helpers saved or found the data.</p>
+<p>
+  Before the write, <code>checkpoint_stl</code> copies the samples into a
+  temporary array named <code>recorder_samples</code>. After the write,
+  <code>delete_stl</code> removes the temporary allocation without deleting
+  the live list or recursively deleting nested arrays.
+</p>
+<p>
+  On restart, <code>restore_stl</code> rebuilds the list and deletes the saved
+  array. An empty list produces no array. Clear the list before restoring it
+  because <code>restore_stl</code> leaves the destination unchanged if the array
+  is missing. A return value of zero does not confirm that the helpers saved or found the data.
+</p>
 <h2>Template declarations <small>C++</small></h2>
 {% for name, signatures in page.templates.items() %}
-<details>
-  <summary><code>{{ name }}</code> <small>{{ signatures|length }} overloads</small></summary>
-  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
-</details>
+  <details>
+    <summary><code>{{ name }}</code> <small>{{ signatures|length }} overloads</small></summary>
+    <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+  </details>
 {% endfor %}

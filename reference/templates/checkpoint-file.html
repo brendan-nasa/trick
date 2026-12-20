@@ -1,58 +1,80 @@
-<p>A Classic checkpoint contains statements that Trick reads in order.
-The file is neither a Python script nor a memory dump. Declarations create
-storage. Assignments set values and reconnect pointers. End each statement with <code>;</code>.</p>
+<p>
+  A Classic checkpoint contains statements that Trick reads in order.
+  The file is neither a Python script nor a memory dump. Declarations create
+  storage. Assignments set values and reconnect pointers. End each statement with <code>;</code>.
+</p>
 <h2>Update an existing object <small><code>updates.chk</code></small></h2>
 <pre data-language="C" data-copy="Classic checkpoint">// motion is already registered.
 motion.position = 0.0625;
 motion.velocity = 0.5;</pre>
-<p>Use <a href="#memory-read_checkpoint"><code>read_checkpoint</code></a> to apply
-the assignments without restarting the simulation. Do not redeclare
-<code>motion</code> because the model has already registered the object.
-Check both the return code and <code>get_checkpoint_restore_state()</code>.
-Trick does not undo earlier assignments after a parse error.</p>
-<p>By default, Trick interprets numbers in the field’s declared units.
-To specify other compatible units, put them in braces before <code>=</code>.
-For example, <code>vehicle.speed {km/h} = 36;</code> stores 10 in a field
-that uses <code>m/s</code>.</p>
+<p>
+  Use <a href="#memory-read_checkpoint"><code>read_checkpoint</code></a> to apply
+  the assignments without restarting the simulation. Do not redeclare
+  <code>motion</code> because the model has already registered the object.
+  Check both the return code and <code>get_checkpoint_restore_state()</code>.
+  Trick does not undo earlier assignments after a parse error.
+</p>
+<p>
+  By default, Trick interprets numbers in the field’s declared units.
+  To specify other compatible units, put them in braces before <code>=</code>.
+  For example, <code>vehicle.speed {km/h} = 36;</code> stores 10 in a field
+  that uses <code>m/s</code>.
+</p>
 <h2>Reconstruct an array and a pointer</h2>
 <pre data-language="C" data-copy="Classic checkpoint">double samples[3];
 double *cursor;
 samples = {0, 4, 8};
 cursor = &amp;samples[1];</pre>
-<p>Declare a new variable with a primitive or model type that Trick recognizes.
-Assign the value separately. Nest braces for multidimensional arrays or assign
-one element with <code>samples[1] = 4;</code>. Trick reconnects <code>cursor</code>
-to the second element by name rather than reusing its old address.
-Use <code>cursor = NULL;</code> to clear the pointer.</p>
-<p>Trick writes declarations for memory it owns. For external storage, register
-the object under the same name before loading the checkpoint. Trick rejects a
-declaration that reuses an existing name. A pointer to unregistered storage
-normally causes a write error, but Trick can save a <code>char *</code> as a quoted string.</p>
+<p>
+  Declare a new variable with a primitive or model type that Trick recognizes.
+  Assign the value separately. Nest braces for multidimensional arrays or assign
+  one element with <code>samples[1] = 4;</code>. Trick reconnects <code>cursor</code>
+  to the second element by name rather than reusing its old address.
+  Use <code>cursor = NULL;</code> to clear the pointer.
+</p>
+<p>
+  Trick writes declarations for memory it owns. For external storage, register
+  the object under the same name before loading the checkpoint. Trick rejects a
+  declaration that reuses an existing name. A pointer to unregistered storage
+  normally causes a write error, but Trick can save a <code>char *</code> as a quoted string.
+</p>
 <h2>Why is a value missing?</h2>
-<p>Trick uses reduced output by default. After the declarations, Trick writes
-<code>clear_all_vars();</code> and omits assignments for zeros, empty strings,
-and null pointers. Trick omits a compact numeric array only if all its elements
-are zero. On restore, <code>clear_all_vars()</code> sets numbers to zero, not to their constructor defaults.</p>
-<p><strong>The clear applies to all registered allocations</strong>, even when
-<a href="#memory-write_checkpoint"><code>write_checkpoint</code></a> saves only
-selected objects and their dependencies. For a targeted update, use assignments
-like those in <code>updates.chk</code>.
-To write explicit zeros without the clear, set
-<code>trick_mm.mm.set_reduced_checkpoint(False)</code> before saving.</p>
-<p>Trick skips fields without <code>TRICK_CHKPNT_OUTPUT</code> (0x04) when writing.
-Trick neither clears nor restores fields without <code>TRICK_CHKPNT_INPUT</code> (0x08).
-The writer encloses output-only assignments in comments of the form
-<code>/* OUTPUT-ONLY: ... */</code>. Removing the comment delimiters does not grant input permission.</p>
+<p>
+  Trick uses reduced output by default. After the declarations, Trick writes
+  <code>clear_all_vars();</code> and omits assignments for zeros, empty strings,
+  and null pointers. Trick omits a compact numeric array only if all its elements
+  are zero. On restore, <code>clear_all_vars()</code> sets numbers to zero, not to their constructor defaults.
+</p>
+<p>
+  <strong>The clear applies to all registered allocations</strong>, even when
+  <a href="#memory-write_checkpoint"><code>write_checkpoint</code></a> saves only
+  selected objects and their dependencies. For a targeted update, use assignments
+  like those in <code>updates.chk</code>.
+  To write explicit zeros without the clear, set
+  <code>trick_mm.mm.set_reduced_checkpoint(False)</code> before saving.
+</p>
+<p>
+  Trick skips fields without <code>TRICK_CHKPNT_OUTPUT</code> (0x04) when writing.
+  Trick neither clears nor restores fields without <code>TRICK_CHKPNT_INPUT</code> (0x08).
+  The writer encloses output-only assignments in comments of the form
+  <code>/* OUTPUT-ONLY: ... */</code>. Removing the comment delimiters does not grant input permission.
+</p>
 <h2>Restart the simulation</h2>
-<p>For a full save, use <a href="#checkpoint-checkpoint"><code>checkpoint</code></a>
-without an object list. The controller runs <code>checkpoint</code> jobs before
-the write and <code>post_checkpoint</code> jobs afterward. A direct write by
-the Memory Manager skips both sets of jobs.</p>
-<p>To request a restart, call <a href="#checkpoint-load_checkpoint"><code>load_checkpoint</code></a>.
-After the <code>preload_checkpoint</code> jobs, Trick deletes local allocations
-and restores the saved state before running <a href="#checkpoint-jobs">restart jobs</a>.
-The Memory Manager method <code>init_from_checkpoint</code> only resets memory
-and reads the checkpoint.</p>
-<p>Use an executable that provides compatible types and jobs. Reacquire cached
-addresses and reopen files in restart jobs because the checkpoint cannot re-create
-an open stream. Trick restores <a href="#checkpoint-stl">STL containers</a> in a separate step.</p>
+<p>
+  For a full save, use <a href="#checkpoint-checkpoint"><code>checkpoint</code></a>
+  without an object list. The controller runs <code>checkpoint</code> jobs before
+  the write and <code>post_checkpoint</code> jobs afterward. A direct write by
+  the Memory Manager skips both sets of jobs.
+</p>
+<p>
+  To request a restart, call <a href="#checkpoint-load_checkpoint"><code>load_checkpoint</code></a>.
+  After the <code>preload_checkpoint</code> jobs, Trick deletes local allocations
+  and restores the saved state before running <a href="#checkpoint-jobs">restart jobs</a>.
+  The Memory Manager method <code>init_from_checkpoint</code> only resets memory
+  and reads the checkpoint.
+</p>
+<p>
+  Use an executable that provides compatible types and jobs. Reacquire cached
+  addresses and reopen files in restart jobs because the checkpoint cannot re-create
+  an open stream. Trick restores <a href="#checkpoint-stl">STL containers</a> in a separate step.
+</p>

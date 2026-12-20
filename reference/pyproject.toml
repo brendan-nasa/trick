@@ -39,6 +39,12 @@ extend-select = ["I", "B", "C4", "SIM", "UP"]
 
 [tool.djlint]
 profile = "jinja"
+indent = 2
+no_indent_inner_html = true
+preserve_blank_lines = true
+keep_br_inline = true
+# Keep the home page's shortcut map on separate lines.
+no_set_formatting = true
 
 [tool.ty.src]
 exclude = ["build"]

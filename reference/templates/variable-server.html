@@ -5,41 +5,55 @@
   <a href="#variable-server-messages">Replies</a>
   <a href="#variable-server/1">All operations</a>
 </div>
-<p>Use the Variable Server for a live display or an interactive test. To keep
-samples for later analysis, use <a href="#recording">Data Recording</a>.</p>
-<p>In Trick 25.1 and later, the server
-(<a href="#trick_vs.vs"><code>trick_vs.vs</code></a>) and incoming connections
-are off by default. Without access, external scripts and Trick’s runtime GUIs
-cannot connect. The affected tools include the Sim Control Panel, Trick View,
-Events/Malfunctions Trick View, and strip charts.</p>
-<p>Turn on access in <code>input.py</code> before initialization. Calling
-<a href="#variable-server-set_enabled"><code>trick.var_server_set_enabled(1)</code></a>
-alone does not allow connections.</p>
-<p class="notice"><strong>Use a trusted host.</strong> A connected client can run
-Python as the user who started the simulation. Even a loopback listener can
-accept other users on the same host. Leave access off if you do not need it.</p>
+<p>
+  Use the Variable Server for a live display or an interactive test. To keep
+  samples for later analysis, use <a href="#recording">Data Recording</a>.
+</p>
+<p>
+  In Trick 25.1 and later, the server
+  (<a href="#trick_vs.vs"><code>trick_vs.vs</code></a>) and incoming connections
+  are off by default. Without access, external scripts and Trick’s runtime GUIs
+  cannot connect. The affected tools include the Sim Control Panel, Trick View,
+  Events/Malfunctions Trick View, and strip charts.
+</p>
+<p>
+  Turn on access in <code>input.py</code> before initialization. Calling
+  <a href="#variable-server-set_enabled"><code>trick.var_server_set_enabled(1)</code></a>
+  alone does not allow connections.
+</p>
+<p class="notice">
+  <strong>Use a trusted host.</strong> A connected client can run
+  Python as the user who started the simulation. Even a loopback listener can
+  accept other users on the same host. Leave access off if you do not need it.
+</p>
 
 <h2>Read a position from another process</h2>
-<p>For this example, use the <a href="#integration">motion model</a> or replace
-<code>motion.position</code> with a distance in your model. Choose an unused
-TCP port and use the same number in both processes:</p>
+<p>
+  For this example, use the <a href="#integration">motion model</a> or replace
+  <code>motion.position</code> with a distance in your model. Choose an unused
+  TCP port and use the same number in both processes:
+</p>
 <ol>
   <li>
-    <p>In the simulation’s <code>input.py</code>, configure the default listener
-    before initialization. Start in Freeze mode so the run stays available
-    until you are ready to advance it.</p>
+    <p>
+      In the simulation’s <code>input.py</code>, configure the default listener
+      before initialization. Start in Freeze mode so the run stays available
+      until you are ready to advance it.
+    </p>
     <pre data-language="Python" data-example>trick.var_server_set_source_address(<wbr>"127.0.0.1")
 trick.var_server_set_port(7000)
 trick_vs.vs.get_listen_thread().set_broadcast(False)
 trick.var_allow_connections()
 trick.exec_set_freeze_command(True)</pre>
-    <p>Use <code>127.0.0.1</code>, not <code>localhost</code>. The
-    <a href="#global-var_server_set_source_address">source address setter</a>
-    treats <code>localhost</code> as a request to listen on all interfaces.
-    <code>set_broadcast(False)</code> turns off multicast announcements only
-    for the default listener. Each
-    <a href="#variable-server-create_tcp_socket">additional TCP listener</a>
-    still announces the simulation, even if it listens only on loopback.</p>
+    <p>
+      Use <code>127.0.0.1</code>, not <code>localhost</code>. The
+      <a href="#global-var_server_set_source_address">source address setter</a>
+      treats <code>localhost</code> as a request to listen on all interfaces.
+      <code>set_broadcast(False)</code> turns off multicast announcements only
+      for the default listener. Each
+      <a href="#variable-server-create_tcp_socket">additional TCP listener</a>
+      still announces the simulation, even if it listens only on loopback.
+    </p>
   </li>
   <li>
     <p>Start the simulation. Save this script as <code>client.py</code> on the same host:</p>
@@ -50,57 +64,92 @@ with VariableServer("127.0.0.1", 7000) as client:
     print(position_cm, "cm")</pre>
   </li>
   <li>
-    <p>After initialization, run the script in another terminal. Set
-    <code>PYTHONPATH</code> only for the client so its package does not hide
-    the simulation’s generated <code>trick</code> module:</p>
+    <p>
+      After initialization, run the script in another terminal. Set
+      <code>PYTHONPATH</code> only for the client so its package does not hide
+      the simulation’s generated <code>trick</code> module:
+    </p>
     <pre data-copy="Shell command">PYTHONPATH="$TRICK_HOME/share/trick/pymods" python3 client.py</pre>
-    <p>For a position of 1.25 m, the client prints <code>125.0 cm</code>.
-    The <code>with</code> block closes the client. It does not resume the
-    simulation. To request Run mode, call <code>client.freeze(False)</code>
-    inside the block after reading the value.</p>
+    <p>
+      For a position of 1.25 m, the client prints <code>125.0 cm</code>.
+      The <code>with</code> block closes the client. It does not resume the
+      simulation. To request Run mode, call <code>client.freeze(False)</code>
+      inside the block after reading the value.
+    </p>
   </li>
 </ol>
 <h2>Where to make a call</h2>
 <div class="table-scroll">
-<table aria-label="Where Variable Server calls run">
-  <thead><tr><th scope="col">Task</th><th scope="col">Where</th><th scope="col">Example</th></tr></thead>
-  <tbody>
-    <tr><td>Accept local clients</td><td>Simulation input file</td>
-      <td><a href="#global-var_allow_connections"><code>trick.var_allow_connections()</code></a></td></tr>
-    <tr><td>Read a local field</td><td>Simulation input file</td>
-      <td><a href="#trick_vs.vs"><code>trick.var_get("motion.position")</code></a></td></tr>
-    <tr><td>Read a value over TCP</td><td>External Python script</td>
-      <td><a href="#variable-server-client"><code>client.get_value("motion.position")</code></a></td></tr>
-    <tr><td>Build a subscription</td><td>Python command sent over the client connection</td>
-      <td><a href="#global-var_add"><code>trick.var_add("motion.position")</code></a></td></tr>
-    <tr><td>Read the listener port</td><td>C or C++ model job</td>
-      <td><a href="#global-var_server_get_port"><code>var_server_get_port()</code></a></td></tr>
-  </tbody>
-</table>
+  <table aria-label="Where Variable Server calls run">
+    <thead>
+      <tr>
+        <th scope="col">Task</th>
+        <th scope="col">Where</th>
+        <th scope="col">Example</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Accept local clients</td>
+        <td>Simulation input file</td>
+        <td><a href="#global-var_allow_connections"><code>trick.var_allow_connections()</code></a></td>
+      </tr>
+      <tr>
+        <td>Read a local field</td>
+        <td>Simulation input file</td>
+        <td><a href="#trick_vs.vs"><code>trick.var_get("motion.position")</code></a></td>
+      </tr>
+      <tr>
+        <td>Read a value over TCP</td>
+        <td>External Python script</td>
+        <td><a href="#variable-server-client"><code>client.get_value("motion.position")</code></a></td>
+      </tr>
+      <tr>
+        <td>Build a subscription</td>
+        <td>Python command sent over the client connection</td>
+        <td><a href="#global-var_add"><code>trick.var_add("motion.position")</code></a></td>
+      </tr>
+      <tr>
+        <td>Read the listener port</td>
+        <td>C or C++ model job</td>
+        <td><a href="#global-var_server_get_port"><code>var_server_get_port()</code></a></td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<p>Each connection has its own list, cycle, and output format. Calling
-<code>trick.var_add()</code> from <code>input.py</code> returns <code>0</code>
-without adding anything to a client’s list. Send session commands through
-the connection that reads the replies. The <a href="#variable-server-client">Python
-client</a> manages separate connections for immediate reads and subscriptions.</p>
+<p>
+  Each connection has its own list, cycle, and output format. Calling
+  <code>trick.var_add()</code> from <code>input.py</code> returns <code>0</code>
+  without adding anything to a client’s list. Send session commands through
+  the connection that reads the replies. The <a href="#variable-server-client">Python
+  client</a> manages separate connections for immediate reads and subscriptions.
+</p>
 
 <h2>If a client cannot read data</h2>
 <p>Check the symptom before changing the server settings:</p>
 <ul>
-  <li><strong>The simulation appears in a tool but disconnects.</strong>
+  <li>
+    <strong>The simulation appears in a tool but disconnects.</strong>
     An announcement does not imply access. Check
     <a href="#variable-server-get_enabled"><code>get_enabled()</code></a> and
     <a href="#variable-server-get_allow_connections"><code>get_allow_connections()</code></a>.
-    Both must be true for a new TCP session.</li>
-  <li><strong>A local tool uses the hostname.</strong> Its address may differ from
+    Both must be true for a new TCP session.
+  </li>
+  <li>
+    <strong>A local tool uses the hostname.</strong> Its address may differ from
     <code>127.0.0.1</code>. Prefer a numeric loopback connection. For a trusted
     host interface, check both the bind address and the
-    <a href="#variable-server-resolve_hostname">addresses on the allow list</a>.</li>
-  <li><strong>The client receives <code>BAD_REF</code>.</strong> Select a scalar
+    <a href="#variable-server-resolve_hostname">addresses on the allow list</a>.
+  </li>
+  <li>
+    <strong>The client receives <code>BAD_REF</code>.</strong> Select a scalar
     field or an indexed element instead of a whole structure.
     <a href="#global-var_exists"><code>var_exists</code></a> sends a reply;
-    its return value is not the lookup result.</li>
-  <li><strong>Samples repeat or skip frames.</strong> Check the
+    its return value is not the lookup result.
+  </li>
+  <li>
+    <strong>Samples repeat or skip frames.</strong> Check the
     <a href="#variable-server-modes">copy and write modes</a>. The default
-    session runs on wall time, independently of simulation time.</li>
+    session runs on wall time, independently of simulation time.
+  </li>
 </ul>

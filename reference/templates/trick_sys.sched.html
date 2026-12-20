@@ -1,26 +1,52 @@
 <h2>Access</h2>
 <dl class="syntax">
-  <dt><code>S_define</code></dt><dd><pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre></dd>
-  <dt>Python</dt><dd><pre data-language="Python" data-example>trick_sys.sched</pre></dd>
+  <dt><code>S_define</code></dt>
+  <dd>
+    <pre data-language="S_define">#include "sim_objects/default_trick_sys.sm"</pre>
+  </dd>
+  <dt>Python</dt>
+  <dd>
+    <pre data-language="Python" data-example>trick_sys.sched</pre>
+  </dd>
 </dl>
-<p>Unless you define <code>TRICK_NO_EXECUTIVE</code>, the default system declares
-<code>trick_sys</code> as an instance of <code>SysSimObject</code>. Its public
-<code>sched</code> member has type <code>Trick::Executive</code>.</p>
-<p>In the input file, use <code>trick_sys</code> directly. The input processor
-exposes the object separately from the <code>trick</code> module.</p>
+<p>
+  Unless you define <code>TRICK_NO_EXECUTIVE</code>, the default system declares
+  <code>trick_sys</code> as an instance of <code>SysSimObject</code>. Its public
+  <code>sched</code> member has type <code>Trick::Executive</code>.
+</p>
+<p>
+  In the input file, use <code>trick_sys</code> directly. The input processor
+  exposes the object separately from the <code>trick</code> module.
+</p>
 <h2>Selected methods</h2>
 <div class="table-scroll">
-<table aria-label="Selected trick_sys.sched methods">
-  <thead><tr><th scope="col">Method</th><th scope="col">Purpose</th></tr></thead>
-  <tbody>
-    <tr><td><a href="#executive-get_software_frame"><code>get_software_frame()</code></a></td><td>Read the frame duration in seconds.</td></tr>
-    <tr><td><a href="#exec_set_software_frame"><code>set_software_frame(in_frame)</code></a></td><td>Set the frame duration in seconds.</td></tr>
-    <tr><td><a href="#executive-set_freeze_command"><code>set_freeze_command(on_off)</code></a></td><td>Choose whether to start frozen after initialization.</td></tr>
-  </tbody>
-</table>
+  <table aria-label="Selected trick_sys.sched methods">
+    <thead>
+      <tr>
+        <th scope="col">Method</th>
+        <th scope="col">Purpose</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><a href="#executive-get_software_frame"><code>get_software_frame()</code></a></td>
+        <td>Read the frame duration in seconds.</td>
+      </tr>
+      <tr>
+        <td><a href="#exec_set_software_frame"><code>set_software_frame(in_frame)</code></a></td>
+        <td>Set the frame duration in seconds.</td>
+      </tr>
+      <tr>
+        <td><a href="#executive-set_freeze_command"><code>set_freeze_command(on_off)</code></a></td>
+        <td>Choose whether to start frozen after initialization.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
 <h2>Example <small><code>input.py</code></small></h2>
 <pre data-language="Python" data-example>trick_sys.sched.set_software_frame(0.01)
 trick_sys.sched.set_freeze_command(True)</pre>
-<p>The Executive checks the freeze flag only at startup. To pause a running simulation,
-call <a href="#executive-freeze"><code>trick.freeze()</code></a>.</p>
+<p>
+  The Executive checks the freeze flag only at startup. To pause a running simulation,
+  call <a href="#executive-freeze"><code>trick.freeze()</code></a>.
+</p>

@@ -461,6 +461,8 @@ def render(data) -> str:
     env = Environment(
         loader=FileSystemLoader(HERE / "templates"),
         autoescape=True,
+        # Don't repeat indentation before Jinja block tags in every article.
+        lstrip_blocks=True,
         undefined=StrictUndefined,
     )
     env.policies["json.dumps_kwargs"] = {"separators": (",", ":")}

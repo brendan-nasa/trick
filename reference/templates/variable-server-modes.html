@@ -1,64 +1,103 @@
-<p>For a live display, keep the default asynchronous modes. To sample at a
-specific point in the simulation, change the copy mode. Keep writes asynchronous
-to leave network I/O off the simulation thread.</p>
-<p>Send these commands over the <a href="#variable-server">Variable Server</a>
-connection you want to configure, not from <code>input.py</code>.
-<a href="#global-var_set_copy_mode"><code>var_set_copy_mode</code></a> selects
-when Trick reads the variables.
-<a href="#global-var_set_write_mode"><code>var_set_write_mode</code></a> selects
-when Trick sends the <a href="#variable-server-messages">sample</a>.
-Prefix constants with <code>trick.</code> in Python, as in
-<code>trick.VS_COPY_ASYNC</code>. In C or C++, use <code>VS_COPY_ASYNC</code>.</p>
-{% with page = {'constants': page.constants, 'descriptions': {
-  'VS_COPY_ASYNC': 'By default, the session thread reads values independently of the simulation. A sample can span frames.',
-  'VS_COPY_SCHEDULED': 'The simulation copies values on a cycle in an automatic_last job during Run and a freeze_automatic job during Freeze.',
-  'VS_COPY_TOP_OF_FRAME': 'The simulation copies values at the start of selected software frames during Run and once per selected freeze frame during Freeze.',
-  'VS_WRITE_ASYNC': 'By default, the session thread sends the latest complete sample. New copies can replace unsent samples.',
-  'VS_WRITE_WHEN_COPIED': 'In real time, a scheduled or frame job writes immediately after copying. With asynchronous copies or real-time synchronization off, the session thread writes.'
-}} %}
-{% for enum in page.constants %}{% include "recording-constants.html" %}{% endfor %}
+<p>
+  For a live display, keep the default asynchronous modes. To sample at a
+  specific point in the simulation, change the copy mode. Keep writes asynchronous
+  to leave network I/O off the simulation thread.
+</p>
+<p>
+  Send these commands over the <a href="#variable-server">Variable Server</a>
+  connection you want to configure, not from <code>input.py</code>.
+  <a href="#global-var_set_copy_mode"><code>var_set_copy_mode</code></a> selects
+  when Trick reads the variables.
+  <a href="#global-var_set_write_mode"><code>var_set_write_mode</code></a> selects
+  when Trick sends the <a href="#variable-server-messages">sample</a>.
+  Prefix constants with <code>trick.</code> in Python, as in
+  <code>trick.VS_COPY_ASYNC</code>. In C or C++, use <code>VS_COPY_ASYNC</code>.
+</p>
+{% with page = {"constants": page.constants, "descriptions": {
+  "VS_COPY_ASYNC": "By default, the session thread reads values independently of the simulation. A sample can span frames.",
+  "VS_COPY_SCHEDULED": "The simulation copies values on a cycle in an automatic_last job during Run and a freeze_automatic job during Freeze.",
+  "VS_COPY_TOP_OF_FRAME": "The simulation copies values at the start of selected software frames during Run and once per selected freeze frame during Freeze.",
+  "VS_WRITE_ASYNC": "By default, the session thread sends the latest complete sample. New copies can replace unsent samples.",
+  "VS_WRITE_WHEN_COPIED": "In real time, a scheduled or frame job writes immediately after copying. With asynchronous copies or real-time synchronization off, the session thread writes."
+}}
+  %}
+  {% for enum in page.constants %}
+    {% include "recording-constants.html" %}
+  {% endfor %}
 {% endwith %}
 <h2>Sample on a cycle <small>Session commands</small></h2>
 <pre data-language="Python" data-example>trick.var_cycle(0.125)
 trick.var_set_copy_mode(trick.VS_COPY_SCHEDULED)
 trick.var_set_write_mode(trick.VS_WRITE_ASYNC)
 trick.var_add("time")</pre>
-<p>Set <a href="#global-var_cycle"><code>var_cycle</code></a> in seconds, not
-hertz. The default is 0.1 s. In every mode, the session thread waits this
-long in wall time between passes. A long cycle also delays command processing.</p>
-<p>During Run, scheduled copies follow simulation time. Trick truncates the
-period to whole tics. Choose a period of at least one tic. Set the cycle
-before selecting the mode so Trick schedules the next multiple of the period.
-If you change the cycle, select the mode again to realign the next copy.</p>
-<p>During Freeze, scheduled copies use a separate clock that starts at zero.
-The first copy is due one cycle into Freeze. The variable <code>time</code>
-still reports simulation time, so successive samples can have the same time.</p>
+<p>
+  Set <a href="#global-var_cycle"><code>var_cycle</code></a> in seconds, not
+  hertz. The default is 0.1 s. In every mode, the session thread waits this
+  long in wall time between passes. A long cycle also delays command processing.
+</p>
+<p>
+  During Run, scheduled copies follow simulation time. Trick truncates the
+  period to whole tics. Choose a period of at least one tic. Set the cycle
+  before selecting the mode so Trick schedules the next multiple of the period.
+  If you change the cycle, select the mode again to realign the next copy.
+</p>
+<p>
+  During Freeze, scheduled copies use a separate clock that starts at zero.
+  The first copy is due one cycle into Freeze. The variable <code>time</code>
+  still reports simulation time, so successive samples can have the same time.
+</p>
 <h2>Sample on selected frames</h2>
-<p>Choose <code>VS_COPY_TOP_OF_FRAME</code> to select frames by number instead
-of elapsed time. Trick copies when <code>frame_count % multiple == offset</code>.
-Use a positive multiple and an offset from zero through <code>multiple - 1</code>.
-The defaults are 1 and 0 for both frame counters.</p>
-<p>For frames 1, 5, 9, and so on during Run, send
-<a href="#global-var_set_frame_multiple"><code>trick.var_set_frame_multiple(4)</code></a> and
-<a href="#global-var_set_frame_offset"><code>trick.var_set_frame_offset(1)</code></a>.
-Set the Freeze pattern separately with
-<a href="#global-var_set_freeze_frame_multiple"><code>var_set_freeze_frame_multiple</code></a> and
-<a href="#global-var_set_freeze_frame_offset"><code>var_set_freeze_frame_offset</code></a>.</p>
-<p>To stop periodic writes without freezing the simulation, use
-<a href="#global-var_pause"><code>var_pause</code></a>. Copies continue.
-<a href="#global-var_unpause"><code>var_unpause</code></a> resumes writes
-without replaying missed samples.</p>
+<p>
+  Choose <code>VS_COPY_TOP_OF_FRAME</code> to select frames by number instead
+  of elapsed time. Trick copies when <code>frame_count % multiple == offset</code>.
+  Use a positive multiple and an offset from zero through <code>multiple - 1</code>.
+  The defaults are 1 and 0 for both frame counters.
+</p>
+<p>
+  For frames 1, 5, 9, and so on during Run, send
+  <a href="#global-var_set_frame_multiple"><code>trick.var_set_frame_multiple(4)</code></a> and
+  <a href="#global-var_set_frame_offset"><code>trick.var_set_frame_offset(1)</code></a>.
+  Set the Freeze pattern separately with
+  <a href="#global-var_set_freeze_frame_multiple"><code>var_set_freeze_frame_multiple</code></a> and
+  <a href="#global-var_set_freeze_frame_offset"><code>var_set_freeze_frame_offset</code></a>.
+</p>
+<p>
+  To stop periodic writes without freezing the simulation, use
+  <a href="#global-var_pause"><code>var_pause</code></a>. Copies continue.
+  <a href="#global-var_unpause"><code>var_unpause</code></a> resumes writes
+  without replaying missed samples.
+</p>
 <h2>Set both modes together</h2>
-<p><a href="#global-var_sync"><code>var_sync</code></a> replaces both settings.
-Use the individual setters for frame copies. An unrecognized argument to
-<code>var_sync</code> restores both asynchronous modes.</p>
+<p>
+  <a href="#global-var_sync"><code>var_sync</code></a> replaces both settings.
+  Use the individual setters for frame copies. An unrecognized argument to
+  <code>var_sync</code> restores both asynchronous modes.
+</p>
 <div class="table-scroll">
-<table aria-label="Copy and write modes selected by var_sync">
-  <thead><tr><th scope="col">Call</th><th scope="col">Copy mode</th><th scope="col">Write mode</th></tr></thead>
-  <tbody>
-    <tr><td><code>var_sync(0)</code></td><td><code>VS_COPY_ASYNC</code></td><td><code>VS_WRITE_ASYNC</code></td></tr>
-    <tr><td><code>var_sync(1)</code></td><td><code>VS_COPY_SCHEDULED</code></td><td><code>VS_WRITE_ASYNC</code></td></tr>
-    <tr><td><code>var_sync(2)</code></td><td><code>VS_COPY_SCHEDULED</code></td><td><code>VS_WRITE_WHEN_COPIED</code></td></tr>
-  </tbody>
-</table>
+  <table aria-label="Copy and write modes selected by var_sync">
+    <thead>
+      <tr>
+        <th scope="col">Call</th>
+        <th scope="col">Copy mode</th>
+        <th scope="col">Write mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>var_sync(0)</code></td>
+        <td><code>VS_COPY_ASYNC</code></td>
+        <td><code>VS_WRITE_ASYNC</code></td>
+      </tr>
+      <tr>
+        <td><code>var_sync(1)</code></td>
+        <td><code>VS_COPY_SCHEDULED</code></td>
+        <td><code>VS_WRITE_ASYNC</code></td>
+      </tr>
+      <tr>
+        <td><code>var_sync(2)</code></td>
+        <td><code>VS_COPY_SCHEDULED</code></td>
+        <td><code>VS_WRITE_WHEN_COPIED</code></td>
+      </tr>
+    </tbody>
+  </table>
 </div>

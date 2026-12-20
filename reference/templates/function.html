@@ -1,49 +1,67 @@
 {% if page.call_phase is defined %}
-<p><strong>When to call:</strong> {{ page.call_phase|prose }}</p>
+  <p><strong>When to call:</strong> {{ page.call_phase|prose }}</p>
 {% endif %}
 {% if page.caution is defined %}<p class="notice">{{ page.caution|prose }}</p>{% endif %}
 {% if page.cpp_example is defined %}
-<h2>Example <small>C++</small></h2>
-<pre data-language="C++" data-example>{{ page.cpp_example }}</pre>
+  <h2>Example <small>C++</small></h2>
+  <pre data-language="C++" data-example>{{ page.cpp_example }}</pre>
 {% endif %}
 <h2>Syntax</h2>
 <dl class="syntax">
   {% for language, code in page.syntax.items() %}
-  <dt>{{ language }}</dt><dd><pre data-language="{{ language }}">{{ code|replace('(', '(<wbr>'|safe) }}</pre></dd>
+    <dt>{{ language }}</dt>
+    <dd>
+      <pre data-language="{{ language }}">{{ code|replace('(', '(<wbr>'|safe) }}</pre>
+    </dd>
   {% endfor %}
 </dl>
-{% if page.service == 'integration' and 'integrator.' in page.syntax.get('Python', '') %}
-<p class="note"><code>integrator</code> denotes the object returned by
-<a href="#integration-loop"><code>motion_loop.getIntegrator(…)</code></a>, not a global input variable.</p>
-{% elif page.service == 'recording' and 'group.' in page.syntax.get('Python', '') %}
-<p class="note"><code>group</code> is a <a href="#DRAscii"><code>DRAscii</code></a>,
-<a href="#DRBinary"><code>DRBinary</code></a>, or <a href="#DRHDF5"><code>DRHDF5</code></a> instance.</p>
+{% if page.service == "integration" and "integrator." in page.syntax.get("Python", "") %}
+  <p class="note">
+    <code>integrator</code> denotes the object returned by
+    <a href="#integration-loop"><code>motion_loop.getIntegrator(…)</code></a>, not a global input variable.
+  </p>
+{% elif page.service == "recording" and "group." in page.syntax.get("Python", "") %}
+  <p class="note">
+    <code>group</code> is a <a href="#DRAscii"><code>DRAscii</code></a>,
+    <a href="#DRBinary"><code>DRBinary</code></a>, or <a href="#DRHDF5"><code>DRHDF5</code></a> instance.
+  </p>
 {% endif %}
 {% if page.parameters %}
-<h2>Parameters</h2>
-<div class="table-scroll">
-<table class="parameters" aria-label="Parameters for {{ page.name }}">
-  <thead><tr><th scope="col">Name</th><th scope="col">Native type</th><th scope="col">Meaning</th></tr></thead>
-  <tbody>
-    {% for name, type in page.parameters.items() %}
-    <tr><th scope="row"><code>{{ name }}</code></th><td><code>{{ type }}</code></td><td>{{ page.meanings[name]|prose }}</td></tr>
-    {% endfor %}
-  </tbody>
-</table>
-</div>
+  <h2>Parameters</h2>
+  <div class="table-scroll">
+    <table class="parameters" aria-label="Parameters for {{ page.name }}">
+      <thead>
+        <tr>
+          <th scope="col">Name</th>
+          <th scope="col">Native type</th>
+          <th scope="col">Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for name, type in page.parameters.items() %}
+          <tr>
+            <th scope="row"><code>{{ name }}</code></th>
+            <td><code>{{ type }}</code></td>
+            <td>{{ page.meanings[name]|prose }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endif %}
 <h2>Operation</h2>
 {% for paragraph in page.operation.split('\n\n') %}
-<p>{{ paragraph|prose }}</p>
+  <p>{{ paragraph|prose }}</p>
 {% endfor %}
 {% if page.returns is defined %}
-<h2>Return value</h2>
-<p>{{ page.returns|prose }}</p>
+  <h2>Return value</h2>
+  <p>{{ page.returns|prose }}</p>
 {% endif %}
 {% for name, note in page.notes.items() %}
-<p><code>{{ name }}</code> · {{ note|prose }}</p>
+  <p><code>{{ name }}</code> · {{ note|prose }}</p>
 {% endfor %}
 {% if page.example is defined %}
-<h2>Example <small>{{ page.example_context|default('input.py') }}</small></h2>
-<pre class="example" data-language="{{ page.example_context.split(' · ')[0] if page.example_context is defined else 'Python' }}">{{ page.example }}</pre>
+  <h2>Example <small>{{ page.example_context|default("input.py") }}</small></h2>
+  <pre class="example"
+       data-language="{{ page.example_context.split(' · ')[0] if page.example_context is defined else 'Python' }}">{{ page.example }}</pre>
 {% endif %}

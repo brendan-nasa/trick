@@ -1,35 +1,60 @@
 <h2>Allocation names</h2>
-<p>For <code>probe.sensor_1.raw_data</code>, the generated callback passes the
-object path <code>probe.sensor_1</code> and member name <code>raw_data</code>
-separately to <code>checkpoint_stl_name_encode</code>. The encoder doubles each
-underscore and replaces each other punctuation mark with one underscore.
-The helpers join the encoded names with <code>_</code> to form <code>probe_sensor__1_raw__data</code>.</p>
-<p>On restore, <code>checkpoint_stl_allocation_exists</code> checks for an
-allocation with the base name alone or with the suffix <code>_keys</code> or
-<code>_first</code>. If none of the names match, the generated callback uses
-<code>checkpoint_stl_name_encode_legacy</code>. For this member, the legacy
-name is <code>probe_sensor_1_raw_data</code>.</p>
+<p>
+  For <code>probe.sensor_1.raw_data</code>, the generated callback passes the
+  object path <code>probe.sensor_1</code> and member name <code>raw_data</code>
+  separately to <code>checkpoint_stl_name_encode</code>. The encoder doubles each
+  underscore and replaces each other punctuation mark with one underscore.
+  The helpers join the encoded names with <code>_</code> to form <code>probe_sensor__1_raw__data</code>.
+</p>
+<p>
+  On restore, <code>checkpoint_stl_allocation_exists</code> checks for an
+  allocation with the base name alone or with the suffix <code>_keys</code> or
+  <code>_first</code>. If none of the names match, the generated callback uses
+  <code>checkpoint_stl_name_encode_legacy</code>. For this member, the legacy
+  name is <code>probe_sensor_1_raw_data</code>.
+</p>
 <h2>Temporary arrays</h2>
-<p>The Memory Manager writes the arrays as dependencies of the enclosing object.
-After the write, the Memory Manager frees the temporary arrays in reverse order of allocation.</p>
+<p>
+  The Memory Manager writes the arrays as dependencies of the enclosing object.
+  After the write, the Memory Manager frees the temporary arrays in reverse order of allocation.
+</p>
 <div class="table-scroll">
-<table aria-label="Temporary checkpoint arrays by STL type">
-  <thead><tr><th scope="col">Standard types</th><th scope="col">Storage and restore</th></tr></thead>
-  <tbody>
-    <tr><td><code>array</code>, <code>vector</code>, <code>list</code>, <code>deque</code>, <code>set</code>, <code>multiset</code></td><td>One array in iteration order. For <code>std::array</code>, <code>restore_stl</code> uses the saved length to assign elements by index.</td></tr>
-    <tr><td><code>map</code>, <code>multimap</code></td><td>Parallel arrays ending in <code>_keys</code> and <code>_data</code>.</td></tr>
-    <tr><td><code>pair</code></td><td>One element each in <code>_first</code> and <code>_second</code>.</td></tr>
-    <tr><td><code>stack</code>, <code>queue</code>, <code>priority_queue</code></td><td>The writer pops elements from a copy of the container into an array. On restore, <code>restore_stl</code> pushes stack elements in reverse order and queue elements in saved order.</td></tr>
-  </tbody>
-</table>
+  <table aria-label="Temporary checkpoint arrays by STL type">
+    <thead>
+      <tr>
+        <th scope="col">Standard types</th>
+        <th scope="col">Storage and restore</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>array</code>, <code>vector</code>, <code>list</code>, <code>deque</code>, <code>set</code>, <code>multiset</code></td>
+        <td>One array in iteration order. For <code>std::array</code>, <code>restore_stl</code> uses the saved length to assign elements by index.</td>
+      </tr>
+      <tr>
+        <td><code>map</code>, <code>multimap</code></td>
+        <td>Parallel arrays ending in <code>_keys</code> and <code>_data</code>.</td>
+      </tr>
+      <tr>
+        <td><code>pair</code></td>
+        <td>One element each in <code>_first</code> and <code>_second</code>.</td>
+      </tr>
+      <tr>
+        <td><code>stack</code>, <code>queue</code>, <code>priority_queue</code></td>
+        <td>The writer pops elements from a copy of the container into an array. On restore, <code>restore_stl</code> pushes stack elements in reverse order and queue elements in saved order.</td>
+      </tr>
+    </tbody>
+  </table>
 </div>
-<p><code>is_stl_container&lt;T&gt;::value</code> selects the overloads for nested containers.
-For a vector of vectors, the outer array holds strings naming the inner arrays
-with suffixes such as <code>_0</code>. For string elements, <code>stl_type_name_convert</code>
-normalizes library-specific string type names to <code>std::string</code>.</p>
+<p>
+  <code>is_stl_container&lt;T&gt;::value</code> selects the overloads for nested containers.
+  For a vector of vectors, the outer array holds strings naming the inner arrays
+  with suffixes such as <code>_0</code>. For string elements, <code>stl_type_name_convert</code>
+  normalizes library-specific string type names to <code>std::string</code>.
+</p>
 {% for header, signatures in page.declarations.items() %}
-<details>
-  <summary><code>{{ header }}</code> <small>C++</small></summary>
-  <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
-</details>
+  <details>
+    <summary><code>{{ header }}</code> <small>C++</small></summary>
+    <pre data-language="C++">{{ signatures|join(';\n')|replace('(', '(<wbr>'|safe) }};</pre>
+  </details>
 {% endfor %}

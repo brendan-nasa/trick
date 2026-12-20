@@ -4,9 +4,11 @@
   <a href="#integration-events">Dynamic events</a>
   <a href="#integration/1">All operations</a>
 </div>
-<p>Start with an <a href="#integration-loop"><code>IntegLoop</code></a> in <code>S_define</code>.
-The loop sets the interval. The <a href="#integration-algorithms">numerical method</a>
-determines how many passes it takes to cover that interval.</p>
+<p>
+  Start with an <a href="#integration-loop"><code>IntegLoop</code></a> in <code>S_define</code>.
+  The loop sets the interval. The <a href="#integration-algorithms">numerical method</a>
+  determines how many passes it takes to cover that interval.
+</p>
 <h2>One pass <small>C or C++ model</small></h2>
 <pre data-language="C/C++" data-example>#include "trick/integrator_c_intf.h"
 
@@ -17,11 +19,15 @@ int step(double *x, double *v, double *a) {
     unload_state(x, v, (double *)NULL);
     return pass;
 }</pre>
-<p>Call the C stepping API from the model’s <a href="#job-integration">integration job</a>,
-not from <code>input.py</code>. Do not free the integrator’s workspace buffers.</p>
-<p>The state consists of position and velocity. Their derivatives are velocity and acceleration,
-respectively. Unload the trial state on <em>every</em> pass. Return the pass number to
-Trick. A positive number requests another pass. Zero finishes the interval.</p>
+<p>
+  Call the C stepping API from the model’s <a href="#job-integration">integration job</a>,
+  not from <code>input.py</code>. Do not free the integrator’s workspace buffers.
+</p>
+<p>
+  The state consists of position and velocity. Their derivatives are velocity and acceleration,
+  respectively. Unload the trial state on <em>every</em> pass. Return the pass number to
+  Trick. A positive number requests another pass. Zero finishes the interval.
+</p>
 <div class="links">
   <a href="#integration-state_in"><code>load_state</code></a>
   <a href="#integration-deriv_in"><code>load_deriv</code></a>
@@ -31,12 +37,18 @@ Trick. A positive number requests another pass. Zero finishes the interval.</p>
 <h2>Choose a method <small>input.py</small></h2>
 <pre data-language="Python" data-example>technique = trick.Runge_Kutta_4
 integrator = motion_loop.getIntegrator(technique, 2)</pre>
-<p>The second argument counts scalar state components, not derivatives or passes.
-The loop method installs the integrator as the loop default. The free function
-<a href="#global-getIntegrator"><code>Trick::getIntegrator</code></a> creates an integrator without installing it.</p>
+<p>
+  The second argument counts scalar state components, not derivatives or passes.
+  The loop method installs the integrator as the loop default. The free function
+  <a href="#global-getIntegrator"><code>Trick::getIntegrator</code></a> creates an integrator without installing it.
+</p>
 <h2>Check the result</h2>
-<p>Start at position 0 m with velocity 0 m/s and hold acceleration <em>a</em>
-at 2 m/s². After <em>t</em> seconds, position is <em>x</em> = ½<em>at</em>²
-and velocity is <em>v</em> = <em>at</em>.</p>
-<p>With a 0.125 s loop period, RK4 takes eight passes to complete two cycles.
-At 0.25 s, expect a position of 0.0625 m and a velocity of 0.5 m/s.</p>
+<p>
+  Start at position 0 m with velocity 0 m/s and hold acceleration <em>a</em>
+  at 2 m/s². After <em>t</em> seconds, position is <em>x</em> = ½<em>at</em>²
+  and velocity is <em>v</em> = <em>at</em>.
+</p>
+<p>
+  With a 0.125 s loop period, RK4 takes eight passes to complete two cycles.
+  At 0.25 s, expect a position of 0.0625 m and a velocity of 0.5 m/s.
+</p>

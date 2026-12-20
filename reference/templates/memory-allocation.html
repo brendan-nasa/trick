@@ -1,9 +1,13 @@
-<p>An allocation record describes the whole allocation, not a single element.
-Use <a href="#memory-get_alloc_info_at"><code>get_alloc_info_at</code></a> for the exact base address
-or <a href="#memory-get_alloc_info_of"><code>get_alloc_info_of</code></a> for any address in the allocation.
-The Memory Manager owns the record. Do not free it or use it after Trick removes the registration.</p>
-<p><code>num</code> counts elements and <code>size</code> is the size of one element
-in bytes. <code>stcl</code> distinguishes Trick-owned storage from externally supplied
-storage. <code>alloc_type</code> describes how local storage was allocated.</p>
+<p>
+  An allocation record describes the whole allocation, not a single element.
+  Use <a href="#memory-get_alloc_info_at"><code>get_alloc_info_at</code></a> for the exact base address
+  or <a href="#memory-get_alloc_info_of"><code>get_alloc_info_of</code></a> for any address in the allocation.
+  The Memory Manager owns the record. Do not free it or use it after Trick removes the registration.
+</p>
+<p>
+  <code>num</code> counts elements and <code>size</code> is the size of one element
+  in bytes. <code>stcl</code> distinguishes Trick-owned storage from externally supplied
+  storage. <code>alloc_type</code> describes how local storage was allocated.
+</p>
 {% include "fields.html" %}
 {% include "constants.html" %}

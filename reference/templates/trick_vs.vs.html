@@ -1,67 +1,89 @@
-<p>The default <code>S_define</code> system supplies one
-<a href="#variable-server"><code>Trick::VariableServer</code></a> unless you
-define <code>TRICK_NO_VARIABLE_SERVER</code>. Use <code>trick_vs.vs</code>
-in <code>input.py</code>, not <code>trick.trick_vs</code>. The separate
-<a href="#variable-server-client">Python client</a> runs outside the simulation.</p>
+<p>
+  The default <code>S_define</code> system supplies one
+  <a href="#variable-server"><code>Trick::VariableServer</code></a> unless you
+  define <code>TRICK_NO_VARIABLE_SERVER</code>. Use <code>trick_vs.vs</code>
+  in <code>input.py</code>, not <code>trick.trick_vs</code>. The separate
+  <a href="#variable-server-client">Python client</a> runs outside the simulation.
+</p>
 <h2>Check access</h2>
 <pre data-language="Python" data-example>server = trick_vs.vs
 print("enabled:", server.get_enabled())
 print("accepting:", server.get_allow_connections())
 print("loopback listed:", server.check_ip("127.0.0.1"))
 print("port:", trick.var_server_get_port())</pre>
-<p>In Trick 25.1 and later, the first two flags default to <code>False</code>.
-For a new TCP session, the listener
-checks both flags, and the session checks the client’s IPv4 address.
-<a href="#global-var_allow_connections"><code>trick.var_allow_connections()</code></a>
-sets both flags and adds <code>127.0.0.1</code> to the allow list.
-<code>trick.set_var_server_enabled(True)</code> sets only the first flag.</p>
-<p>Some local tools connect using the simulation host’s name. If you need
-that configuration, choose a trusted local interface for the listener.
-After enabling the server,
-<a href="#variable-server-resolve_hostname"><code>trick.var_resolve_hostname()</code></a>
-adds the host’s resolved IPv4 addresses. It does not move a loopback listener.
-Check each address with <code>server.check_ip(address)</code>.</p>
-<p>To reject new TCP clients but keep existing sessions, call
-<code>server.set_allow_connections(False)</code>. To end client access, call
-<a href="#global-var_disable_connections"><code>trick.var_disable_connections()</code></a>.
-Neither call clears the allow list or resets the IP check bypass.</p>
+<p>
+  In Trick 25.1 and later, the first two flags default to <code>False</code>.
+  For a new TCP session, the listener
+  checks both flags, and the session checks the client’s IPv4 address.
+  <a href="#global-var_allow_connections"><code>trick.var_allow_connections()</code></a>
+  sets both flags and adds <code>127.0.0.1</code> to the allow list.
+  <code>trick.set_var_server_enabled(True)</code> sets only the first flag.
+</p>
+<p>
+  Some local tools connect using the simulation host’s name. If you need
+  that configuration, choose a trusted local interface for the listener.
+  After enabling the server,
+  <a href="#variable-server-resolve_hostname"><code>trick.var_resolve_hostname()</code></a>
+  adds the host’s resolved IPv4 addresses. It does not move a loopback listener.
+  Check each address with <code>server.check_ip(address)</code>.
+</p>
+<p>
+  To reject new TCP clients but keep existing sessions, call
+  <code>server.set_allow_connections(False)</code>. To end client access, call
+  <a href="#global-var_disable_connections"><code>trick.var_disable_connections()</code></a>.
+  Neither call clears the allow list or resets the IP check bypass.
+</p>
 
 <h2>Configure the default listener</h2>
-<p>During default data, Trick binds a port that the operating system selects.
-Read it with <a href="#global-var_server_get_port"><code>trick.var_server_get_port()</code></a>.
-If you change the address or port in <code>input.py</code>, Trick tries to bind
-the requested endpoint during initialization. Until then, the getters report
-the request, not the outcome.</p>
+<p>
+  During default data, Trick binds a port that the operating system selects.
+  Read it with <a href="#global-var_server_get_port"><code>trick.var_server_get_port()</code></a>.
+  If you change the address or port in <code>input.py</code>, Trick tries to bind
+  the requested endpoint during initialization. Until then, the getters report
+  the request, not the outcome.
+</p>
 <pre data-language="Python" data-example>listener = trick_vs.vs.get_listen_thread()
 listener.set_broadcast(False)
 print("broadcast:", listener.get_broadcast())</pre>
-<p><a href="#variable-server-get_listen_thread"><code>get_listen_thread()</code></a>
-returns the default listener. By default, the listener sends multicast
-announcements with the host, port, input path, and
-<a href="#global-var_server_set_user_tag">user tag</a> even if clients cannot
-connect. If you turn off both broadcasting and the server before initialization,
-Trick does not start the default listener thread.</p>
-<p>Turning off broadcasts on the default listener does not affect additional
-TCP listeners. Each listener you start with
-<a href="#variable-server-create_tcp_socket"><code>create_tcp_socket()</code></a>
-sends its own multicast announcements.</p>
-<p>On Linux, <code>trick.var_server_cpu_set(cpu)</code> adds a CPU to the
-listener’s affinity mask. Call it before initialization. New TCP sessions
-copy the mask. The call returns <code>-1</code> for an out-of-range CPU on
-Linux. On macOS, it warns and returns <code>0</code> without setting affinity.</p>
+<p>
+  <a href="#variable-server-get_listen_thread"><code>get_listen_thread()</code></a>
+  returns the default listener. By default, the listener sends multicast
+  announcements with the host, port, input path, and
+  <a href="#global-var_server_set_user_tag">user tag</a> even if clients cannot
+  connect. If you turn off both broadcasting and the server before initialization,
+  Trick does not start the default listener thread.
+</p>
+<p>
+  Turning off broadcasts on the default listener does not affect additional
+  TCP listeners. Each listener you start with
+  <a href="#variable-server-create_tcp_socket"><code>create_tcp_socket()</code></a>
+  sends its own multicast announcements.
+</p>
+<p>
+  On Linux, <code>trick.var_server_cpu_set(cpu)</code> adds a CPU to the
+  listener’s affinity mask. Call it before initialization. New TCP sessions
+  copy the mask. The call returns <code>-1</code> for an out-of-range CPU on
+  Linux. On macOS, it warns and returns <code>0</code> without setting affinity.
+</p>
 
 <h2>Read a local value by name</h2>
-<p>If you already have the object, read its field directly. For a known scalar
-field specified by name, use <code>trick.var_get</code> without a client:</p>
+<p>
+  If you already have the object, read its field directly. For a known scalar
+  field specified by name, use <code>trick.var_get</code> without a client:
+</p>
 <pre data-language="Python" data-example>name = "motion.position"
 print(trick.var_get(name))</pre>
-<p><a href="#memory-var_exists"><code>trick.TMM_var_exists</code></a> checks
-registered names such as <code>motion</code>, not member paths such as
-<code>motion.position</code>. To resolve a member path locally, use
-<a href="#memory-ref_attributes"><code>trick.ref_attributes</code></a>.
-From a client, use <a href="#variable-server-client/VariableServer.variable_exists"><code>client.variable_exists</code></a>.</p>
-<p><code>trick.var_get</code> selects a conversion by native type and returns
-<code>6</code> for an unhandled type, so the value alone cannot confirm success.
-For a field that permits input,
-<a href="#global-var_set"><code>trick.var_set</code></a> can assign a value
-with units. Read the field back to check the result.</p>
+<p>
+  <a href="#memory-var_exists"><code>trick.TMM_var_exists</code></a> checks
+  registered names such as <code>motion</code>, not member paths such as
+  <code>motion.position</code>. To resolve a member path locally, use
+  <a href="#memory-ref_attributes"><code>trick.ref_attributes</code></a>.
+  From a client, use <a href="#variable-server-client/VariableServer.variable_exists"><code>client.variable_exists</code></a>.
+</p>
+<p>
+  <code>trick.var_get</code> selects a conversion by native type and returns
+  <code>6</code> for an unhandled type, so the value alone cannot confirm success.
+  For a field that permits input,
+  <a href="#global-var_set"><code>trick.var_set</code></a> can assign a value
+  with units. Read the field back to check the result.
+</p>

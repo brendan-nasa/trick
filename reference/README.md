@@ -186,16 +186,17 @@ environment and never install tools. No JavaScript package manager is needed.
 | --- | --- |
 | `make check` | Run lint, formatting checks, type checks, and tests without rewriting sources. |
 | `make lint` | Check Python with Ruff, Jinja templates with djLint, and JavaScript and CSS with Biome. |
-| `make format` | Format Python with Ruff and JavaScript and CSS with Biome, including the script in `test_browser.html`. |
+| `make format` | Format Python with Ruff, JavaScript and CSS with Biome, and Jinja templates with djLint. |
 | `make format-check` | Check the same files without rewriting them. |
 | `make typecheck` | Run `ty check` and `ty check --python-version 3.7 probe`. |
 | `make test` | Run `python -m unittest -v`, including checks on a freshly rendered site. |
 | `make generate` | Write the reference to `build/`. |
 | `make verify` | Generate the reference and verify it against a built Trick checkout. |
 
-Biome checks its own configuration (`biome.jsonc`), the JavaScript and CSS
-sources, and the browser test. The formatters leave Jinja templates and
-generated files unchanged.
+djLint formats the HTML files in `templates/`. Biome formats the JavaScript
+and CSS sources, `test_browser.html`, and its own configuration (`biome.jsonc`).
+Neither tool formats generated files in `build/`. Keep indentation inside
+`<pre>` blocks as you want it to appear when readers copy an example.
 
 The HTML5 test uses `html5lib` to check for parse errors with scripting
 enabled and disabled. It skips if you installed only the generator dependencies.
