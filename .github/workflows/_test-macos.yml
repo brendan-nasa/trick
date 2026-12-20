@@ -71,13 +71,15 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/reference-venv"
           . "$RUNNER_TEMP/reference-venv/bin/activate"
-          python3 -m pip install ./reference
+          python3 -m pip install './reference[dev]'
           LLVM_HOME="$(brew --prefix llvm)"
           CPATH="$(brew --prefix udunits)/include${CPATH:+:$CPATH}"
           export LLVM_HOME CPATH
+          # The HTML5 and JavaScript tests skip locally without these tools.
+          python3 -c 'import html5lib'
           node --version
           h5dump --version
-          python3 -m unittest discover -s reference -v
+          make -C reference test
           python3 reference/generate.py --verify --output "$RUNNER_TEMP/reference"
           # This runner uses the default ER7 integrators and has HDF5.
           python3 - "$RUNNER_TEMP/reference/catalog.json" <<'PY'

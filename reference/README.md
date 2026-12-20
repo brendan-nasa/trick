@@ -202,17 +202,24 @@ The HTML5 test uses `html5lib` to check for parse errors with scripting
 enabled and disabled. It skips if you installed only the generator dependencies.
 Install Node.js to check the assembled scripts and run the search tests.
 
-CI uses the Ruff and ty versions pinned in `pyproject.toml`. Both tools
-target the generator’s minimum Python version. Ruff also targets Python 3.7
+For pull requests that change `reference/` or the style workflow, CI runs
+`make -C reference -k lint format-check typecheck` from the repository root.
+It also runs these checks on pushes to `master` and manual CI runs. CI
+verifies the standalone Biome download against the SHA-256 digest pinned in
+`_style.yml`. When upgrading Biome, update the download URL and digest there,
+the schema in `biome.jsonc`, and the release link above.
+
+`pyproject.toml` pins the Python development tools. Ruff and ty target
+the generator’s minimum Python version. Ruff also targets Python 3.7
 for `probe/`, and the second `ty` command checks those scripts against the
 same version. The only imports ty allows to be missing are `clang` in
 `native.py` and `trick` in the probe scripts. LLVM and the simulation supply
 those modules at runtime.
 
-macOS CI runs the unit tests and `generate.py --verify` against the built
-checkout. When you add a manual under `docs/` as a source or citation, add its
-path to the shared trigger list in `.github/workflows/ci.yml` so that edits to
-the manual alone run CI.
+macOS CI requires `html5lib` and Node.js for `make test`, then runs
+`generate.py --verify` against the built checkout. When you cite a new manual
+under `docs/` or use it as a source, add its path to the shared trigger list
+in `.github/workflows/ci.yml` so that edits to the manual alone run CI.
 
 Tests compile native examples with warnings enabled and the checkout’s
 `TRICK_VER`. Set `CC` and `CXX` to override the compilers. Otherwise the tests use

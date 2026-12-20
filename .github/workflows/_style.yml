@@ -99,7 +99,7 @@ jobs:
           fi
           echo "All changed Perl files are correctly formatted."
 
-      - name: Check Python style and type-check the Trick Reference
+      - name: Check Python style and Trick Reference sources
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
@@ -115,23 +115,17 @@ jobs:
           . "$RUNNER_TEMP/style-venv/bin/activate"
           python -m pip install './reference[dev]'
 
-          # Check the reference once with its own rules, including README examples.
+          # Use the same read-only checks as make check, without the native tests.
           FAILED=0
           if [ "${{ github.event_name }}" != "pull_request" ] || ! git diff --quiet "$BASE" -- reference .github/workflows/_style.yml; then
-            if ! ruff check reference; then
-              echo "::error::Run ruff check --fix reference and address any remaining violations."
-              FAILED=1
-            fi
-            if ! ruff format --check --diff reference; then
-              echo "::error::To fix, run: ruff format reference"
-              FAILED=1
-            fi
-            if ! ty check --project reference; then
-              echo "::error::Run ty check --project reference and fix the reported type errors."
-              FAILED=1
-            fi
-            if ! ty check --project reference --python-version 3.7 reference/probe; then
-              echo "::error::Check probe compatibility with Trick's embedded Python."
+            biome="$VIRTUAL_ENV/bin/biome"
+            curl -fsSL --retry 3 -o "$biome" \
+              'https://github.com/biomejs/biome/releases/download/%40biomejs%2Fbiome%402.6.11/biome-linux-x64'
+            echo "c94c3ec02725db5bbeef2904990238f0321e8ba7c6a9f98b94f294719b0d3173  $biome" | sha256sum --check -
+            chmod +x "$biome"
+
+            if ! make -C reference -k lint format-check typecheck; then
+              echo "::error::Run make -C reference format to fix formatting, then make -C reference check."
               FAILED=1
             fi
           fi
